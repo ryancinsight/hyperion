@@ -3,7 +3,7 @@
 Hyperion is the Atlas provider for validated photon and optical interaction
 coefficients and their local transport laws. It consolidates repeated
 Beer-Lambert, optical-depth, reduced-scattering, diffusion, and reference-table
-implementations without absorbing consumer solvers or workflows.
+implementations in the root law crate. The [optical photon Monte Carlo member](crates/hyperion-photon-mc/README.md) supplies spatial packet transport to Kwavers and independent optical applications.
 
 The name refers to Hyperion, the Titan associated with heavenly light.
 
@@ -31,10 +31,10 @@ Hyperion owns:
 - local absorbed deposition, `Q = mu_a phi` in W/m3 and `q = mu_a Phi` in J/m3,
   the point where a transport result becomes a thermal or damage source term.
 
-Hyperion does not own material identity or tissue presets, CT/HU calibration,
+The root law crate excludes material identity or tissue presets, CT/HU calibration,
 ray or mesh geometry, numerical solvers, dose deposition,
 GPU dispatch, Maxwell or radiative-transfer solvers, photoacoustic source
-generation, or workflow policy. These remain with `Proteus`, `Helios`,
+generation, or workflow policy. The spatial optical solver is a separate workspace member. The remaining domains have owners including `Proteus`, `Helios`,
 `Kwavers`, `CFDrs`, `Gaia`, `Athena`, and `Hephaestus`.
 
 ## Example
