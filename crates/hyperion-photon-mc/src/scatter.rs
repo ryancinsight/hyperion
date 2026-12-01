@@ -1,4 +1,5 @@
 use crate::photon::Photon;
+use aequitas::systems::si::quantities::Dimensionless;
 use rand::Rng;
 use std::f64::consts::TAU as TWO_PI;
 
@@ -45,7 +46,8 @@ pub fn sample_isotropic_direction<R: Rng>(rng: &mut R) -> [f64; 3] {
 }
 
 /// Scatter photon using Henyey-Greenstein phase function
-pub fn scatter_photon<R: Rng>(photon: &mut Photon, g: f64, rng: &mut R) {
+pub fn scatter_photon<R: Rng>(photon: &mut Photon, anisotropy: Dimensionless, rng: &mut R) {
+    let g = anisotropy.into_base();
     // At either endpoint HG is a point mass. Avoid the singular inverse CDF.
     if g == 1.0 {
         return;
@@ -68,7 +70,7 @@ pub fn scatter_photon<R: Rng>(photon: &mut Photon, g: f64, rng: &mut R) {
     let phi = TWO_PI * rng.gen::<f64>();
 
     // Get perpendicular basis
-    let old_dir = photon.direction;
+    let old_dir = photon.direction.map(Dimensionless::into_base);
     let perp1 = get_perpendicular(old_dir);
     let perp2 = cross(old_dir, perp1);
 
@@ -82,5 +84,5 @@ pub fn scatter_photon<R: Rng>(photon: &mut Photon, g: f64, rng: &mut R) {
             + cos_theta * old_dir[2],
     ];
 
-    photon.direction = normalize(new_dir);
+    photon.direction = normalize(new_dir).map(Dimensionless::from_base);
 }

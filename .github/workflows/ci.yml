@@ -44,11 +44,11 @@ jobs:
       - name: All-feature check
         run: cargo check --locked --all-features
       - name: Clippy
-        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+        run: cargo clippy --workspace --locked --all-targets --all-features -- -D warnings
       - name: Native tests
-        run: cargo nextest run --locked --all-features
+        run: cargo nextest run --workspace --locked --all-features
       - name: Documentation tests
-        run: cargo test --locked --doc --all-features
+        run: cargo test --workspace --locked --doc --all-features
       - name: Documentation
         env:
           RUSTDOCFLAGS: -D warnings

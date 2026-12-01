@@ -1,3 +1,4 @@
+use aequitas::systems::si::quantities::{Dimensionless, Length};
 /// Compute the distance from `pos` (inside voxel `(i, j, k)`) to the nearest
 /// voxel-face boundary along direction `dir`, using the slab method.
 ///
@@ -23,20 +24,16 @@
 /// Wang L, Jacques SL, Zheng L (1995). MCML §2.3.
 /// Kay M, Kajiya J (1986). "Rendering complex scenes with memory-coherent
 /// ray tracing." SIGGRAPH '86, §3.
-#[allow(clippy::too_many_arguments)]
 pub fn next_face(
-    pos: [f64; 3],
-    dir: [f64; 3],
-    i: usize,
-    j: usize,
-    k: usize,
-    dx: f64,
-    dy: f64,
-    dz: f64,
-    nx: usize,
-    ny: usize,
-    nz: usize,
-) -> (f64, usize, Option<(usize, usize, usize)>) {
+    pos: [Length; 3],
+    dir: [Dimensionless; 3],
+    [i, j, k]: [usize; 3],
+    spacing: [Length; 3],
+    [nx, ny, nz]: [usize; 3],
+) -> (Length, usize, Option<(usize, usize, usize)>) {
+    let [dx, dy, dz] = spacing.map(Length::into_base);
+    let pos = pos.map(Length::into_base);
+    let dir = dir.map(Dimensionless::into_base);
     const EPS: f64 = 1e-15;
 
     // Low corners of the current voxel
@@ -118,5 +115,5 @@ pub fn next_face(
         }
     };
 
-    (t_min.max(0.0), axis, next)
+    (Length::from_base(t_min.max(0.0)), axis, next)
 }
