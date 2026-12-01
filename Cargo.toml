@@ -29,11 +29,14 @@ proptest = "1.11.0"
 default = ["std"]
 std = ["aequitas/std", "eunomia/std", "proteus/std"]
 
-[lints.rust]
+[lints]
+workspace = true
+
+[workspace.lints.rust]
 missing_docs = "deny"
 unsafe_code = "forbid"
 
-[lints.clippy]
+[workspace.lints.clippy]
 pedantic = { level = "deny", priority = -1 }
 
 # Pedantic floor: this crate is pedantic-clean. The census that established

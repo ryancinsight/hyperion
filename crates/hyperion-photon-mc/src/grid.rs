@@ -1,3 +1,4 @@
+//! Cartesian voxel-face traversal.
 use aequitas::systems::si::quantities::{Dimensionless, Length};
 /// Compute the distance from `pos` (inside voxel `(i, j, k)`) to the nearest
 /// voxel-face boundary along direction `dir`, using the slab method.
@@ -6,9 +7,9 @@ use aequitas::systems::si::quantities::{Dimensionless, Length};
 ///
 /// For each axis a ∈ {x, y, z}:
 ///   - Low corner: `a0 = idx_a × da`.
-///   - If `dir[a] > 0`: exit face at `a0 + da`, t_a = `(a0 + da − pos[a]) / dir[a]`.
-///   - If `dir[a] < 0`: exit face at `a0`,        t_a = `(a0 − pos[a]) / dir[a]`.
-///   - If `dir[a] ≈ 0`: t_a = ∞.
+///   - If `dir[a] > 0`: exit face at `a0 + da`, `t_a` = `(a0 + da − pos[a]) / dir[a]`.
+///   - If `dir[a] < 0`: exit face at `a0`,        `t_a` = `(a0 − pos[a]) / dir[a]`.
+///   - If `dir[a] ≈ 0`: `t_a` = ∞.
 ///
 /// The photon exits the voxel at `t_min = min(t_x, t_y, t_z)`.
 ///
@@ -24,6 +25,10 @@ use aequitas::systems::si::quantities::{Dimensionless, Length};
 /// Wang L, Jacques SL, Zheng L (1995). MCML §2.3.
 /// Kay M, Kajiya J (1986). "Rendering complex scenes with memory-coherent
 /// ray tracing." SIGGRAPH '86, §3.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "Face positions are real coordinates; a binary64 grid requires distinguishable adjacent faces."
+)]
 pub fn next_face(
     pos: [Length; 3],
     dir: [Dimensionless; 3],
@@ -31,10 +36,10 @@ pub fn next_face(
     spacing: [Length; 3],
     [nx, ny, nz]: [usize; 3],
 ) -> (Length, usize, Option<(usize, usize, usize)>) {
+    const EPS: f64 = 1e-15;
     let [dx, dy, dz] = spacing.map(Length::into_base);
     let pos = pos.map(Length::into_base);
     let dir = dir.map(Dimensionless::into_base);
-    const EPS: f64 = 1e-15;
 
     // Low corners of the current voxel
     let x0 = i as f64 * dx;

@@ -1,10 +1,5 @@
 # Hyperion backlog
 
-<a id="hyperion-photon-mc"></a>
-## HYPERION-PHOTON-MC — Optical radiative transfer [arch] — done
-- outcome: one CPU packet transport implementation for the Kwavers adapter and registered CT/MR laser runner. [Design and contract](crates/hyperion-photon-mc/README.md).
-
-
 <a id="hyperion-stable-qualification"></a>
 ## HYPERION-STABLE-QUALIFICATION — hyperion stable-release qualification [patch] — todo
 - priority: verification; milestone: M-correctness; basis: `e4dbb88fef35`.

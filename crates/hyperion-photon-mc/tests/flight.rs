@@ -70,6 +70,10 @@ fn vacuum_follows_oblique_ray_and_reflection_retains_incident_voxel() {
 }
 
 #[test]
+#[expect(
+    clippy::float_cmp,
+    reason = "The analytic fixture requires exact values in binary64."
+)]
 fn exactly_forward_or_backward_scattering_preserves_unit_length() {
     let mut rng = StdRng::seed_from_u64(91);
     let mut p = Photon {
@@ -84,6 +88,10 @@ fn exactly_forward_or_backward_scattering_preserves_unit_length() {
 }
 
 #[test]
+#[expect(
+    clippy::float_cmp,
+    reason = "The analytic fixture requires exact values in binary64."
+)]
 fn voxel_crossing_uses_the_same_length_scale_for_position_spacing_and_path() {
     use aequitas::systems::si::units::{Centimeter, Millimeter, PerCentimeter};
     use hyperion_photon_mc::grid::next_face;

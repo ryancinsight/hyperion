@@ -40,7 +40,7 @@
 //! 1. Compute cos θᵢ = |ŝ · n̂| where n̂ is the inward surface normal.
 //! 2. Check TIR: if n₁ > n₂ and sin²θᵢ > (n₂/n₁)², return R = 1, reflect.
 //! 3. Compute cos θₜ = √(1 − (n₁/n₂)² sin²θᵢ).
-//! 4. Evaluate R_s, R_p; average → R.
+//! 4. Evaluate `R_s`, `R_p`; average → R.
 //! 5. Sample ξ ~ U(0,1): if ξ < R, reflect; else refract.
 //!    - Reflect: flip normal component of direction.
 //!    - Refract: apply Snell's rotation (see [`refract_direction`]).
@@ -104,31 +104,17 @@ pub fn fresnel_reflectance(n1: f64, n2: f64, cos_theta_i: f64) -> f64 {
 
     let cos_theta_t = (1.0 - sin2_theta_t).sqrt();
 
-    // TE (s-polarised): R_s = [(n₁ cosθᵢ − n₂ cosθₜ) / (n₁ cosθᵢ + n₂ cosθₜ)]²
-    let n1_ci = n1 * cti;
-    let n2_ct = n2 * cos_theta_t;
-    let r_s = {
-        let num = n1_ci - n2_ct;
-        let den = n1_ci + n2_ct;
-        if den.abs() < 1e-30 {
+    // Each polarization contributes the square of its amplitude coefficient.
+    let reflectance = |incident: f64, transmitted: f64| {
+        let sum = incident + transmitted;
+        if sum.abs() < 1e-30 {
             1.0
         } else {
-            (num / den).powi(2)
+            ((incident - transmitted) / sum).powi(2)
         }
     };
-
-    // TM (p-polarised): R_p = [(n₁ cosθₜ − n₂ cosθᵢ) / (n₁ cosθₜ + n₂ cosθᵢ)]²
-    let n1_ct = n1 * cos_theta_t;
-    let n2_ci = n2 * cti;
-    let r_p = {
-        let num = n1_ct - n2_ci;
-        let den = n1_ct + n2_ci;
-        if den.abs() < 1e-30 {
-            1.0
-        } else {
-            (num / den).powi(2)
-        }
-    };
+    let r_s = reflectance(n1 * cti, n2 * cos_theta_t);
+    let r_p = reflectance(n1 * cos_theta_t, n2 * cti);
 
     // Unpolarised average
     0.5 * (r_s + r_p)
@@ -229,17 +215,14 @@ pub fn apply_fresnel<R: Rng>(
         InterfaceOutcome::Reflected
     } else {
         // Transmit (refract)
-        match refract_direction(*direction, n_hat, n1, n2) {
-            Some(refracted) => {
-                *direction = refracted;
-                InterfaceOutcome::Transmitted
-            }
-            None => {
-                // Numerical TIR fallback — reflect
-                let reflected = reflect_direction(*direction, n_hat);
-                *direction = reflected;
-                InterfaceOutcome::Reflected
-            }
+        if let Some(refracted) = refract_direction(*direction, n_hat, n1, n2) {
+            *direction = refracted;
+            InterfaceOutcome::Transmitted
+        } else {
+            // Numerical TIR fallback — reflect
+            let reflected = reflect_direction(*direction, n_hat);
+            *direction = reflected;
+            InterfaceOutcome::Reflected
         }
     }
 }
@@ -302,7 +285,7 @@ mod tests {
     #[test]
     fn test_fresnel_identical_media() {
         let r = fresnel_reflectance(1.4, 1.4, 0.5);
-        assert_eq!(r, 0.0, "Same n → R must be 0");
+        assert_eq!(r.to_bits(), 0.0_f64.to_bits(), "Same n → R must be 0");
     }
 
     /// Snell's law verification: refracted direction satisfies
