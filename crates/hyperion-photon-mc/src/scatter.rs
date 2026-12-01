@@ -1,9 +1,11 @@
+//! Direction sampling and Henyey–Greenstein scattering.
 use crate::photon::Photon;
 use aequitas::systems::si::quantities::Dimensionless;
 use rand::Rng;
 use std::f64::consts::TAU as TWO_PI;
 
 /// Normalize vector
+#[must_use]
 pub fn normalize(v: [f64; 3]) -> [f64; 3] {
     let len = v[2].mul_add(v[2], v[0].mul_add(v[0], v[1] * v[1])).sqrt();
     if len < 1e-12 {
@@ -14,6 +16,7 @@ pub fn normalize(v: [f64; 3]) -> [f64; 3] {
 }
 
 /// Cross product
+#[must_use]
 pub fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     [
         a[1].mul_add(b[2], -(a[2] * b[1])),
@@ -23,6 +26,7 @@ pub fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
 }
 
 /// Get perpendicular vector
+#[must_use]
 pub fn get_perpendicular(v: [f64; 3]) -> [f64; 3] {
     let abs_x = v[0].abs();
     let abs_y = v[1].abs();
@@ -46,6 +50,10 @@ pub fn sample_isotropic_direction<R: Rng>(rng: &mut R) -> [f64; 3] {
 }
 
 /// Scatter photon using Henyey-Greenstein phase function
+#[expect(
+    clippy::float_cmp,
+    reason = "Only the exact HG endpoints are point masses."
+)]
 pub fn scatter_photon<R: Rng>(photon: &mut Photon, anisotropy: Dimensionless, rng: &mut R) {
     let g = anisotropy.into_base();
     // At either endpoint HG is a point mass. Avoid the singular inverse CDF.

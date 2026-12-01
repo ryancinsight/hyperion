@@ -1,5 +1,5 @@
 //! A free flight consumes unit-exponential optical thickness across voxels.
-//! At a face it retains tau - mu_t * distance, including in vacuum. A
+//! At a face it retains tau - `mu_t` * distance, including in vacuum. A
 //! reflected packet remains in the incident cell. An observer sees each
 //! travelled segment exactly once, independently of the absorption estimator.
 use crate::{
@@ -10,13 +10,24 @@ use crate::{
 };
 use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
 use rand::Rng;
+/// Voxel coordinates in x, y, z order.
 pub type Cell = [usize; 3];
 #[derive(Clone, Copy, Debug)]
+/// Axis-aligned grid with its origin at the lower corner of cell zero.
 pub struct Grid {
+    /// Number of cells on each axis.
     pub shape: Cell,
+    /// Physical voxel width on each axis.
     pub spacing: [Length; 3],
 }
 impl Grid {
+    /// Return the containing cell on the half-open grid, or None outside.
+    #[must_use]
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "Floor selects the containing cell; the checks reject negative coordinates and out-of-grid indices."
+    )]
     pub fn locate(self, p: [Length; 3]) -> Option<Cell> {
         let q = std::array::from_fn(|a| (p[a] / self.spacing[a]).into_base().floor() as usize);
         (0..3)
@@ -25,44 +36,73 @@ impl Grid {
     }
 }
 #[derive(Clone, Copy)]
+/// Optical parameters uniform over one voxel.
 pub struct Material {
+    /// Absorption coefficient μa.
     pub absorption: ReciprocalLength,
+    /// Total interaction coefficient μa + μs.
     pub extinction: ReciprocalLength,
+    /// Mean scattering cosine g.
     pub anisotropy: Dimensionless,
+    /// Refractive index.
     pub index: Dimensionless,
 }
 #[derive(Clone, Copy)]
+/// Optical response when a ray leaves the modelled medium.
 pub enum Boundary {
+    /// Transmit without reflection.
     Open,
+    /// Reflect specularly.
     Mirror,
+    /// Use Fresnel reflection with the specified exterior refractive index.
     Dielectric(Dimensionless),
 }
+/// Voxel optics and the response of each exposed face.
 pub trait Medium {
+    /// Return the local material or None outside the participating medium.
     fn material(&self, cell: Cell) -> Option<Material>;
+    /// Return the boundary law for this outward face crossing.
     fn exterior(&self, cell: Cell, next: Option<Cell>, axis: usize, positive: bool) -> Boundary;
 }
+/// Tallies scored while tracing an optical packet.
 pub trait Observer {
+    /// Score a path segment in its incident cell at its initial weight.
     fn segment(&mut self, cell: Cell, material: Material, length: Length, weight: Dimensionless);
+    /// Score absorbed packet weight in the collision cell.
     fn absorb(&mut self, cell: Cell, weight: Dimensionless);
 }
 #[derive(Clone, Copy)]
+/// Absorption sampling strategy.
 pub enum Estimator {
+    /// Terminate a packet with probability μa/μt at a collision.
     Analog,
+    /// Score a fraction of the packet at every collision.
     Weighted {
+        /// Apply roulette below this surviving weight.
         threshold: Dimensionless,
+        /// Probability of surviving roulette, in (0, 1].
         survival: Dimensionless,
     },
 }
 #[derive(Debug, PartialEq)]
+/// Terminal state of a traced packet.
 pub enum End {
+    /// The packet lost its remaining weight to absorption.
     Absorbed,
+    /// The packet crossed an exterior face.
     Escaped {
+        /// Grid axis normal to the exterior face.
         axis: usize,
+        /// Whether the ray left through the positive face.
         positive: bool,
+        /// Packet weight at escape.
         weight: Dimensionless,
     },
+    /// Russian roulette terminated the packet.
     Roulette,
+    /// The collision or consecutive-face limit was reached.
     StepLimit,
+    /// The launch position lies outside the participating medium.
     Outside,
 }
 /// Track one packet with an externally supplied RNG. The collision limit is
@@ -96,9 +136,7 @@ pub fn trace<R: Rng, M: Medium, O: Observer>(
             face
         };
         observer.segment(cell, mat, length, ray.weight);
-        for a in 0..3 {
-            ray.position[a] += ray.direction[a] * length;
-        }
+        ray.advance(length);
         if collision {
             match estimator {
                 Estimator::Analog => {
