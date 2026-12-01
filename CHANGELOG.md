@@ -2,6 +2,10 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.1.0 — Unreleased
+
+- [arch] Add the separate hyperion-photon-mc workspace member at 0.1.0. Keep the root optical-law API and its no-std dependencies intact.
+
 ## 0.1.1 — Unreleased
 
 ### Fixed
