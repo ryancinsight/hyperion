@@ -2,6 +2,18 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.3.2 — Unreleased
+
+### Changed
+
+- Select the concrete analog or weighted collision estimator once per packet.
+  The two implementations share the same tracing loop.
+- Reuse a single refractive-index ratio and sampling routine across Cartesian
+  and arbitrary-normal interfaces.
+- Reuse the grid bounds from launch validation and the rounded plane and optical
+  depth selected for a crossing. Calculate the neighboring cell only when the
+  packet reaches the face.
+
 ## hyperion-photon-mc 0.3.1 — Unreleased
 
 ### Fixed

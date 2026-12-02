@@ -39,47 +39,75 @@ pub(crate) fn face_coordinate(index: usize, width: f64) -> f64 {
 /// Wang L, Jacques SL, Zheng L (1995). MCML §2.3.
 /// Kay M, Kajiya J (1986). "Rendering complex scenes with memory-coherent
 /// ray tracing." SIGGRAPH '86, §3.
+#[expect(
+    clippy::must_use_candidate,
+    reason = "Preserve the existing public warning contract."
+)]
 pub fn next_face(
     pos: [Length; 3],
     dir: [Dimensionless; 3],
-    mut cell: [usize; 3],
+    cell: [usize; 3],
     spacing: [Length; 3],
     shape: [usize; 3],
 ) -> (Length, usize, Option<(usize, usize, usize)>) {
-    let spacing = spacing.map(Length::into_base);
-    let pos = pos.map(Length::into_base);
-    let dir = dir.map(Dimensionless::into_base);
+    let hit = first_crossing(pos, dir, cell, spacing);
+    let next = adjacent(cell, shape, hit.axis, dir[hit.axis].into_base() >= 0.0)
+        .map(|[x, y, z]| (x, y, z));
+    (hit.distance, hit.axis, next)
+}
 
-    let distances = std::array::from_fn(|axis| {
-        let component = dir[axis];
-        if component == 0.0 {
-            return f64::INFINITY;
-        }
+pub(crate) struct Crossing {
+    pub(crate) distance: Length,
+    pub(crate) coordinate: Length,
+    pub(crate) axis: usize,
+}
+
+#[inline]
+pub(crate) fn first_crossing(
+    pos: [Length; 3],
+    dir: [Dimensionless; 3],
+    cell: [usize; 3],
+    spacing: [Length; 3],
+) -> Crossing {
+    let candidates = std::array::from_fn(|axis| {
+        let component = dir[axis].into_base();
         let plane = cell[axis].saturating_add(usize::from(component > 0.0));
-        (face_coordinate(plane, spacing[axis]) - pos[axis]) / component
+        let coordinate = face_coordinate(plane, spacing[axis].into_base());
+        let distance = if component == 0.0 {
+            f64::INFINITY
+        } else {
+            (coordinate - pos[axis].into_base()) / component
+        };
+        (distance, coordinate)
     });
-    let [tx, ty, tz] = distances;
-    let axis = if tx <= ty && tx <= tz {
-        0
+    let [(tx, x), (ty, y), (tz, z)] = candidates;
+    let (distance, coordinate, axis) = if tx <= ty && tx <= tz {
+        (tx, x, 0)
     } else if ty <= tz {
-        1
+        (ty, y, 1)
     } else {
-        2
+        (tz, z, 2)
     };
-    let next = if dir[axis] >= 0.0 {
+    Crossing {
+        distance: Length::from_base(distance.max(0.0)),
+        coordinate: Length::from_base(coordinate),
+        axis,
+    }
+}
+
+#[inline]
+pub(crate) fn adjacent(
+    mut cell: [usize; 3],
+    shape: [usize; 3],
+    axis: usize,
+    positive: bool,
+) -> Option<[usize; 3]> {
+    cell[axis] = if positive {
         cell[axis]
             .checked_add(1)
-            .filter(|&index| index < shape[axis])
+            .filter(|&index| index < shape[axis])?
     } else {
-        cell[axis].checked_sub(1)
+        cell[axis].checked_sub(1)?
     };
-    (
-        Length::from_base(distances[axis].max(0.0)),
-        axis,
-        next.map(|index| {
-            cell[axis] = index;
-            let [x, y, z] = cell;
-            (x, y, z)
-        }),
-    )
+    Some(cell)
 }
