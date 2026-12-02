@@ -61,8 +61,8 @@ cargo +1.97.0 test --release --locked --test packet_resources -- --ignored --noc
 ```
 
 For a baseline comparison, put the same test and root-only development
-dependencies on the v0.3.0 source tree. Keep its packet sources and dependency
-versions. Build both test executables and run them in alternating order.
+dependencies on the v0.3.0 source tree. Use v0.3.0 as the path dependency
+requirement in that checkout and keep its packet sources and dependency versions. Build both test executables and run them in alternating order.
 Each executable measures 200,000 weighted histories per geometry after a
 warmup, with a fixed seed, identical launch, no roulette, and the same scored
 outputs. The heterogeneous checkerboard changes absorption, extinction, HG
