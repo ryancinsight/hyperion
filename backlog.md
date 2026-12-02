@@ -60,22 +60,6 @@
 - Next step: replace line 185 with `T::LN_10` and compare outputs bit for bit in all four formats.
 - Source: [#123 judge verdict 1](https://github.com/ryancinsight/hyperion/pull/123#issuecomment-7229000290) (F2), [#123 re-judge](https://github.com/ryancinsight/hyperion/pull/123#issuecomment-7229061714) (R2).
 
-<a id="HYPERION-LITERAL-CONVERSIONS"></a>
-## HYPERION-LITERAL-CONVERSIONS — Build exact constants in T without from_f64 [patch] — todo
-- priority: tightening; milestone: M-correctness; needs: none; basis: b840f71cabb398bd43c8ab5e93e5646380f3c065.
-- scope: `src/coefficient/chromophore.rs`, `src/reference/nist.rs` (`nist.rs:273-274` is test code in `mod tests`).
-- Outcome: no generic body in these files converts a literal through `from_f64`:
-  `100.0` (`chromophore.rs:186`), `6.0` (`nist.rs:136`) and `0.0` (`nist.rs:273-274`)
-  come from the scalar trait's constants or a unit conversion. Table and fixture data stay;
-  `LN_10` is its own item; `tests/contracts` (inputs, expected values, decimals such as `5.329`) is outside.
-- Oracle: `git grep -nE "from_f(32|64)\((-?[0-9])" -- src/coefficient src/reference` prints
-  nothing (4 lines at the basis) and
-  `git grep -hoE "from_f(32|64)\([A-Za-z0-9_:.(]*" -- src/coefficient/chromophore.rs src/reference/nist.rs | grep -vxE "from_f64\((f64::from\([a-z_]+|self\.samples|table\.[a-z_]+|epsilon|lower_eps|M(IN|AX)IMUM_ENERGY_MEV|energy_mev|coefficient|energy|lower_energy|upper_energy|lower_coefficient|upper_coefficient|reference|core::f64::consts::LN_10)?"`
-  prints nothing (the four sites at the basis); `cargo nextest run -p hyperion --all-features` passes.
-  Limits: a literal under an allow-listed name (`let epsilon = 100.0;`) or on the next line passes; a renamed table argument fails until the list is updated.
-- Next step: replace the four sites (6 and 100 are exact in every format; derived).
-- Source: [#123 judge verdict 1](https://github.com/ryancinsight/hyperion/pull/123#issuecomment-7229000290) (F2), [#123 re-judge](https://github.com/ryancinsight/hyperion/pull/123#issuecomment-7229061714) (R2).
-
 ## HYPERION-007 — Anchor chromophore source oracle [patch] — done 2026-08-20
 
 - Owner: current Atlas session; scope is the chromophore source citation,

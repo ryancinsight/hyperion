@@ -8,7 +8,7 @@
 //! (wavelength, molar extinction) samples, read without allocating, which is
 //! what lets this compile under `no_std`.
 
-use aequitas::systems::si::quantities::ReciprocalLength;
+use aequitas::systems::si::{quantities::ReciprocalLength, units::PerCentimeter};
 use eunomia::{RealField, UnitScalar};
 
 use super::{Absorption, InteractionCoefficient};
@@ -183,9 +183,9 @@ pub fn hemoglobin_absorption<T: RealField + UnitScalar>(
     let deoxy_epsilon = DEOXYHEMOGLOBIN.molar_extinction(wavelength_nm)?;
     let per_centimetre = oxy_epsilon * oxy_molar + deoxy_epsilon * deoxy_molar;
     let ln10 = T::from_f64(core::f64::consts::LN_10);
-    let centimetres_per_metre = T::from_f64(100.0);
-    let per_metre = ln10 * per_centimetre * centimetres_per_metre;
-    InteractionCoefficient::new(ReciprocalLength::from_base(per_metre))
+    InteractionCoefficient::new(ReciprocalLength::from_unit::<PerCentimeter>(
+        ln10 * per_centimetre,
+    ))
 }
 
 #[cfg(test)]

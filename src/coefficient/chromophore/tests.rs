@@ -9,6 +9,7 @@
 
 use super::{DEOXYHEMOGLOBIN, OXYHEMOGLOBIN, hemoglobin_absorption};
 use crate::TransportError;
+use eunomia::{F32, F64, RealField, UnitScalar};
 
 /// (wavelength nm, `HbO2` epsilon, Hb epsilon) from independently reread OMLC rows.
 const PRAHL_OMLC_SOURCE_SAMPLES: &[(u16, f64, f64)] = &[
@@ -153,4 +154,52 @@ fn absorption_follows_beer_lambert_at_an_isosbestic_point() {
         mixed_value >= lower && mixed_value <= upper,
         "mixed {mixed_value} outside [{lower}, {upper}]"
     );
+}
+
+/// Rounding steps on each side of the unit-conversion comparison below.
+///
+/// The `T` path rounds five inputs (two concentrations, two table extinctions,
+/// ln 10) and performs five operations (two products, one sum, the ln 10
+/// product and the per-metre scaling), all on positive operands. The `f64`
+/// reference evaluates the same expression with the same ten steps.
+const ROUNDING_STEPS_PER_SIDE: f64 = 10.0;
+/// Both the `T` path and the `f64` reference contribute their steps.
+const COMPARED_SIDES: f64 = 2.0;
+/// For `n` roundings of unit roundoff `u` on positive operands the relative
+/// error is at most `(1 + u)^n - 1`, which is below `1.05 n u` for `n u < 0.1`.
+const COMPOUNDING_MARGIN: f64 = 1.05;
+/// Unit roundoff `u` is half the machine epsilon (round to nearest).
+const UNIT_ROUNDOFF_PER_EPSILON: f64 = 0.5;
+
+fn assert_absorption_scales_by_ln10_and_centimetres<T: RealField + UnitScalar>() {
+    let (wavelength, oxy_extinction, deoxy_extinction) = PRAHL_OMLC_SOURCE_SAMPLES[4];
+    let (oxy_molar, deoxy_molar) = (1.0e-4_f64, 2.0e-4_f64);
+    let got = hemoglobin_absorption(
+        T::from_f64(f64::from(wavelength)),
+        T::from_f64(oxy_molar),
+        T::from_f64(deoxy_molar),
+    )
+    .expect("tabulated wavelength and finite concentrations")
+    .quantity()
+    .into_base()
+    .to_f64();
+    // mu_a [m^-1] = ln(10) * (eps_HbO2 c_HbO2 + eps_Hb c_Hb) * 100 cm/m.
+    let expected = core::f64::consts::LN_10
+        * (oxy_extinction * oxy_molar + deoxy_extinction * deoxy_molar)
+        * 100.0;
+    let unit_roundoff = T::EPSILON.to_f64() * UNIT_ROUNDOFF_PER_EPSILON;
+    let bound = COMPOUNDING_MARGIN * COMPARED_SIDES * ROUNDING_STEPS_PER_SIDE * unit_roundoff;
+    let relative = ((got - expected) / expected).abs();
+    assert!(
+        relative <= bound,
+        "mu_a {got} differs from {expected} by relative {relative}, bound {bound}"
+    );
+}
+
+#[test]
+fn absorption_scales_tetramer_molar_extinction_to_per_metre() {
+    assert_absorption_scales_by_ln10_and_centimetres::<f32>();
+    assert_absorption_scales_by_ln10_and_centimetres::<f64>();
+    assert_absorption_scales_by_ln10_and_centimetres::<F32>();
+    assert_absorption_scales_by_ln10_and_centimetres::<F64>();
 }

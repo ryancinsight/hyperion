@@ -133,7 +133,8 @@ fn interpolate<T: RealField + UnitScalar>(
     let upper_coefficient = <T as FloatElement>::from_f64(table.coefficients[upper]);
     let lower_second = <T as FloatElement>::from_f64(table.second_derivatives[lower]);
     let upper_second = <T as FloatElement>::from_f64(table.second_derivatives[upper]);
-    let six = <T as FloatElement>::from_f64(6.0);
+    let three = T::ONE + T::ONE + T::ONE;
+    let six = three + three;
     let curvature = ((lower_weight * lower_weight * lower_weight - lower_weight) * lower_second
         + (upper_weight * upper_weight * upper_weight - upper_weight) * upper_second)
         * span
@@ -270,8 +271,8 @@ mod tests {
     }
 
     fn assert_independent_xcom_trend<T: RealField + UnitScalar>() {
-        let mut spline_maximum = T::from_f64(0.0);
-        let mut log_linear_maximum = T::from_f64(0.0);
+        let mut spline_maximum = T::ZERO;
+        let mut log_linear_maximum = T::ZERO;
         for &(energy, reference) in &XCOM_WATER_OFF_KNOTS {
             let upper = PHOTON_ENERGY_MEV.partition_point(|&knot| knot <= energy);
             let lower = upper - 1;
@@ -303,6 +304,99 @@ mod tests {
             spline_maximum < log_linear_maximum,
             "XCOM trend did not improve: spline={spline_maximum:?}, log-linear={log_linear_maximum:?}"
         );
+    }
+
+    /// Interval of the liquid-water table whose end curvatures are both large.
+    const CURVED_INTERVAL: usize = 1;
+    /// Rounding steps in the spline evaluation other than the query logarithm:
+    /// the weights, two knot logarithms, the cubic corrections, their sum and
+    /// the exponential.
+    const EVALUATION_ROUNDINGS: f64 = 16.0;
+    /// Roundings of the query energy before its logarithm: unit scaling,
+    /// base-unit conversion and the logarithm itself.
+    const ENERGY_ROUNDINGS: f64 = 3.0;
+    /// Magnitude bound on every `ln(mu/rho)` in the table (the largest
+    /// coefficient is 5.12 cm^2/g), the scale of the evaluation's sum terms.
+    const LOG_COEFFICIENT_BOUND: f64 = 4.0;
+    /// Terms of the evaluation sum, each carrying `EVALUATION_ROUNDINGS`.
+    const EVALUATION_TERMS: f64 = 4.0;
+    /// Rounding of the coefficient before the test takes its logarithm.
+    const OUTPUT_ROUNDINGS: f64 = 1.0;
+    /// Unit roundoff `u` is half the machine epsilon (round to nearest).
+    const UNIT_ROUNDOFF_PER_EPSILON: f64 = 0.5;
+    /// The curvature part of the slope bound: `|3A^2 - 1| / 6 <= 1/3` for
+    /// `A` in `[0, 1]`.
+    const CURVATURE_SLOPE_FACTOR: f64 = 1.0 / 3.0;
+
+    /// Compares the query with the cubic whose second derivative is linear
+    /// between the stored end curvatures and which interpolates both knots.
+    ///
+    /// With `A = (x_hi - x) / h` and `B = 1 - A`, that cubic is
+    /// `A y_lo + B y_hi + ((A^3 - A) M_lo + (B^3 - B) M_hi) h^2 / 6`: its
+    /// second derivative is `A M_lo + B M_hi` and the correction vanishes at
+    /// both knots. The reference evaluates it in `f64` from the table.
+    ///
+    /// The query rounds `ln E` (magnitude `|ln E|`, energies near 1e-15 J) to
+    /// relative `u`, which moves `ln mu` by at most
+    /// `|S'| (|ln E| + ENERGY_ROUNDINGS) u`, with
+    /// `|S'| <= |dy| / h + h (|M_lo| + |M_hi|) / 3`; the remaining steps add
+    /// `EVALUATION_ROUNDINGS u` on each of `EVALUATION_TERMS` terms of size
+    /// `LOG_COEFFICIENT_BOUND`, and the test's own logarithm one more
+    /// rounding.
+    fn assert_spline_matches_the_cubic_through_the_stored_curvatures<T: RealField + UnitScalar>() {
+        let table = &LIQUID_WATER_TABLE;
+        let (lower, upper) = (CURVED_INTERVAL, CURVED_INTERVAL + 1);
+        let span = table.ln_knots[upper] - table.ln_knots[lower];
+        let (m_lower, m_upper) = (
+            table.second_derivatives[lower],
+            table.second_derivatives[upper],
+        );
+        let y_lower = table.coefficients[lower].ln();
+        let y_upper = table.coefficients[upper].ln();
+        let slope_bound = (y_upper - y_lower).abs() / span
+            + span * (m_lower.abs() + m_upper.abs()) * CURVATURE_SLOPE_FACTOR;
+        let ln_energy_bound = table.ln_knots[lower].abs();
+        let unit_roundoff = T::EPSILON.to_f64() * UNIT_ROUNDOFF_PER_EPSILON;
+        let bound = (slope_bound * (ln_energy_bound + ENERGY_ROUNDINGS)
+            + LOG_COEFFICIENT_BOUND * EVALUATION_TERMS * EVALUATION_ROUNDINGS
+            + OUTPUT_ROUNDINGS)
+            * unit_roundoff;
+        let ln_mev_lower = PHOTON_ENERGY_MEV[lower].ln();
+        let ln_mev_upper = PHOTON_ENERGY_MEV[upper].ln();
+        for fraction in [0.25_f64, 0.5, 0.75] {
+            let energy_mev = (ln_mev_lower + fraction * (ln_mev_upper - ln_mev_lower)).exp();
+            let energy = T::from_f64(energy_mev);
+            let weight_lower = (ln_mev_upper - energy.to_f64().ln()) / span;
+            let weight_upper = 1.0 - weight_lower;
+            let expected = weight_lower * y_lower
+                + weight_upper * y_upper
+                + ((weight_lower.powi(3) - weight_lower) * m_lower
+                    + (weight_upper.powi(3) - weight_upper) * m_upper)
+                    * span
+                    * span
+                    / 6.0;
+            let actual = NistMassAttenuationTable::LiquidWater
+                .at(
+                    PhotonEnergy::new(Energy::from_unit::<MegaElectronVolt>(energy))
+                        .expect("interval energy is finite and positive"),
+                )
+                .expect("interval energy lies inside the table")
+                .in_unit::<SquareCentimeterPerGram>()
+                .to_f64()
+                .ln();
+            assert!(
+                (actual - expected).abs() <= bound,
+                "ln mu at fraction {fraction}: {actual} vs {expected}, bound {bound}"
+            );
+        }
+    }
+
+    #[test]
+    fn spline_curvature_term_matches_the_stored_second_derivatives() {
+        assert_spline_matches_the_cubic_through_the_stored_curvatures::<f32>();
+        assert_spline_matches_the_cubic_through_the_stored_curvatures::<f64>();
+        assert_spline_matches_the_cubic_through_the_stored_curvatures::<eunomia::F32>();
+        assert_spline_matches_the_cubic_through_the_stored_curvatures::<eunomia::F64>();
     }
 
     #[test]
