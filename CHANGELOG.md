@@ -2,6 +2,20 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.3.0 — Unreleased
+
+### Added
+
+- `transport::try_trace` returns a typed error for invalid grid, packet, estimator, material or dielectric boundary inputs. It separates these errors from normal exterior launches and step limits. Errors reached later in transport preserve prior tallies.
+
+### Fixed
+
+- Locate and traverse voxels using the same shared face coordinates. Use one deterministic axis order at ties. A valid occupied launch with a zero collision or face budget consumes no RNG samples.
+
+### Changed
+
+- `transport::trace` retains its signature and enforces the documented input contract. Migrate callers that handle invalid inputs to `try_trace` and handle its `Result`.
+
 ## hyperion-photon-mc 0.2.1 — Unreleased
 
 ### Fixed
