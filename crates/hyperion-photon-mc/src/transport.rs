@@ -4,7 +4,7 @@
 //! travelled segment exactly once, independently of the absorption estimator.
 use crate::{
     grid::{face_coordinate, next_face},
-    interfaces::{apply_fresnel, fresnel_reflectance, InterfaceOutcome},
+    interfaces::{apply_axis_fresnel, fresnel_reflectance, InterfaceOutcome},
     photon::Photon,
     scatter::scatter_photon,
 };
@@ -285,12 +285,10 @@ fn integrate<R: Rng, M: Medium, O: Observer>(
             if let Some((adj, other)) = next.and_then(|v| medium.material(v).map(|m| (v, m))) {
                 let other = validation::material(adj, other)?;
                 if other.index != mat.index {
-                    let mut normal = [0.; 3];
-                    normal[axis] = if positive { -1. } else { 1. };
                     let mut direction = ray.direction.map(Dimensionless::into_base);
-                    let outcome = apply_fresnel(
+                    let outcome = apply_axis_fresnel(
                         &mut direction,
-                        normal,
+                        axis,
                         mat.index.into_base(),
                         other.index.into_base(),
                         rng,

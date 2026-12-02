@@ -2,6 +2,17 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.3.1 — Unreleased
+
+### Fixed
+
+- Scale Fresnel admittances before evaluating reflectance and refract using the transmitted tangential component. Preserve reflection at grazing incidence for distinct indices and the finite normal-incidence result across large index ratios.
+- Preserve small nonzero Henyey–Greenstein anisotropy by canceling the vanishing factor in the inverse CDF instead of switching to isotropic sampling.
+
+### Verification
+
+- Add independent Beer–Lambert, Fresnel, Snell, and HG checks, closed weight accounting without roulette, and ensemble checks with roulette. Measure packet throughput and allocation deltas using matched homogeneous and heterogeneous workloads.
+
 ## hyperion-photon-mc 0.3.0 — Unreleased
 
 ### Added

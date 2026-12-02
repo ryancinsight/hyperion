@@ -291,14 +291,16 @@ version = "0.1.1"
 dependencies = [
  "aequitas",
  "eunomia",
+ "hyperion-photon-mc",
  "mnemosyne-memory",
  "proptest",
  "proteus-mat",
+ "rand 0.8.8",
 ]
 
 [[package]]
 name = "hyperion-photon-mc"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "aequitas",
  "rand 0.8.8",
