@@ -2,6 +2,18 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.2.0 — Unreleased
+
+The workspace lint policy covers the packet crate. Its public API documents SI quantities, optical boundaries, tally timing and packet termination.
+
+### Breaking
+
+Packet positions, lattice spacings, and observed distances now use Aequitas `Length`. Material absorption and extinction use `ReciprocalLength`. Direction cosines, indices, weights, anisotropy and roulette parameters use `Dimensionless`. Supply a unit at the input boundary and extract the required unit at the output boundary. The grid-face function accepts typed vectors plus three-dimensional cell and grid indices. The root optical-law API is unchanged.
+
+## hyperion-photon-mc 0.1.0 — Unreleased
+
+- [arch] Add the separate hyperion-photon-mc workspace member at 0.1.0. Keep the root optical-law API and its no-std dependencies intact.
+
 ## 0.1.1 — Unreleased
 
 ### Fixed

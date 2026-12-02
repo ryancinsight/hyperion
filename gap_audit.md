@@ -186,3 +186,7 @@ No source-level gaps remain in the delivered surface: no `TODO`/`FIXME`/
 `unimplemented!` markers exist in `src/`, and all gates are green at the
 audited revision. First-wave consumer migrations (Helios `105a093`, Kwavers
 `5fc6f0419`, CFDrs merge `69323418`) are recorded at the Atlas root SSOT.
+
+### Shared optical transport
+
+[arch] Add the separate hyperion-photon-mc workspace member at 0.1.0. Keep the root optical-law API and its no-std dependencies intact.
