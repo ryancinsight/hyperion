@@ -33,6 +33,9 @@ reference using the sum of the respective absolute tolerances. Report
 step-limit tails separately and require zero observed tails in the
 statistical cases. Truncated histories in the deterministic case are
 accounted for using the last incident weight minus the last deposit.
+As a negative control, suppressing the survivor weight correction in an
+isolated build produced mean absorption 0.43947 against the analytic
+0.52763 for seed 436. The roulette check rejected that build.
 
 The HG trials use 131,072 directions for each pair (seed, g) of
 (831, −0.8), (832, 0), (833, 0.8), and (834, 0.98). The mean cosine
