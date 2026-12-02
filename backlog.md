@@ -24,13 +24,31 @@
 - Oracle: atlas `scripts/atlas-conformance.py report --repo hyperion --json` reports `board_items_outside_status_set`, `board_items_without_anchor`, `board_items_without_priority` and `board_items_without_milestone` at 0 (8 each at the basis).
 - Next step: delete the eight blocks and keep the registry-identity watchpoint (`H-001`) in the gap inventory.
 
+<a id="HYPERION-PROTEUS-RANGE-EDGES"></a>
+## HYPERION-PROTEUS-RANGE-EDGES — Exercise Proteus densities at the representability edges [minor] — todo
+- priority: feature; milestone: M-git-consumer; needs: none; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- scope: `tests/contracts.rs`, `tests/contracts/proteus_range_edges.rs`, `src/coefficient/mass.rs`.
+- Outcome: the real Proteus constitutive law supplies the smallest positive normal, the largest finite and a product-underflowing density; with extreme finite mass attenuations, `to_linear` returns the exactly rounded product or `TransportError::DerivedNonFinite` on overflow in each supported scalar, and the recovered effective attenuation feeds planar fluence at the same edges. Serves the second exit of M-git-consumer and carries the old requirement to exercise underflow and the positive-range boundaries with Proteus inputs; at the basis the files importing Proteus and the files testing underflow are disjoint.
+- Oracle: `cargo nextest run -p hyperion --locked --all-features -E 'test(=proteus_range_edges::extreme_densities_give_rounded_product_or_typed_overflow)'` passes, fails against a mutant that flushes a subnormal product to zero or clamps an overflow, and is absent at the basis. Expected values come from exact rational arithmetic in the test.
+- Next step: decide whether a positive product that underflows to zero is correct (`mass.rs:34-45` accepts zero); if it is not, file a `correctness` item before the test pins either answer.
+
 <a id="HYPERION-GIT-CONSUMER"></a>
 ## HYPERION-GIT-CONSUMER — Verify a pinned Git consumer against the NIST reference tables [minor] — todo
 - priority: feature; milestone: M-git-consumer; needs: none; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
-- scope: `scripts/git_consumer.py`, `tests/git_consumer/` (consumer crate source, outside the workspace).
-- Outcome: a fresh Cargo project with no lock and no development overlay depends on this repository at one pinned commit and, through the real Proteus constitutive law, compares its linear attenuation with the reference-table value at each compared knot. The run records provider commit, table provenance, units and domain exclusions. It serves the first exit of M-git-consumer and, with `--rev`, of M-1.0.
-- Oracle: `python scripts/git_consumer.py` exits 0 and prints the pinned commit and each compared value with its derived bound; `--rev <rev>` pins another revision. A perturbed table knot or a changed unit exits nonzero. At the basis the script is absent.
-- Next step: write the script, which only resolves and runs; the comparison and its bound live in the consumer crate's Rust tests, over the knots of `src/reference/nist.rs`.
+- scope: `scripts/git_consumer.py`, `tests/git_consumer/` (consumer crate source), `Cargo.toml` (`exclude` the fixture from the workspace).
+- Outcome: a fresh Cargo project with no lock and no development overlay depends on this repository at one pinned commit and, through the real Proteus constitutive law, compares its linear attenuation with the reference-table value at each compared knot. The run records provider commit, table provenance, units and domain exclusions. Serves the first exit of M-git-consumer.
+- Oracle: `python scripts/git_consumer.py` exits 0 and prints the pinned commit and each compared value with its derived bound; `--rev <rev>` pins another revision. The script runs only `cargo nextest run --manifest-path tests/git_consumer/Cargo.toml -E 'test(=reference_attenuation::proteus_density_matches_nist_linear_attenuation)'`; a perturbed table knot or a changed unit makes that test fail. At the basis the script is absent.
+- Build: through the stack's committed overlay-free cargo command, into the stack's configured target root and never a `target/` beside the fixture.
+- Next step: write the script (resolve and run only) and the consumer test over the knots of `src/reference/nist.rs`.
+
+<a id="HYPERION-RELEASE"></a>
+## HYPERION-RELEASE — Release hyperion 1.0.0 through beta and release candidate [major] — blocked
+- priority: feature; milestone: M-git-consumer; needs: HYPERION-GIT-CONSUMER, HYPERION-PROTEUS-RANGE-EDGES; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- Blocker: release authority; the registry identity and tag form of the root crate are undecided ([ADR 0002](docs/adr/0002-release-scope-1-0.md)). Re-open: M-git-consumer closes at a fetched default commit and the owner answers both.
+- Units: `hyperion` 1.0.0, planned by the ladder. `hyperion-photon-mc` 0.2.0 is on crates.io (lookup 2026-12-02) with no git tag and a CHANGELOG that reads Unreleased; its release record is reconciled here.
+- Outcome: freeze the supported surface at `1.0.0-beta.1`, rebuild the Git distribution and consumer at the exact candidate `1.0.0-rc.1`, repeat the range and reference-table checks and the applicable exits there, then promote 1.0.0. Exact-revision evidence is attached for each local exit and for this member's Atlas qualification criteria, whose gates include `registry`, which waits on the identity decision.
+- Oracle: `python scripts/git_consumer.py --rev <candidate>` exits 0 at the candidate and at 1.0.0; the SemVer gate and the publish dry run, or the ADR 0002 waiver, are recorded at each.
+- Next step: none until the blocker clears.
 
 <a id="HYPERION-LN10-CONSTANT"></a>
 ## HYPERION-LN10-CONSTANT — Take ln 10 from the scalar trait [patch] — blocked
