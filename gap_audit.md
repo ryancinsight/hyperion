@@ -8,7 +8,7 @@ A new external Cargo project resolved the consuming package without a pre-existi
 
 Reviewed [hyperion 0.1.1](Cargo.toml) at [e4dbb88fef35](https://github.com/ryancinsight/hyperion/tree/e4dbb88fef35ab85eb71ccfdf7931465353c8cf0). The manifest disables Cargo publication. Verify the pinned Git distribution.
 
-The next [patch] checkpoint uses [tests](src/transport/diffusion/range/tests.rs). [Target version and acceptance criteria](backlog.md#hyperion-stable-qualification).
+The range repairs are checked by [tests](src/transport/diffusion/range/tests.rs). [Planned versions and exit checks](backlog/milestones.md).
 
 The Atlas board check reports 8 existing schema findings, including `HYPERION-007`. Verify each item against its delivery evidence, archive completed work and rerun the board check before the freeze.
 

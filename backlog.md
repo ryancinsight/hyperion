@@ -1,20 +1,8 @@
 # Hyperion backlog
 
-<a id="hyperion-stable-qualification"></a>
-## HYPERION-STABLE-QUALIFICATION — hyperion stable-release qualification [patch] — todo
-- priority: verification; milestone: M-correctness; basis: `e4dbb88fef35`.
-- Outcome: Qualify the stable release. Follow the [release scope](docs/adr/0002-release-scope-1-0.md) and [milestone exits](backlog/milestones.md). Planning targets for `hyperion` are 0.1.2, then 0.2.0, then 1.0.0. Verification alone can advance the current version. Use Proteus Mat 0.3.0 for the [verified downstream contract](gap_audit.md#verified-downstream-provider-migration).
-- Representative manifest `hyperion 0.1.1`. Target 1.0.0. The current Cargo manifest disables publication.
-- [ ] [patch] Exercise representability near underflow and the positive-range boundaries with Proteus inputs. Record the measured resource cost and the exact-revision review for the consumer contract.
-- [ ] [major] Verify the documented Git-first package through a fresh pinned Git consumer, Rustdoc and the M-1.0 value suite. Keep the distribution decision in ADR 0002.
-- [x] [patch] **0.1.2.** Effective attenuation attains its two-step bound in both formats; its witness rows are in the range corpus and the attainment test covers both quantities. Diffusion's bound, witnesses and rejection tests are in place. [Derivation and witnesses](docs/verification/diffusion-range.md). [Source and baseline](gap_audit.md#incremental-release-baseline).
-- [ ] [minor] **0.2.0.** Compare constitutive outputs with the reference tables through the public Git consumer. Pin the provider commit and record table provenance, units and domain exclusions.
-- [x] [patch] Verify Proteus Mat 0.3.0 through the real consumer and independent dependency resolution. [Executed coverage](gap_audit.md#verified-downstream-provider-migration).
-- [ ] [major] **1.0.0-beta.1 → 1.0.0-rc.1 → 1.0.0.** Freeze the supported surface at beta. Rebuild the Git distribution and consumer at exact revisions and repeat both range and reference-table checks. Repeat the applicable exits on the exact RC before stable promotion. Attach exact-revision evidence for the local exits and this member’s [Atlas qualification criteria](https://github.com/ryancinsight/atlas/blob/17b0124a7548ad81e817284afc5cb115c1d1bc78/docs/parity/repositories.json). Require complete implementations and passing product-path acceptance for all critical features.
-
 <a id="HYPERION-DIFFUSION-RANGE-RESOURCE"></a>
 ## HYPERION-DIFFUSION-RANGE-RESOURCE — Accept diffusion range resource cost [patch] — todo
-- priority: verification; milestone: M-correctness; needs: none; basis: 8a1f7e3c8af2.
+- priority: verification; milestone: M-git-consumer; needs: none; basis: 8a1f7e3c8af2.
 - scope: `src/transport/diffusion/range.rs`, `docs/verification/diffusion-range.md`.
 - Outcome: resource acceptance of the repairs in [#84](https://github.com/ryancinsight/hyperion/pull/84)
   (merge `57dc43348b7f`); the note holds author timings only, with peak stack,
@@ -28,25 +16,25 @@
 - Next step: commit a measurement harness for these metrics, output under the
   run-output root, and record its result in the note.
 
-<a id="HYPERION-M-CORRECTNESS-EXIT-DRIFT"></a>
-## HYPERION-M-CORRECTNESS-EXIT-DRIFT — Restate M-correctness exit [patch] — todo
-- priority: verification; milestone: M-correctness; needs: none; basis: 8a1f7e3c8af2.
-- scope: `backlog/milestones.md`, `docs/adr/0002-release-scope-1-0.md`.
-- Outcome: the ladder and ADR match the board once the #84 items are closed:
-  `milestones.md:3` names `HYPERION-DIFFUSION-POSITIVE-RANGE` and
-  `HYPERION-EFFECTIVE-UNDERFLOW`, which no item carries; the open resource item
-  has priority verification, so "no open correctness items" reads met while
-  `HYPERION-DIFFUSION-RANGE-RESOURCE` is open; ADR 0002:20 ("open correctness
-  repairs") and :33-34 ("blocked correctness items") are stale.
-- Oracle: every ID in the exit resolves on the board or is replaced by its
-  runnable check; the exit states whether resource acceptance gates M-correctness;
-  the ADR lines agree; a dated ADR revision note names the exit change and its
-  evidence; a judge verdict covers the ladder edit (sprint: roadmap).
-- Next step: rewrite the exit and the ADR lines in one PR, apart from the item closeout.
+<a id="HYPERION-LEGACY-ITEMS"></a>
+## HYPERION-LEGACY-ITEMS — Retire the done and deferred board items [patch] — todo
+- priority: verification; milestone: M-git-consumer; needs: none; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- scope: `backlog.md`, `gap_audit.md`.
+- Outcome: the eight items `HYPERION-001` to `HYPERION-007` and `ATLAS-HYPERION-WORKFLOW-PIN-2026-08-20` leave the board. Each carries a status outside `todo` and `blocked`, an anchor-less heading, no priority and no milestone, so each raises four conformance classes. Residue that is not delivery narrative stays in `gap_audit.md`.
+- Oracle: atlas `scripts/atlas-conformance.py report --repo hyperion --json` reports `board_items_outside_status_set`, `board_items_without_anchor`, `board_items_without_priority` and `board_items_without_milestone` at 0 (8 each at the basis).
+- Next step: delete the eight blocks and keep the registry-identity watchpoint (`H-001`) in the gap inventory.
+
+<a id="HYPERION-GIT-CONSUMER"></a>
+## HYPERION-GIT-CONSUMER — Verify a pinned Git consumer against the NIST reference tables [minor] — todo
+- priority: feature; milestone: M-git-consumer; needs: none; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- scope: `scripts/git_consumer.py`, `tests/git_consumer/` (consumer crate source, outside the workspace).
+- Outcome: a fresh Cargo project with no lock and no development overlay depends on this repository at one pinned commit and, through the real Proteus constitutive law, compares its linear attenuation with the reference-table value at each compared knot. The run records provider commit, table provenance, units and domain exclusions. It serves the first exit of M-git-consumer and, with `--rev`, of M-1.0.
+- Oracle: `python scripts/git_consumer.py` exits 0 and prints the pinned commit and each compared value with its derived bound; `--rev <rev>` pins another revision. A perturbed table knot or a changed unit exits nonzero. At the basis the script is absent.
+- Next step: write the script, which only resolves and runs; the comparison and its bound live in the consumer crate's Rust tests, over the knots of `src/reference/nist.rs`.
 
 <a id="HYPERION-LN10-CONSTANT"></a>
 ## HYPERION-LN10-CONSTANT — Take ln 10 from the scalar trait [patch] — blocked
-- priority: tightening; milestone: M-correctness; needs: none; basis: b840f71cabb398bd43c8ab5e93e5646380f3c065.
+- priority: tightening; milestone: M-git-consumer; needs: none; basis: b840f71cabb398bd43c8ab5e93e5646380f3c065.
 - scope: `src/coefficient/chromophore.rs`.
 - Blocker: `RealField` of the locked eunomia 0.12.1 has `PI`, `TAU`, `FRAC_PI_2`, `E`,
   `LN_2`, `SQRT_2`, `EPSILON` and no `LN_10` (`src/traits/field.rs:19-31` in the registry
@@ -62,7 +50,7 @@
 
 <a id="HYPERION-LITERAL-CONVERSIONS"></a>
 ## HYPERION-LITERAL-CONVERSIONS — Build exact constants in T without from_f64 [patch] — todo
-- priority: tightening; milestone: M-correctness; needs: none; basis: b840f71cabb398bd43c8ab5e93e5646380f3c065.
+- priority: tightening; milestone: M-git-consumer; needs: none; basis: b840f71cabb398bd43c8ab5e93e5646380f3c065.
 - scope: `src/coefficient/chromophore.rs`, `src/reference/nist.rs` (`nist.rs:273-274` is test code in `mod tests`).
 - Outcome: no generic body in these files converts a literal through `from_f64`:
   `100.0` (`chromophore.rs:186`), `6.0` (`nist.rs:136`) and `0.0` (`nist.rs:273-274`)

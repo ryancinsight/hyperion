@@ -6,38 +6,42 @@
 
 ## Context
 
-Hyperion (`version = "0.1.1"`, `publish = false`, git-first provider) owns validated
-photon/optical interaction coefficients and transport laws for the Atlas stack. The
-correctness repairs of PR #84 are landed (merge `57dc43348b7f`); the backlog
-carries their resource acceptance (`HYPERION-DIFFUSION-RANGE-RESOURCE`) and
-deferred release residuals (`HYPERION-002`). The stack requires a milestone
-ladder to 1.0 with runnable exit checks.
+The workspace holds two packages and no `[workspace.package]`, so their versions are independent: the root law crate `hyperion` (manifest 0.1.1, `publish = false`) and the member `hyperion-photon-mc` (manifest 0.2.0). At default `584de5084193`:
+
+- Tags `v0.2.0` and `v0.3.0` name `hyperion-transport` 0.2.0 and 0.3.0, the registry identity of the root law crate (`[lib] name = "hyperion"` in the tagged manifest). They sit on `release/aequitas-0.4` and `release/aequitas-0.5`; neither is reachable from the default branch. crates.io lists `hyperion-transport` 0.2.0 and 0.3.0 and `hyperion-photon-mc` 0.2.0 (lookup 2026-12-02).
+- The correctness repairs of PR #84 are merged (`57dc43348b7f`); resource acceptance of the diffusion range repair is open on the board.
+- Hosted CI at that revision passes its 49 tests and three examples (run 46573625632).
 
 ## Decision
 
-Adopt a three-milestone ladder to 1.0 recorded in `backlog/milestones.md`:
+Scope is the capability areas below. The ladder in `backlog/milestones.md` plans versions of `hyperion` only, counted from the later of its highest tag (0.3.0) and its manifest (0.1.1): M-git-consumer 0.4.0, then M-1.0 at 1.0.0 through beta, release candidate and release.
 
-- **M-correctness** (0.1.2): land and verify the open correctness repairs with
-  value-semantic evidence and green provider gates.
-- **M-consumer-contract** (0.2.0): maintain verified constitutive/consumer
-  contracts and dependency coherence against current stack providers.
-- **M-1.0** (1.0.0): release-ready provider state (authority-gated): documented
-  public API, examples/doctests, and gates green with no open correctness items.
-  Publication remains git-first unless explicit release authority and package
-  identity decisions authorize crates.io distribution.
+| Capability area | Package | State | Evidence |
+| --- | --- | --- | --- |
+| Typed coefficients, optical depth, Beer-Lambert transmission, mean free paths, albedos | `hyperion` | delivered | `tests/contracts/transport_theorems.rs` |
+| Diffusion coefficient, effective attenuation, penetration depth and planar fluence decay across each format's positive range | `hyperion` | delivered; resource acceptance open | `tests/diffusion_range_regressions.rs`, `tests/diffusion_range_boundaries/` |
+| Bounded NIST mass-attenuation lookup | `hyperion` | delivered | `tests/contracts/nist_reference.rs` |
+| Hemoglobin extinction spectra and absorption | `hyperion` | delivered | `src/coefficient/chromophore/tests.rs` |
+| Local absorbed deposition | `hyperion` | delivered | `src/transport/deposition.rs` tests, example `book_diffusion_deposition` |
+| Proteus constitutive density into mass attenuation | `hyperion` | delivered in repository; through a Git consumer in scope | contract test; M-git-consumer |
+| Git-first distribution at a pinned revision | `hyperion` | in scope | M-git-consumer, M-1.0 |
+| Voxel photon packet transport | `hyperion-photon-mc` | delivered and released 0.2.0; versions apart from the ladder | `crates/hyperion-photon-mc/tests/flight.rs` |
+| Registry identity of the root law crate (`hyperion`, unpublished, against `hyperion-transport` 0.3.0) | `hyperion` | non-goal here; release authority decides | none |
+| Material identity, tissue presets, CT/HU calibration, geometry, solvers, dose deposition, GPU dispatch | none | non-goal | [ADR 0001](0001-photon-optical-interaction-boundary.md) |
+
+Publication stays Git-first unless explicit release authority decides the registry identity.
+
+Resource acceptance of the diffusion range repair is a `verification` item of M-git-consumer; it does not gate that milestone, whose standing condition is no open `correctness` item.
 
 ## Alternatives
 
-- Defer a ladder until PR #84 lands: rejected because the roadmap must exist now
-  to order work and make progress measurable.
-- Target immediate 1.0 without intermediate milestones: rejected because current
-  blocked correctness items and consumer-coherence obligations are unclosed.
+- Keep the ladder M-correctness (0.1.2), M-consumer-contract (0.2.0), M-1.0: rejected. The repairs of M-correctness landed, its remainder is a verification item and not a capability, and both planned versions sit below the 0.3.0 tag.
+- Plan 0.2.0 and 0.3.0 for the root crate: rejected. Both collide with existing tags and registry versions of `hyperion-transport`.
 
 ## Consequences
 
-- Open backlog items carry `milestone:` assignments aligned to the ladder.
-- Milestone closure is evidenced by fetched-default commits satisfying each exit
-  check; release authority remains explicit for 1.0.
+- Open board items carry `milestone:` values that name a ladder block.
+- A milestone closes when its exit checks pass at a fetched default commit; release authority stays explicit for every release.
 - This ADR is rewritten in place as scope evidence changes.
 
-Revised 2026-11-13: Context states the board after PR #84 landed; the board and merge `57dc43348b7f` are the evidence.
+Revised 2026-12-02: three milestones (M-correctness 0.1.2, M-consumer-contract 0.2.0, M-1.0) became M-git-consumer 0.4.0 and M-1.0; the 0.1.2 repairs landed and the old versions sat below tags v0.2.0 and v0.3.0 (tags and crates.io lookup above).
