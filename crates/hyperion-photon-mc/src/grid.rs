@@ -11,12 +11,15 @@ use aequitas::systems::si::quantities::{Dimensionless, Length};
 ///   - If `dir[a] < 0`: exit face at `a0`,        `t_a` = `(a0 − pos[a]) / dir[a]`.
 ///   - If `dir[a] ≈ 0`: `t_a` = ∞.
 ///
-/// The photon exits the voxel at `t_min = min(t_x, t_y, t_z)`.
+/// The photon exits the voxel at `t_min = min(t_x, t_y, t_z)`. A shallow
+/// direction can reach a nearby face first. Only exactly zero components
+/// are parallel to the corresponding faces. Ties select x before y before z.
 ///
 /// ## Returns
 ///
-/// `(dist, next)`:
+/// `(dist, axis, next)`:
 /// - `dist` — distance to the nearest voxel boundary (≥ 0).
+/// - `axis` — index of the crossed axis, from x (0) through z (2).
 /// - `next` — `Some((ni, nj, nk))` of the adjacent voxel, or `None` if the
 ///   adjacent voxel is outside the grid bounds.
 ///
@@ -36,7 +39,6 @@ pub fn next_face(
     spacing: [Length; 3],
     [nx, ny, nz]: [usize; 3],
 ) -> (Length, usize, Option<(usize, usize, usize)>) {
-    const EPS: f64 = 1e-15;
     let [dx, dy, dz] = spacing.map(Length::into_base);
     let pos = pos.map(Length::into_base);
     let dir = dir.map(Dimensionless::into_base);
@@ -47,25 +49,25 @@ pub fn next_face(
     let z0 = k as f64 * dz;
 
     // Parametric distance to exit face on each axis; also record traversal direction
-    let (tx, x_pos) = if dir[0] > EPS {
+    let (tx, x_pos) = if dir[0] > 0.0 {
         (((x0 + dx) - pos[0]) / dir[0], true)
-    } else if dir[0] < -EPS {
+    } else if dir[0] < 0.0 {
         ((x0 - pos[0]) / dir[0], false)
     } else {
         (f64::INFINITY, true)
     };
 
-    let (ty, y_pos) = if dir[1] > EPS {
+    let (ty, y_pos) = if dir[1] > 0.0 {
         (((y0 + dy) - pos[1]) / dir[1], true)
-    } else if dir[1] < -EPS {
+    } else if dir[1] < 0.0 {
         ((y0 - pos[1]) / dir[1], false)
     } else {
         (f64::INFINITY, true)
     };
 
-    let (tz, z_pos) = if dir[2] > EPS {
+    let (tz, z_pos) = if dir[2] > 0.0 {
         (((z0 + dz) - pos[2]) / dir[2], true)
-    } else if dir[2] < -EPS {
+    } else if dir[2] < 0.0 {
         ((z0 - pos[2]) / dir[2], false)
     } else {
         (f64::INFINITY, true)

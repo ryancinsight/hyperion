@@ -2,7 +2,13 @@
 
 All externally observable changes are recorded here.
 
-## hyperion-photon-mc 0.2.0 — Unreleased
+## hyperion-photon-mc 0.2.1 — Unreleased
+
+### Fixed
+
+- Compute the closest voxel face for shallow rays at any representable direction component. Only zero components are parallel. Preserve face-start and tie ordering and score each incident cell along the path.
+
+## hyperion-photon-mc 0.2.0 — Released
 
 The workspace lint policy covers the packet crate. Its public API documents SI quantities, optical boundaries, tally timing and packet termination.
 
