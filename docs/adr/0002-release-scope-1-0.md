@@ -31,6 +31,8 @@ Scope is the capability areas below. The ladder in `backlog/milestones.md` plans
 
 Publication stays Git-first unless explicit release authority decides the registry identity.
 
+At 1.0.0 each exit carries evidence at its exact revision, with this member's [Atlas qualification criteria](https://github.com/ryancinsight/atlas/blob/17b0124a7548ad81e817284afc5cb115c1d1bc78/docs/parity/repositories.json); every critical feature needs a complete implementation and passing product-path acceptance.
+
 Resource acceptance of the diffusion range repair is a `verification` item of M-git-consumer; it does not gate that milestone, whose standing condition is no open `correctness` item.
 
 ## Alternatives
