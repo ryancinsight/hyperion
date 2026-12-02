@@ -50,8 +50,10 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 ### v0.3.1 — statistical and resource regression gates
 
-- [ ] [patch] Assert analytic ballistic transmission `exp(−ΣμtL)` on a pure-absorbing layered domain, Fresnel and Snell behavior at normal/oblique incidence and near critical angle, and the Henyey–Greenstein mean cosine. Record seeds, counts, expected values, and confidence/precision bounds fixed before sampling.
-- [ ] [patch] Compare analog and weighted absorption estimates to the same analytic or independently computed oracle. With roulette disabled, account for launched, absorbed, escaped and residual/truncated weight per history. With roulette enabled, verify unbiased ensemble estimates against the no-roulette reference and report unresolved step-limit tails separately. Benchmark packets/s and per-packet allocations against v0.3.0 on homogeneous and heterogeneous volumes, with the same source, seeds and outputs.
+- [x] [patch] Match layered Beer–Lambert, Fresnel, Snell and HG oracles at fixed tolerances. Close individual weight without roulette and compare roulette with the unweighted ensemble expectation. Verify finite-budget residuals and record the negative control.
+- [x] [patch] Compare the v0.3.0 and v0.3.1 resource harness on both volumes. Confirm zero allocations and matched printed totals. Median throughput changed by −0.8% for the homogeneous volume and −4.5% for the heterogeneous volume. [Sprint evidence](gap_audit.md#packet-estimators-v031)
+- [ ] [patch] Merge after the three required hosted checks complete. [PR #138](https://github.com/ryancinsight/hyperion/pull/138) is enrolled in auto-merge.
+- [ ] [patch] Record the v0.3.1 release approval, registry receipt and fresh registry consumer.
 
 <a id="packet-consumers"></a>
 ### v0.4.0 — qualify the two actual packet consumers

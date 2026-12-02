@@ -16,7 +16,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: packet analytical and statistical acceptance plus paired resource measurements.
 - Outcome: v0.3.1 checks analog and weighted estimators, roulette, optical-depth residuals and Fresnel/Henyey–Greenstein laws with independent oracles.
 - Oracle: `layered_analog_and_weighted_match_beer_lambert` and `roulette_preserves_ensemble_absorption_and_escape` pass, with predeclared error bounds and measured throughput and allocations.
-- Next step: use the [merged v0.3.0 baseline](gap_audit.md#packet-validation-v030) to derive expected slab and lossless-interface outputs and record sampling design before evaluating the candidate.
+- Next step: complete hosted checks for [#138](https://github.com/ryancinsight/hyperion/pull/138) and verify the merge. [Sprint evidence](gap_audit.md#packet-estimators-v031)
 
 <a id="HYPERION-PACKET-CONSUMERS"></a>
 ## HYPERION-PACKET-CONSUMERS — Verify Kwavers and registered CT/MR transport [minor] — todo

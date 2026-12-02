@@ -32,6 +32,13 @@ HYPERION-PACKET-VALIDATION and milestone M-packet-contract landed in [#137](http
 
 All three required [hosted jobs](https://github.com/ryancinsight/hyperion/actions/runs/46925620569) passed on the final candidate. The local suite passed 60 workspace tests and two doctests. The normalized archive passed 20 packet tests and its doctest on Rust 1.95. Patch-level SemVer checks passed against both published v0.2.0 and the merged v0.2.1 source. Isolated `try_trace` migrations passed 14 Kwavers optics tests and all seven Atlas CT/MR tests, including the 100,000-packet absorber. The Atlas CT/MR fixture was tested at `e9b0cca63b8d`; the Kwavers optical adapter and dependency manifests match `6e126dc57a7d`. Performance and estimator comparison follow in v0.3.1, and consumer pin changes are in v0.4.0.
 
+<a id="packet-estimators-v031"></a>
+## Packet estimator qualification v0.3.1
+
+[PR #138](https://github.com/ryancinsight/hyperion/pull/138) records the Fresnel scale and small-anisotropy corrections, the analytic and statistical checks, and the resource measurements. The PR is enrolled in auto-merge and awaits the three required hosted checks.
+
+Local qualification passed 67 workspace tests, two doctests, patch-level API checks against v0.3.0, and 27 packet tests plus one doctest from the Rust 1.95 archive. Isolated consumer runs passed all 14 Kwavers optics tests and seven Atlas CT/MR tests. The [numerical and resource evidence](https://github.com/ryancinsight/hyperion/blob/6a31dfa6f6db7221edbec3879e435be7da183096/docs/verification/photon-mc-estimators.md) includes seven paired arm64 measurements. Both revisions allocated zero times in each workload, and printed tally totals matched. The candidate lockfile selects unyanked pin-project-lite 0.2.19 and passed the full local lockfile check with the verified registry archive.
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).
