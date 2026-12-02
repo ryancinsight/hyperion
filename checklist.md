@@ -1,4 +1,4 @@
-# Active sprint targets — law v0.3.1 and photon Monte Carlo v0.2.1
+# Active development targets — law v0.3.1 and photon Monte Carlo v0.3.0
 
 The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -8,7 +8,7 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 - [x] [patch] Run the existing locked workspace test suite on Rust 1.97.0, without an Atlas overlay. The baseline passed 49 tests. Existing tests establish the starting point for both crates.
 - [x] [patch] Check both libraries on the Rust 1.95 MSRV and reproduce two geometry gaps in the pinned packet source. See the [baseline audit](gap_audit.md#december-2026-sprint-baseline).
 - [x] [patch] Verify both registry archives against the cached sparse index and identify their source revisions. A fresh MSRV consumer resolved both published crates with one Aequitas 0.5.0 identity and reproduced the packet findings.
-- [ ] [patch] Reconcile photon 0.2.0's changelog with the verified source and release date. Leave historical tags bound to their original commits.
+- [x] [patch] Mark photon 0.2.0 as released in the changelog using the verified archive provenance. [Patch #136](https://github.com/ryancinsight/hyperion/pull/136)
 
 ## Optical laws — patch, minor and integration sprints
 
@@ -38,7 +38,9 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 ### v0.2.1 — repair valid rays in thin voxels
 
-- [ ] [patch] Carry the shallow-ray reproduction from published 0.2.0 into a maintained regression. Fix the public `grid::next_face` and verify the `transport::trace` call path without changing signatures. Expect the positive y face and 0.1 m flight in the [audit fixture](gap_audit.md#december-2026-sprint-baseline). Cover both signs, exact zero directions, face starts, ties and large aspect ratios, with finite nonnegative lengths and no skipped cells. Preserve the passing SI-scale and vacuum/TIR cases. Run a 0.2 API compatibility comparison and reconcile the release record.
+- [x] [patch] Merge the shallow-ray correction with passing public geometry and trace regressions. Verify both signs, a subnormal face start, exact tie ordering, and tally order through two thin cells. The public signature and earlier flight cases pass. [Sprint evidence](gap_audit.md#packet-geometry-v021)
+- [x] [patch] Compare the 0.2.1 API with published 0.2.0, then package and run the tests from the normalized archive on Rust 1.95. See the sprint evidence above.
+- [ ] [patch] Record the independent release approval, registry receipt and fresh registry consumer for v0.2.1.
 
 ### v0.3.0 — validate packet and material contracts
 

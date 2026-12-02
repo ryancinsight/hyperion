@@ -18,6 +18,13 @@ The 2026-12-02 review uses [Hyperion default `584de5084193`](https://github.com/
 - A second scratch test showed that `Grid::locate` returns `Some([0, 0, 0])` for an origin launch with spacing `[0, 1, 1]` and shape `[1, 1, 1]`. The grid is outside the documented domain. Specify typed rejection before tally work in v0.3.0 alongside invalid packet, material and estimator inputs. Both findings require maintained regressions in their implementation sprints.
 - Diffusion range values and attainment already have landed evidence. The full no-std timing, peak stack, RSS and cross-ISA acceptance in [HYPERION-DIFFUSION-RANGE-RESOURCE](backlog.md#HYPERION-DIFFUSION-RANGE-RESOURCE) and the external Git/reference consumer remain open.
 
+<a id="packet-geometry-v021"></a>
+## Packet geometry v0.2.1
+
+HYPERION-PACKET-GEOMETRY landed in [#136](https://github.com/ryancinsight/hyperion/pull/136) at [`91a7146a0f76`](https://github.com/ryancinsight/hyperion/commit/91a7146a0f76c0b01d23100de2c89b48d19610a1). Three maintained cases failed on the 0.2.0 source and pass on the candidate. The public tracer now records two successive 0.1 m segments through the thin cells and exits at the positive y face with unit weight. The geometry tests also check the negative direction, the subnormal face start and the existing axis tie order.
+
+The exact candidate passed the [three required hosted jobs](https://github.com/ryancinsight/hyperion/actions/runs/46922500431). Locally 52 workspace tests and 2 doctests passed. Strict Clippy and warning-denied Rustdoc passed. Cargo SemVer checks against published 0.2.0 found no API incompatibility. The normalized 0.2.1 archive built on Rust 1.95 and its 12 tests and doctest passed outside the workspace. The registry receipt remains a release gate. The v0.3.0 sprint takes the invalid-grid finding and checked-input contract.
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).

@@ -10,21 +10,13 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - Oracle: resolve each supported distribution in a fresh consumer, obtain one Aequitas identity at the typed boundary and match the Proteus/NIST oracle. Compare the approved candidate with the previous release of the same package lineage.
 - Next step: compare the v0.3.0 archive, tag and main; record the owner decision and update package selectors in the board, CI and release tooling with any authorized rename.
 
-<a id="HYPERION-PACKET-GEOMETRY"></a>
-## HYPERION-PACKET-GEOMETRY — Preserve shallow valid voxel crossings [patch] — todo
-- priority: correctness; milestone: M-packet-contract; needs: none; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
-- scope: `crates/hyperion-photon-mc/src/grid.rs`, flight tests and the packet tracing call path.
-- Outcome: v0.2.1 computes the first physically crossed face for valid geometry even when a direction component is below the current absolute cutoff.
-- Oracle: `valid_shallow_ray_crosses_the_thin_voxel_first` reports positive y, cell `[0, 1, 0]` and 0.1 m on the audit fixture. Axis signs, zero and ties preserve finite, ordered segments. The v0.2 public signature and existing SI-scale/vacuum cases pass.
-- Next step: turn the confirmed archive reproduction into a maintained regression and implement the correction on the publication candidate.
-
 <a id="HYPERION-PACKET-VALIDATION"></a>
 ## HYPERION-PACKET-VALIDATION — Validate photon tracing inputs [minor] — todo
-- priority: correctness; milestone: M-packet-contract; needs: HYPERION-PACKET-GEOMETRY; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- priority: correctness; milestone: M-packet-contract; needs: none; basis: 91a7146a0f76c0b01d23100de2c89b48d19610a1.
 - scope: `Grid`, `Material`, `Photon`, `Estimator`, `trace` and the Kwavers/Atlas adapters.
 - Outcome: v0.3.0 makes invalid grid, packet, material and estimator states distinguishable from valid outside and step-limited outcomes.
 - Oracle: `invalid_grid_is_rejected_before_tracing` rejects zero spacing at the origin before tally calls. Exercise the typed domain and face/edge/corner cases in the v0.3.0 checklist. The dependent adapters preserve valid launches and tally timing.
-- Next step: approve the public validation and error contract before implementing changed signatures or behavior.
+- Next step: use the [merged v0.2.1 geometry baseline](gap_audit.md#packet-geometry-v021) and approve the public validation and error contract before implementing changed signatures or behavior.
 
 <a id="HYPERION-PACKET-ORACLES"></a>
 ## HYPERION-PACKET-ORACLES — Qualify absorption, scattering and boundary tallies [patch] — todo
