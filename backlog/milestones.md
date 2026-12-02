@@ -1,13 +1,14 @@
 # Milestone ladder ([ADR 0002](../docs/adr/0002-release-scope-1-0.md))
-
+Patch and prerelease checkpoints, prerequisite IDs and shared release gates live in the [checklist](../checklist.md).
 <a id="M-git-consumer"></a>
-## M-git-consumer (hyperion 1.0.0) — A project pinned to one Hyperion Git revision turns a Proteus constitutive density, extreme densities included, into attenuation that matches the NIST reference tables.
-- needs: (none). non-goals: in the root crate, material identity, tissue presets, CT/HU calibration, geometry, solvers, dose deposition, GPU dispatch, Maxwell and radiative-transfer solvers ([ADR 0001](../docs/adr/0001-photon-optical-interaction-boundary.md)); release candidate tagging and crates.io publication (release authority).
-- exit: Resolve a fresh Git consumer pinned to a Hyperion revision and match NIST reference attenuation from a Proteus density: `python scripts/git_consumer.py`
-- exit: Convert extreme Proteus densities and mass attenuations to an exactly rounded linear attenuation or a typed overflow in every supported format: `cargo nextest run -p hyperion --locked --all-features -E 'test(=proteus_range_edges::extreme_densities_give_rounded_product_or_typed_overflow)'`
-- exit: Recover effective attenuation lost to radicand underflow in both formats: `cargo nextest run -p hyperion --locked --all-features -E 'test(=effective_underflow_single) | test(=effective_underflow_double)'`
-- exit: Keep the diffusion coefficient positive when tripling the transport coefficient overflows, in both formats: `cargo nextest run -p hyperion --locked --all-features -E 'test(=diffusion_positive_single) | test(=diffusion_positive_double)'`
-- exit: Compose a Proteus constitutive density with mass attenuation in both formats: `cargo nextest run -p hyperion --locked --all-features -E 'test(=transport_theorems::proteus_constitutive_material_composes_with_transport_for_supported_scalars)'`
-- exit: Convert a Proteus mass density and a mass attenuation to a linear attenuation, self-checked: `cargo run --locked --example book_mass_attenuation`
-- standing: no open `correctness` item; `board_items_outside_status_set` at 0 in hyperion's conformance row; the conformance installed-state assertions (hooks path, `include.path`, shared target dir) pass for hyperion.
-- standing: the SemVer gate, the publish dry run and the README, example and book builds pass; the Lockfile integrity job passes and every provider requirement admits the fetched provider release.
+## M-git-consumer (hyperion 0.4.0) — Qualify the law consumer against independent reference values.
+- exit: `python3 scripts/git_consumer.py` and `cargo nextest run -p hyperion --locked --all-features -E 'test(=proteus_range_edges::extreme_densities_give_rounded_product_or_typed_overflow)'`
+<a id="M-packet-contract"></a>
+## M-packet-contract (hyperion-photon-mc 0.3.0) — Validate packet inputs and preserve geometry.
+- exit: `cargo nextest run -p hyperion-photon-mc --locked -E 'test(=invalid_grid_is_rejected_before_tracing) | test(=valid_shallow_ray_crosses_the_thin_voxel_first) | test(=vacuum_follows_oblique_ray_and_reflection_retains_incident_voxel)'`
+<a id="M-law-1.0"></a>
+## M-law-1.0 (hyperion 1.0.0) — Qualify local optical laws, reference data and deposition on the frozen API.
+- exit: `cargo nextest run -p hyperion --locked --all-features -E 'test(=effective_underflow_single) | test(=effective_underflow_double) | test(=diffusion_positive_single) | test(=diffusion_positive_double) | test(=transport_theorems::proteus_constitutive_material_composes_with_transport_for_supported_scalars)'` and `cargo run --locked --example book_diffusion_deposition`
+<a id="M-packet-1.0"></a>
+## M-packet-1.0 (hyperion-photon-mc 1.0.0) — Qualify spatial transport against analytical and downstream outputs.
+- exit: `cargo nextest run -p hyperion-photon-mc --locked -E 'test(=layered_analog_and_weighted_match_beer_lambert) | test(=roulette_preserves_ensemble_absorption_and_escape)'` and both [downstream consumer runs](../checklist.md#packet-consumers).

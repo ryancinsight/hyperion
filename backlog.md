@@ -1,11 +1,53 @@
 # Hyperion backlog
 
+The [sprint checklist](checklist.md) sequences the law and packet release lines. The [milestone ladder](backlog/milestones.md) binds capability exits to their workspace packages. The [audit](gap_audit.md#december-2026-sprint-baseline) records the starting evidence.
+
+<a id="HYPERION-LAW-LINEAGE"></a>
+## HYPERION-LAW-LINEAGE — Reconcile Git and published law sources [minor] — todo
+- priority: architecture; milestone: M-git-consumer; needs: none; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- scope: root law manifests, release branch, README, ADR 0002 and downstream dependency declarations.
+- Outcome: v0.3.1 qualifies the released baseline and scopes compatible maintenance. v0.4.0 provides one law source with reviewed package identity and a Kwavers, Helios and CFDrs migration where their dependencies change.
+- Oracle: resolve each supported distribution in a fresh consumer, obtain one Aequitas identity at the typed boundary and match the Proteus/NIST oracle. Compare the approved candidate with the previous release of the same package lineage.
+- Next step: compare the v0.3.0 archive, tag and main; record the owner decision and update package selectors in the board, CI and release tooling with any authorized rename.
+
+<a id="HYPERION-PACKET-GEOMETRY"></a>
+## HYPERION-PACKET-GEOMETRY — Preserve shallow valid voxel crossings [patch] — todo
+- priority: correctness; milestone: M-packet-contract; needs: none; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- scope: `crates/hyperion-photon-mc/src/grid.rs`, flight tests and the packet tracing call path.
+- Outcome: v0.2.1 computes the first physically crossed face for valid geometry even when a direction component is below the current absolute cutoff.
+- Oracle: `valid_shallow_ray_crosses_the_thin_voxel_first` reports positive y, cell `[0, 1, 0]` and 0.1 m on the audit fixture. Axis signs, zero and ties preserve finite, ordered segments. The v0.2 public signature and existing SI-scale/vacuum cases pass.
+- Next step: turn the confirmed archive reproduction into a maintained regression and implement the correction on the publication candidate.
+
+<a id="HYPERION-PACKET-VALIDATION"></a>
+## HYPERION-PACKET-VALIDATION — Validate photon tracing inputs [minor] — todo
+- priority: correctness; milestone: M-packet-contract; needs: HYPERION-PACKET-GEOMETRY; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- scope: `Grid`, `Material`, `Photon`, `Estimator`, `trace` and the Kwavers/Atlas adapters.
+- Outcome: v0.3.0 makes invalid grid, packet, material and estimator states distinguishable from valid outside and step-limited outcomes.
+- Oracle: `invalid_grid_is_rejected_before_tracing` rejects zero spacing at the origin before tally calls. Exercise the typed domain and face/edge/corner cases in the v0.3.0 checklist. The dependent adapters preserve valid launches and tally timing.
+- Next step: approve the public validation and error contract before implementing changed signatures or behavior.
+
+<a id="HYPERION-PACKET-ORACLES"></a>
+## HYPERION-PACKET-ORACLES — Qualify absorption, scattering and boundary tallies [patch] — todo
+- priority: verification; milestone: M-packet-1.0; needs: HYPERION-PACKET-VALIDATION; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- scope: packet analytical and statistical acceptance plus paired resource measurements.
+- Outcome: v0.3.1 checks analog and weighted estimators, roulette, optical-depth residuals and Fresnel/Henyey–Greenstein laws with independent oracles.
+- Oracle: `layered_analog_and_weighted_match_beer_lambert` and `roulette_preserves_ensemble_absorption_and_escape` pass, with predeclared error bounds and measured throughput and allocations.
+- Next step: derive expected slab and lossless-interface outputs and record sampling design before evaluating the candidate.
+
+<a id="HYPERION-PACKET-CONSUMERS"></a>
+## HYPERION-PACKET-CONSUMERS — Verify Kwavers and registered CT/MR transport [minor] — todo
+- priority: verification; milestone: M-packet-1.0; needs: HYPERION-PACKET-ORACLES; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- scope: existing Kwavers optics adapter and Atlas CT/MR transport study.
+- Outcome: v0.4.0 qualifies both consumers on one candidate while keeping source, geometry, labels, scheduling and tally policy caller-owned.
+- Oracle: both actual paths resolve the candidate without patches and pass equal-index and heterogeneous-index runs. Compare path and weight outputs with independent analytic fixtures and record study sensitivity with uncertainty bounds.
+- Next step: pin consumer revisions and publish the reproducible input and metric manifest with their verification records.
+
 <a id="HYPERION-DIFFUSION-RANGE-RESOURCE"></a>
 ## HYPERION-DIFFUSION-RANGE-RESOURCE — Accept diffusion range resource cost [patch] — todo
-- priority: verification; milestone: M-git-consumer; needs: none; basis: 8a1f7e3c8af2.
+- priority: verification; milestone: M-law-1.0; needs: none; basis: 8a1f7e3c8af2.
 - scope: `src/transport/diffusion/range.rs`, `docs/verification/diffusion-range.md`.
 - Outcome: resource acceptance of the repairs in [#84](https://github.com/ryancinsight/hyperion/pull/84)
-  (merge `57dc43348b7f`); the note holds author timings only, with peak stack,
+  (merge `57dc43348b7f`); v0.4.1 records resource acceptance before stable qualification. The note holds author timings only, with peak stack,
   RSS, no_std timing and other platforms unmeasured.
 - Oracle: stored paired comparison of head against `4a888e176199065c7f72731742d4b51af6e94a78`
   on an isolated-core local host (ISA and cores recorded; aarch64 and x86-64),
@@ -28,7 +70,7 @@
 ## HYPERION-PROTEUS-RANGE-EDGES — Exercise Proteus densities at the representability edges [minor] — todo
 - priority: feature; milestone: M-git-consumer; needs: none; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
 - scope: `tests/contracts.rs`, `tests/contracts/proteus_range_edges.rs`, `src/coefficient/mass.rs`.
-- Outcome: the real Proteus constitutive law supplies the smallest positive normal, the largest finite and a product-underflowing density; with extreme finite mass attenuations, `to_linear` returns the exactly rounded product or `TransportError::DerivedNonFinite` on overflow in each supported scalar, and the recovered effective attenuation feeds planar fluence at the same edges. Serves the second exit of M-git-consumer and carries the old requirement to exercise underflow and the positive-range boundaries with Proteus inputs; at the basis the files importing Proteus and the files testing underflow are disjoint.
+- Outcome: v0.3.1 characterizes and v0.4.0 qualifies the edge policy. The real Proteus constitutive law supplies the smallest positive normal, the largest finite and a product-underflowing density; with extreme finite mass attenuations, `to_linear` returns the exactly rounded product or `TransportError::DerivedNonFinite` on overflow in each supported scalar, and the recovered effective attenuation feeds planar fluence at the same edges. Serves the second exit of M-git-consumer and carries the old requirement to exercise underflow and the positive-range boundaries with Proteus inputs; at the basis the files importing Proteus and the files testing underflow are disjoint.
 - Oracle: `cargo nextest run -p hyperion --locked --all-features -E 'test(=proteus_range_edges::extreme_densities_give_rounded_product_or_typed_overflow)'` passes, fails against a mutant that flushes a subnormal product to zero or clamps an overflow, and is absent at the basis. Expected values come from exact rational arithmetic in the test.
 - Next step: decide whether a positive product that underflows to zero is correct (`mass.rs:34-45` accepts zero); if it is not, file a `correctness` item before the test pins either answer.
 
@@ -37,18 +79,25 @@
 - priority: feature; milestone: M-git-consumer; needs: none; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
 - scope: `scripts/git_consumer.py`, `tests/git_consumer/` (consumer crate source), `Cargo.toml` (`exclude` the fixture from the workspace).
 - Outcome: a fresh Cargo project with no lock and no development overlay depends on this repository at one pinned commit and, through the real Proteus constitutive law, compares its linear attenuation with the reference-table value at each compared knot. The run records provider commit, table provenance, units and domain exclusions. Serves the first exit of M-git-consumer.
-- Oracle: `python scripts/git_consumer.py` exits 0 and prints the pinned commit and each compared value with its derived bound; `--rev <rev>` pins another revision. The script runs only `cargo nextest run --manifest-path tests/git_consumer/Cargo.toml -E 'test(=reference_attenuation::proteus_density_matches_nist_linear_attenuation)'`; a perturbed table knot or a changed unit makes that test fail. At the basis the script is absent.
+- Oracle: `python3 scripts/git_consumer.py` exits 0 and prints the pinned commit and each compared value with its derived bound; `--rev <rev>` pins another revision. The script runs only `cargo nextest run --manifest-path tests/git_consumer/Cargo.toml -E 'test(=reference_attenuation::proteus_density_matches_nist_linear_attenuation)'`; a perturbed table knot or a changed unit makes that test fail. At the basis the script is absent.
 - Build: through the stack's committed overlay-free cargo command, into the stack's configured target root and never a `target/` beside the fixture.
 - Next step: write the script (resolve and run only) and the consumer test over the knots of `src/reference/nist.rs`.
 
 <a id="HYPERION-RELEASE"></a>
-## HYPERION-RELEASE — Release hyperion 1.0.0 through beta and release candidate [major] — blocked
-- priority: feature; milestone: M-git-consumer; needs: HYPERION-GIT-CONSUMER, HYPERION-PROTEUS-RANGE-EDGES; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
-- Blocker: release authority; the registry identity and tag form of the root crate are undecided ([ADR 0002](docs/adr/0002-release-scope-1-0.md)). Re-open: M-git-consumer closes at a fetched default commit and the owner answers both.
-- Units: `hyperion` 1.0.0, planned by the ladder. `hyperion-photon-mc` 0.2.0 is on crates.io (lookup 2026-12-02) with no git tag and a CHANGELOG that reads Unreleased; its release record is reconciled here.
-- Outcome: freeze the supported surface at `1.0.0-beta.1`, rebuild the Git distribution and consumer at the exact candidate `1.0.0-rc.1`, repeat the range and reference-table checks and the applicable exits there, then promote 1.0.0. Exact-revision evidence is attached for each local exit and for this member's Atlas qualification criteria, whose gates include `registry`, which waits on the identity decision.
-- Oracle: `python scripts/git_consumer.py --rev <candidate>` exits 0 at the candidate and at 1.0.0; the SemVer gate and the publish dry run, or the ADR 0002 waiver, are recorded at each.
-- Next step: none until the blocker clears.
+## HYPERION-RELEASE — Promote the optical-law package to 1.0.0 [major] — blocked
+- priority: feature; milestone: M-law-1.0; needs: HYPERION-LAW-LINEAGE, HYPERION-GIT-CONSUMER, HYPERION-PROTEUS-RANGE-EDGES, HYPERION-DIFFUSION-RANGE-RESOURCE; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- Blocker: stable release authority and law capability gates. Re-open when its exact candidate passes the [major-version checklist](checklist.md#major-version-sprints) and the owner authorizes delivery.
+- Outcome: the law v0.5.0 numerical contract enters alpha and promotes through beta, RC and stable.
+- Oracle: the law capability exit, independent SemVer and source/package evidence, and a clean fresh consumer pass. Record the Atlas registry-gate disposition for Git-only law delivery.
+- Next step: build law capability evidence while release approval remains open.
+
+<a id="HYPERION-PACKET-RELEASE"></a>
+## HYPERION-PACKET-RELEASE — Promote photon Monte Carlo to 1.0.0 [major] — blocked
+- priority: feature; milestone: M-packet-1.0; needs: HYPERION-PACKET-CONSUMERS; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- Blocker: stable release authority and packet capability gates. Re-open when its exact candidate passes the [major-version checklist](checklist.md#major-version-sprints) and the owner authorizes delivery.
+- Outcome: the packet v0.4.0 consumer contract enters alpha and promotes through beta, RC and stable.
+- Oracle: the packet capability exit, SemVer and normalized package checks, archive receipt, and clean resolution by both real callers pass.
+- Next step: qualify the packet candidate. The repository closes after both stable receipts and the Atlas cohort check.
 
 <a id="HYPERION-LN10-CONSTANT"></a>
 ## HYPERION-LN10-CONSTANT — Take ln 10 from the scalar trait [patch] — blocked
