@@ -152,7 +152,9 @@ pub fn trace<R: Rng, M: Medium, O: Observer>(
 ///
 /// `limits` gives the collision and consecutive-face budgets. A zero budget
 /// returns [`End::StepLimit`] for a valid occupied launch without sampling or
-/// scoring. Scattering resets the face count.
+/// scoring. An unoccupied or exterior launch returns [`End::Outside`].
+/// Scattering resets the face count. When the sampled optical depth equals
+/// the optical depth to the next face, resolve the crossing first.
 ///
 /// # Errors
 ///
