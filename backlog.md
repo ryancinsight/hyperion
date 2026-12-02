@@ -18,9 +18,17 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - Oracle: `layered_analog_and_weighted_match_beer_lambert` and `roulette_preserves_ensemble_absorption_and_escape` pass, with predeclared error bounds and measured throughput and allocations.
 - Next step: complete hosted checks for [#138](https://github.com/ryancinsight/hyperion/pull/138) and verify the merge. [Sprint evidence](gap_audit.md#packet-estimators-v031)
 
+<a id="HYPERION-PACKET-HOT-PATH"></a>
+## HYPERION-PACKET-HOT-PATH — Share and streamline packet traversal [patch] — todo
+- priority: tightening; milestone: M-packet-1.0; needs: HYPERION-PACKET-ORACLES; basis: 445378a8648658c69fdd88d0f78e23fe255f1fe6.
+- scope: grid traversal, Fresnel sampling, estimator dispatch and paired resource verification.
+- Outcome: v0.3.2 reuses checked bounds and crossing geometry, shares Fresnel sampling, and dispatches the concrete estimator once per packet.
+- Oracle: the fixed-seed harness preserves absorption, escape and track totals at the reported precision with zero tracing-thread allocations. The analytic suite, Rust 1.95 archive, patch API comparison and both isolated consumer checks pass.
+- Next step: after #138 merges, qualify [#140](https://github.com/ryancinsight/hyperion/pull/140) on main and close the [v0.3.2 checklist](checklist.md#packet-hot-path-v032).
+
 <a id="HYPERION-PACKET-CONSUMERS"></a>
 ## HYPERION-PACKET-CONSUMERS — Verify Kwavers and registered CT/MR transport [minor] — todo
-- priority: verification; milestone: M-packet-1.0; needs: HYPERION-PACKET-ORACLES; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- priority: verification; milestone: M-packet-1.0; needs: HYPERION-PACKET-HOT-PATH; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
 - scope: existing Kwavers optics adapter and Atlas CT/MR transport study.
 - Outcome: v0.4.0 qualifies both consumers on one candidate while keeping source, geometry, labels, scheduling and tally policy caller-owned.
 - Oracle: both actual paths resolve the candidate without patches and pass equal-index and heterogeneous-index runs. Compare path and weight outputs with independent analytic fixtures and record study sensitivity with uncertainty bounds.

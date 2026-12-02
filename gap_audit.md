@@ -39,6 +39,13 @@ All three required [hosted jobs](https://github.com/ryancinsight/hyperion/action
 
 Local qualification passed 67 workspace tests, two doctests, patch-level API checks against v0.3.0, and 27 packet tests plus one doctest from the Rust 1.95 archive. Isolated consumer runs passed all 14 Kwavers optics tests and seven Atlas CT/MR tests. The [numerical and resource evidence](https://github.com/ryancinsight/hyperion/blob/6a31dfa6f6db7221edbec3879e435be7da183096/docs/verification/photon-mc-estimators.md) includes seven paired arm64 measurements. Both revisions allocated zero times in each workload, and printed tally totals matched. The candidate lockfile selects unyanked pin-project-lite 0.2.19 and passed the full local lockfile check with the verified registry archive.
 
+<a id="packet-optimization-v032"></a>
+## Packet traversal and dispatch v0.3.2
+
+[PR #140](https://github.com/ryancinsight/hyperion/pull/140) is stacked on #138. The candidate passed 68 workspace tests and two doctests, 223 applicable patch-level API checks, and 28 tests plus a doctest from its normalized Rust 1.95 archive. Local Kwavers and Atlas CT/MR rehearsals passed 14 and seven tests respectively. Consumer pin migration and end-to-end qualification remain in v0.4.0.
+
+Seven paired runs against v0.3.1 on macOS arm64 yielded median throughput changes of +0.18% on the homogeneous volume and −0.08% on the heterogeneous volume. Both changes were within run-to-run variation. Both revisions had zero tracing-thread allocations and matching absorption, escape and track totals at nine decimal places. [Measurement protocol and results](https://github.com/ryancinsight/hyperion/blob/28b7f791dee81edde9acb54af2c0f568c8b5f90f/docs/verification/photon-mc-estimators.md#packet-traversal-and-dispatch-in-v032)
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).

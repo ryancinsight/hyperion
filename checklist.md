@@ -1,4 +1,4 @@
-# Active development targets — law v0.3.1 and photon Monte Carlo v0.3.1
+# Active development targets — law v0.3.1 and photon Monte Carlo v0.3.2
 
 The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -54,6 +54,14 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 - [x] [patch] Compare the v0.3.0 and v0.3.1 resource harness on both volumes. Confirm zero allocations and matched printed totals. Median throughput changed by −0.8% for the homogeneous volume and −4.5% for the heterogeneous volume. [Sprint evidence](gap_audit.md#packet-estimators-v031)
 - [ ] [patch] Merge after the three required hosted checks complete. [PR #138](https://github.com/ryancinsight/hyperion/pull/138) is enrolled in auto-merge.
 - [ ] [patch] Record the v0.3.1 release approval, registry receipt and fresh registry consumer.
+
+<a id="packet-hot-path-v032"></a>
+### v0.3.2 — share traversal, Fresnel sampling and estimator dispatch
+
+- [x] [patch] Choose the concrete collision policy once per packet. Reuse checked grid bounds and rounded face data. Share Fresnel sampling across axis-aligned and arbitrary normals.
+- [x] [patch] Pass the analytic and seeded checks, compare aggregate tallies and allocations using paired release-mode runs, and rehearse both downstream consumers. [Sprint evidence](gap_audit.md#packet-optimization-v032)
+- [ ] [patch] After #138 merges, retarget [#140](https://github.com/ryancinsight/hyperion/pull/140) to main and verify all required hosted checks before merging.
+- [ ] [patch] Record the v0.3.2 release approval, registry receipt and a fresh registry consumer.
 
 <a id="packet-consumers"></a>
 ### v0.4.0 — qualify the two actual packet consumers
