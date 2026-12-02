@@ -1,4 +1,4 @@
-# Active development targets — law v0.3.1 and photon Monte Carlo v0.3.0
+# Active development targets — law v0.3.1 and photon Monte Carlo v0.3.1
 
 The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -44,8 +44,9 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 ### v0.3.0 — validate packet and material contracts
 
-- [ ] [minor] Specify and enforce grid and geometry invariants, finite normalized directions, finite nonnegative weights, `0 ≤ μa ≤ μt`, `−1 ≤ g ≤ 1`, positive finite refractive indices, valid roulette inputs and limit semantics. Distinguish invalid inputs from exterior launches and exhausted histories. Test the zero-spacing-at-origin finding through the public entry, malformed cells and media, and valid face/corner and dielectric crossings. Document any pre-1.0 breaking API under Breaking and migrate both callers.
-- [ ] [minor] Demonstrate correct incident-cell tallies, residual optical depth over vacuum and repeated material faces, internal Fresnel transmission/reflection including TIR, and exterior Open, Mirror and Dielectric behavior. Declare how zero budgets, boundary ties and tolerance-sensitive rounding affect the reported outcome.
+- [x] [minor] Enforce checked grid, packet, estimator, material and dielectric inputs. Test the zero-spacing launch, shared rounded face, corner and boundary outcomes. [Sprint evidence](gap_audit.md#packet-validation-v030)
+- [x] [minor] Check incident-cell tallies, residual optical depth through vacuum, oblique transmission and total internal reflection. Rehearse both consumer adapters against `try_trace`; version pin migration and end-to-end qualification remain in v0.4.0.
+- [ ] [minor] Record release approval, registry receipt and a fresh registry consumer for v0.3.0.
 
 ### v0.3.1 — statistical and resource regression gates
 

@@ -10,21 +10,13 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - Oracle: resolve each supported distribution in a fresh consumer, obtain one Aequitas identity at the typed boundary and match the Proteus/NIST oracle. Compare the approved candidate with the previous release of the same package lineage.
 - Next step: compare the v0.3.0 archive, tag and main; record the owner decision and update package selectors in the board, CI and release tooling with any authorized rename.
 
-<a id="HYPERION-PACKET-VALIDATION"></a>
-## HYPERION-PACKET-VALIDATION — Validate photon tracing inputs [minor] — todo
-- priority: correctness; milestone: M-packet-contract; needs: none; basis: 91a7146a0f76c0b01d23100de2c89b48d19610a1.
-- scope: `Grid`, `Material`, `Photon`, `Estimator`, `trace` and the Kwavers/Atlas adapters.
-- Outcome: v0.3.0 makes invalid grid, packet, material and estimator states distinguishable from valid outside and step-limited outcomes.
-- Oracle: `invalid_grid_is_rejected_before_tracing` rejects zero spacing at the origin before tally calls. Exercise the typed domain and face/edge/corner cases in the v0.3.0 checklist. The dependent adapters preserve valid launches and tally timing.
-- Next step: use the [merged v0.2.1 geometry baseline](gap_audit.md#packet-geometry-v021) and approve the public validation and error contract before implementing changed signatures or behavior.
-
 <a id="HYPERION-PACKET-ORACLES"></a>
 ## HYPERION-PACKET-ORACLES — Qualify absorption, scattering and boundary tallies [patch] — todo
-- priority: verification; milestone: M-packet-1.0; needs: HYPERION-PACKET-VALIDATION; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
+- priority: verification; milestone: M-packet-1.0; needs: none; basis: 71629e3bbfdb599ab5a2dcc76aeeaf7c9c7525b8.
 - scope: packet analytical and statistical acceptance plus paired resource measurements.
 - Outcome: v0.3.1 checks analog and weighted estimators, roulette, optical-depth residuals and Fresnel/Henyey–Greenstein laws with independent oracles.
 - Oracle: `layered_analog_and_weighted_match_beer_lambert` and `roulette_preserves_ensemble_absorption_and_escape` pass, with predeclared error bounds and measured throughput and allocations.
-- Next step: derive expected slab and lossless-interface outputs and record sampling design before evaluating the candidate.
+- Next step: use the [merged v0.3.0 baseline](gap_audit.md#packet-validation-v030) to derive expected slab and lossless-interface outputs and record sampling design before evaluating the candidate.
 
 <a id="HYPERION-PACKET-CONSUMERS"></a>
 ## HYPERION-PACKET-CONSUMERS — Verify Kwavers and registered CT/MR transport [minor] — todo

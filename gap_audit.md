@@ -25,6 +25,13 @@ HYPERION-PACKET-GEOMETRY landed in [#136](https://github.com/ryancinsight/hyperi
 
 The exact candidate passed the [three required hosted jobs](https://github.com/ryancinsight/hyperion/actions/runs/46922500431). Locally 52 workspace tests and 2 doctests passed. Strict Clippy and warning-denied Rustdoc passed. Cargo SemVer checks against published 0.2.0 found no API incompatibility. The normalized 0.2.1 archive built on Rust 1.95 and its 12 tests and doctest passed outside the workspace. The registry receipt remains a release gate. The v0.3.0 sprint takes the invalid-grid finding and checked-input contract.
 
+<a id="packet-validation-v030"></a>
+## Packet validation v0.3.0
+
+HYPERION-PACKET-VALIDATION and milestone M-packet-contract landed in [#137](https://github.com/ryancinsight/hyperion/pull/137) at [`71629e3bbfdb`](https://github.com/ryancinsight/hyperion/commit/71629e3bbfdb599ab5a2dcc76aeeaf7c9c7525b8). `try_trace` checks the source and visited medium with typed errors, retains valid preceding tallies and distinguishes exterior launches and zero budgets. Geometry checks share rounded face coordinates. Existing valid callers retain the `trace` signature.
+
+All three required [hosted jobs](https://github.com/ryancinsight/hyperion/actions/runs/46925620569) passed on the final candidate. The local suite passed 60 workspace tests and two doctests. The normalized archive passed 20 packet tests and its doctest on Rust 1.95. Patch-level SemVer checks passed against both published v0.2.0 and the merged v0.2.1 source. Isolated `try_trace` migrations passed 14 Kwavers optics tests and all seven Atlas CT/MR tests, including the 100,000-packet absorber. The Atlas CT/MR fixture was tested at `e9b0cca63b8d`; the Kwavers optical adapter and dependency manifests match `6e126dc57a7d`. Performance and estimator comparison follow in v0.3.1, and consumer pin changes are in v0.4.0.
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).
