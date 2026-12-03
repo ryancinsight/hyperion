@@ -50,7 +50,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: prepared and one-shot grid geometry, typed API and packet resource verification.
 - Outcome: v0.4.2 uses Gaia for bounds, point location, face crossings and adjacency. Hyperion keeps the optical transport and Aequitas interface.
 - Oracle: preserve crossed-face ties, shallow and subnormal rays, deposited and escaped tallies, and zero tracing-thread allocations. Retain the Rust 1.95 library check and patch-level API compatibility.
-- Next step: complete the Gaia first publish with a crates.io API token and verify the archive before merging the registry-backed dependency. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
+- Next step: merge the verified registry-backed dependency after hosted checks and refresh the consumer pins. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo
@@ -58,7 +58,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: Git-source law v0.1.2, prepared diffusion queries and the Proteus range oracle.
 - Outcome: validate the transport sum once, preserve two-scalar storage and verify native rounded attenuation through real Proteus inputs.
 - Oracle: the four scalar cohorts preserve exact constructor errors, finite query outputs, resource checksums and zero tracing-thread allocations. Run the same 17 boundary and reference fixtures against both source distributions.
-- Next step: record the hosted Git-source merge. Keep published package convergence on the law lineage checklist. [Hyperion #145](https://github.com/ryancinsight/hyperion/pull/145)
+- Next step: address published package convergence on the law lineage checklist. Git-source v0.1.2 merged at `47258de1295e`. [Hyperion #145](https://github.com/ryancinsight/hyperion/pull/145)
 
 <a id="HYPERION-DIFFUSION-RANGE-RESOURCE"></a>
 ## HYPERION-DIFFUSION-RANGE-RESOURCE — Accept diffusion range resource cost [patch] — todo

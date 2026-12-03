@@ -9,6 +9,10 @@ Use `Grid::prepare` once when multiple histories share a grid. Call
 value, including across worker threads. The prepared geometry caches the
 outer faces inline and has no heap storage. Packet, estimator, and visited
 material checks apply to every history.
+Gaia's `gaia-cartesian` crate supplies the implicit voxel geometry.
+Hyperion retains Aequitas units at its public boundary and owns optical
+flight, estimator and tally semantics.
+
 
 Use positive finite spacings and indices, nonzero grid axes, finite nonnegative packet weights and coefficients, absorption at most total extinction, and anisotropy in [−1, 1]. Grid cells are half-open. Normal outcomes include absorption, escape with face and weight, roulette, exterior launch and exhausted budgets. Residual optical thickness crosses material faces and vacuum. A reflected packet stays in its incident voxel. Kwavers supplies its source, material map, scheduler and tallies. The head study supplies CT labels, contact geometry and first-passage tallies. More detail lives in the [checked transport contract](src/transport/README.md).
 

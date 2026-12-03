@@ -104,8 +104,8 @@ delivery is open in the checklist. [Kwavers #1211](https://github.com/ryancinsig
 <a id="law-validated-diffusion-v012"></a>
 ## Validated diffusion queries and Proteus range policy
 
-[Hyperion #145](https://github.com/ryancinsight/hyperion/pull/145) advances
-the Git-source law package to v0.1.2. Construction validates the sum once.
+[Hyperion #145](https://github.com/ryancinsight/hyperion/pull/145) merged at
+`47258de1295e` and advanced the Git-source law package to v0.1.2. Construction validates the sum once.
 The two-scalar pair reuses this invariant for its queries. Across 15
 interleaved comparisons on macOS arm64, median time per group of three
 ordinary queries fell by 46.11% to 46.94% for f32, f64, Eunomia F32 and
@@ -157,13 +157,19 @@ ballistic on macOS arm64. The runs had zero tracing-thread allocations and
 matching aggregate tallies at the reported precision. A second series
 varied with system load. [Measurement protocol](https://github.com/ryancinsight/hyperion/blob/d8f383c9b3eedd31da7611832de1d310b380105a/docs/verification/photon-mc-estimators.md#shared-cartesian-geometry-in-v041)
 
-Gaia merged at `b9cbade9f87b` after hosted CI and book checks. Hyperion's
-hosted source checks passed on the exact Gaia pin. The Hyperion package
-preflight could not resolve `gaia-cartesian` from the
-registry index. Gaia’s [release planner](https://github.com/ryancinsight/gaia/actions/runs/47131872031/job/144343465678)
-reported that the first publish needs a crates.io API token. The local
-publish dry run failed while resolving `index.crates.io`. Registry
-resolution and normalized archive verification are open.
+Gaia merged at `b9cbade9f87b`, the source revision of the published
+`gaia-cartesian` 0.1.0 archive. The cached registry index records its
+publication on 2026-12-03. The archive SHA-256 matches the locked
+`4d725e0a051eae7c07cc3e2afed510464bc0944eeb5b2b3533173e1350cb69a4`
+checksum. Its source, tests, and license match the verified Gaia tree.
+[Registry package](https://crates.io/crates/gaia-cartesian/0.1.0)
+
+The normalized Hyperion v0.4.2 archive resolved Gaia through the
+registry and passed 31 tests and one doctest on Rust 1.95. The combined
+workspace passed 73 tests, two doctests, denied-warning Clippy and
+Rustdoc, lockfile and supply-chain checks, and 223 applicable patch
+SemVer checks. Release publication and hosted checks are tracked in
+the checklist.
 
 The combined v0.4.2 candidate borrows the Gaia grid and inlines the
 prepared trace. It passed 71 workspace tests, both doctests, the

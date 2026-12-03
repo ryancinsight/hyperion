@@ -2,6 +2,14 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.4.2 — Unreleased
+
+### Changed
+
+- Use Gaia's allocation-free Cartesian geometry for checked grid bounds,
+  point location, face crossings and neighbors. The typed packet and grid
+  entry points retain their behavior and signatures.
+
 ## hyperion-photon-mc 0.4.1 — Unreleased
 
 ### Changed

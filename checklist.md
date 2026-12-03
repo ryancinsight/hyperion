@@ -16,7 +16,7 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 - [x] [patch] Compare the `hyperion-transport` 0.3.0 archive, tag and Git source. Both Rust 1.95 consumer paths passed 17 range, Proteus and NIST checks across the supported scalar forms. [Sprint evidence](gap_audit.md#law-validated-diffusion-v012)
 - [x] [patch] Verify zero, subnormal, smallest normal and largest finite densities. Native attenuation rounds to zero at underflow where applicable. Reject flushed subnormal products and finite replacements for overflow.
-- [ ] [patch] Merge the compatible Git-source law v0.1.2 optimization after hosted checks. The registry law maintenance checkpoint retains the 0.3.0 archive as its baseline. [Hyperion #145](https://github.com/ryancinsight/hyperion/pull/145)
+- [x] [patch] Merge the Git-source law v0.1.2 optimization after hosted checks. The registry law maintenance checkpoint retains the 0.3.0 archive as its baseline. [Hyperion #145](https://github.com/ryancinsight/hyperion/pull/145)
 - [ ] [patch] Reconcile draft [#130](https://github.com/ryancinsight/hyperion/pull/130) with the chosen patch branch. Use its native-scalar changes only after value-semantic comparison. The Eunomia `LN_10` item resumes when a compatible provider exposes the constant.
 
 ### v0.4.0 — converge the law distribution and qualify a fresh consumer
@@ -90,7 +90,9 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 - [x] [patch] Run Rust 1.95 library checks, patch API comparison and the fixed-seed throughput and allocation tests. [Sprint evidence](gap_audit.md#packet-gaia-v042)
 - [x] [patch] Merge the Gaia provider after its hosted checks. The initial Hyperion adoption trial and the combined v0.4.2 candidate passed source checks on the exact Git pin. [Gaia CI](https://github.com/ryancinsight/gaia/actions/runs/47122648623) · [Hyperion CI](https://github.com/ryancinsight/hyperion/actions/runs/47123127662)
 - [x] [patch] Remove the initial ballistic regression by borrowing the Gaia grid and inlining the prepared trace. Two paired series measured +33.36% and +35.31% on the one-voxel benchmark with matching tallies and zero allocations.
-- [ ] [patch] Verify the Gaia first-publish receipt, update the provider lock, and test the normalized Hyperion archive. Run the hosted checks before merging and updating both downstream pins.
+- [x] [patch] Verify the Gaia v0.1.0 registry checksum and source revision, pin the registry provider, and pass 31 tests and one doctest from the normalized Hyperion archive on Rust 1.95. [Registry package](https://crates.io/crates/gaia-cartesian/0.1.0)
+- [ ] [patch] Pass hosted checks and merge the registry-backed packet crate. Refresh the Kwavers and Atlas CT/MR pins.
+- [ ] [patch] Record the v0.4.2 registry release receipt.
 
 <a id="major-version-sprints"></a>
 ## Major-version sprints — independent promotions
