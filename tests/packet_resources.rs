@@ -63,11 +63,12 @@ fn run<const PREPARED: bool>(
     count: u32,
     grid: Grid,
     position: [f64; 3],
+    direction: [f64; 3],
 ) -> Scores {
     let prepared = PREPARED.then(|| grid.prepare().expect("valid grid"));
     let ray = Photon {
         position: position.map(Length::from_base),
-        direction: [1.0, 0.0, 0.0].map(Dimensionless::from_base),
+        direction: direction.map(Dimensionless::from_base),
         weight: Dimensionless::from_base(1.0),
     };
     let mode = Estimator::Weighted {
@@ -114,35 +115,46 @@ fn prepared_packet_throughput_and_allocation() {
 
 fn report<const PREPARED: bool>() {
     let first = material(0.15, 1.20, 0.7, 1.33);
+    let axial = [1.0, 0.0, 0.0];
     let scenarios = [
         (
             "homogeneous",
             Volume([first; 2]),
             [16, 8, 8],
             [0.125, 2.0, 2.0],
+            axial,
         ),
         (
             "heterogeneous",
             Volume([first, material(0.40, 1.8, 0.85, 1.48)]),
             [16, 8, 8],
             [0.125, 2.0, 2.0],
+            axial,
         ),
         (
             "ballistic",
             Volume([material(0.0, 0.0, 0.0, 1.0); 2]),
             [1; 3],
             [0.125; 3],
+            axial,
+        ),
+        (
+            "refracting",
+            Volume([material(0.0, 0.0, 0.0, 1.33), material(0.0, 0.0, 0.0, 1.48)]),
+            [32, 16, 1],
+            [0.125, 2.0, 0.125],
+            [0.8, 0.6, 0.0],
         ),
     ];
-    for (name, volume, shape, position) in scenarios {
+    for (name, volume, shape, position, direction) in scenarios {
         let grid = black_box(Grid {
             shape,
             spacing: [Length::from_base(0.5); 3],
         });
-        black_box(run::<PREPARED>(&volume, 2_000, grid, position));
+        black_box(run::<PREPARED>(&volume, 2_000, grid, position, direction));
         let ((scores, elapsed), allocations) = measure(|| {
             let start = Instant::now();
-            let scores = black_box(run::<PREPARED>(&volume, PACKETS, grid, position));
+            let scores = black_box(run::<PREPARED>(&volume, PACKETS, grid, position, direction));
             (scores, start.elapsed().as_secs_f64())
         });
         assert_eq!(scores.truncated, 0);
