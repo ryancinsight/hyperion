@@ -82,18 +82,15 @@ pub(super) fn launch(ray: &Photon, estimator: Estimator) -> Result<(), TraceErro
     Ok(())
 }
 
-pub(super) fn material(cell: Cell, material: Material) -> Result<Material, TraceError> {
+#[inline]
+pub(super) fn valid_material(material: &Material) -> bool {
     let absorption = material.absorption.into_base();
     let extinction = material.extinction.into_base();
-    if nonnegative_finite(absorption)
+    nonnegative_finite(absorption)
         && extinction.is_finite()
         && absorption <= extinction
         && (-1.0..=1.0).contains(&material.anisotropy.into_base())
         && positive_finite(material.index.into_base())
-    {
-        return Ok(material);
-    }
-    Err(TraceError::Material(cell))
 }
 
 pub(super) fn positive_finite(value: f64) -> bool {

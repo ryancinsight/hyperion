@@ -168,8 +168,9 @@ The normalized Hyperion v0.4.2 archive resolved Gaia through the
 registry and passed 31 tests and one doctest on Rust 1.95. The combined
 workspace passed 73 tests, two doctests, denied-warning Clippy and
 Rustdoc, lockfile and supply-chain checks, and 223 applicable patch
-SemVer checks. Release publication and hosted checks are tracked in
-the checklist.
+SemVer checks. The registry-backed source merged at `c60ed9d1c891` after
+all three [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47147328732)
+passed. The checklist still tracks packet publication and downstream pins.
 
 The combined v0.4.2 candidate borrows the Gaia grid and inlines the
 prepared trace. It passed 71 workspace tests, both doctests, the
@@ -179,6 +180,23 @@ median throughput by 33.36% and 35.31%, homogeneous throughput by
 4.55% and 2.49%, and heterogeneous throughput by 1.36% and 0.86%.
 Both series maintained matching tallies and zero allocations on the
 tracing thread. [Protocol](https://github.com/ryancinsight/hyperion/blob/53673a3f26e6c64fc5113dbd34e02c9e5accedc9/docs/verification/photon-mc-estimators.md#shared-cartesian-geometry-for-v042)
+
+<a id="packet-flight-state-v043"></a>
+## Compact packet flight state v0.4.3
+
+`FlightDepth` stores either the deferred vacuum sample or resolved optical
+depth in eight bytes, down from 16. The sign distinguishes the phases.
+The regression covers zero, the smallest positive uniform draw, a midpoint,
+and the largest draw. It checks the exact resolved depth, RNG advancement,
+and a face tie that consumes the remaining depth. Both concrete collision
+estimators use the same depth and material validation code. Gaia still
+owns Cartesian crossings and adjacency.
+
+The workspace passed 74 tests, two doctests, strict Clippy and Rustdoc,
+lockfile and supply-chain checks, and all three examples. The candidate
+passed 223 patch SemVer checks against v0.4.2. The normalized package
+passed 32 tests and one doctest on Rust 1.95.
+[Paired throughput and allocation evidence](docs/verification/photon-mc-estimators.md#compact-flight-state-in-v043)
 
 ## Verified downstream provider migration
 

@@ -163,7 +163,9 @@ impl PreparedGrid {
         let Some(material) = medium.material(cell) else {
             return Ok(End::Outside);
         };
-        let material = validation::material(cell, material)?;
+        if !validation::valid_material(&material) {
+            return Err(TraceError::Material(cell));
+        }
         if limits.contains(&0) {
             return Ok(End::StepLimit);
         }
@@ -225,17 +227,13 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
         );
         let distance = Length::from_base(hit.distance);
         let face_depth = mat.extinction * distance;
-        let collision = depth.remaining < face_depth;
-        let length = if collision {
-            depth.remaining / mat.extinction
-        } else {
-            distance
-        };
+        let collision = depth.collision_distance(mat.extinction, face_depth);
+        let length = collision.unwrap_or(distance);
         if !length.into_base().is_finite() {
             return Err(TraceError::Numerical(cell));
         }
         ray.advance(length);
-        if !collision {
+        if collision.is_none() {
             ray.position[hit.axis] = Length::from_base(hit.coordinate);
         }
         if !ray
@@ -246,7 +244,7 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
             return Err(TraceError::Numerical(cell));
         }
         observer.segment(cell, mat, length, ray.weight);
-        if collision {
+        if collision.is_some() {
             if let Some(end) = estimator.collide(&mut ray, cell, mat, observer, rng)? {
                 return Ok(end);
             }
@@ -261,7 +259,9 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
             let positive = ray.direction[axis].into_base() > 0.;
             let next = grid.adjacent(cell, axis, positive);
             if let Some((adj, other)) = next.and_then(|v| medium.material(v).map(|m| (v, m))) {
-                let other = validation::material(adj, other)?;
+                if !validation::valid_material(&other) {
+                    return Err(TraceError::Material(adj));
+                }
                 if other.index != mat.index {
                     let mut direction = ray.direction.map(Dimensionless::into_base);
                     let outcome = apply_axis_fresnel(

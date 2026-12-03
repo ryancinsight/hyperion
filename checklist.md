@@ -1,4 +1,4 @@
-# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.2
+# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.3
 
 The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -91,8 +91,17 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 - [x] [patch] Merge the Gaia provider after its hosted checks. The initial Hyperion adoption trial and the combined v0.4.2 candidate passed source checks on the exact Git pin. [Gaia CI](https://github.com/ryancinsight/gaia/actions/runs/47122648623) · [Hyperion CI](https://github.com/ryancinsight/hyperion/actions/runs/47123127662)
 - [x] [patch] Remove the initial ballistic regression by borrowing the Gaia grid and inlining the prepared trace. Two paired series measured +33.36% and +35.31% on the one-voxel benchmark with matching tallies and zero allocations.
 - [x] [patch] Verify the Gaia v0.1.0 registry checksum and source revision, pin the registry provider, and pass 31 tests and one doctest from the normalized Hyperion archive on Rust 1.95. [Registry package](https://crates.io/crates/gaia-cartesian/0.1.0)
-- [ ] [patch] Pass hosted checks and merge the registry-backed packet crate. Refresh the Kwavers and Atlas CT/MR pins.
+- [x] [patch] Pass all three [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47147328732) and merge the registry-backed packet crate at `c60ed9d1c891`. [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
+- [ ] [patch] Refresh the Kwavers and Atlas CT/MR pins.
 - [ ] [patch] Record the v0.4.2 registry release receipt.
+
+<a id="packet-flight-state-v043"></a>
+### v0.4.3 — compact optical depth and streamline validation
+
+- [x] [patch] Store both flight phases in one scalar. Share the material predicate at launch and adjacent voxels without changing errors or scoring order.
+- [x] [patch] Pass the signed-zero, residual depth, optical, and paired resource checks. Pass 223 patch SemVer checks and 32 tests and one doctest from the normalized Rust 1.95 package. [Sprint evidence](gap_audit.md#packet-flight-state-v043)
+- [ ] [patch] Pass hosted checks and merge.
+- [ ] [patch] Record the registry receipt and locked downstream resolution.
 
 <a id="major-version-sprints"></a>
 ## Major-version sprints — independent promotions

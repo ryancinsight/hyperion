@@ -213,3 +213,25 @@ The first combined revision slowed the one-voxel ballistic case by
 finished without step-limit tails and recorded zero tracing-thread
 allocations. The measured binary increased by 16 bytes. These rates
 apply to this harness on macOS arm64.
+
+## Compact flight state in v0.4.3
+
+The flight state uses eight bytes instead of 16. Its sign distinguishes a
+deferred vacuum draw from an optical depth. Launch and neighboring materials
+use the same inline predicate in the specialized analog and weighted loops.
+
+Fifteen alternating release runs on macOS arm64 with Rust 1.97.0 compared
+the prepared tracer against the merged v0.4.2 tree. Each workload traced
+200,000 histories per run using the same seed. The last two columns report
+the median and full range of the paired throughput differences.
+
+| Volume | v0.4.2 packets/s | v0.4.3 packets/s | Median paired change | Paired range |
+| --- | ---: | ---: | ---: | ---: |
+| Homogeneous | 1,368,262 | 1,347,486 | −1.13% | −4.55% to +5.06% |
+| Heterogeneous | 819,374 | 826,406 | +2.01% | −1.79% to +6.18% |
+| Ballistic | 51,939,620 | 52,055,083 | +0.04% | −8.12% to +16.72% |
+
+Both revisions allocated zero times on the tracing thread. Absorption, escape,
+and weighted track agreed to all nine printed decimal places, and every trial
+completed without step-limit tails. The throughput changes are small relative
+to the spread of the paired measurements.
