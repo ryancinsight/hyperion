@@ -101,8 +101,23 @@ resolved one registry Aequitas 0.5.0. The product PRs pin the corresponding
 GitHub provider commit. Both migrations merged after hosted checks. Registry
 delivery is open in the checklist. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886)
 
-<a id="packet-gaia-v041"></a>
-## Gaia Cartesian geometry v0.4.1
+<a id="packet-scattering-v041"></a>
+## Scattering frame and vacuum launch v0.4.1
+
+[Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144) specializes
+the axis cross product and reuses the azimuth factors. It defers the
+vacuum launch logarithm without changing when the random draw occurs.
+The workspace passed 71 tests and two doctests, 223 applicable patch
+SemVer checks and the extracted Rust 1.95 archive's 31 tests and doctest.
+Locked consumer rehearsals passed 15 Kwavers tests and seven Atlas
+CT/MR tests.
+
+Two nine-pair release-mode runs recorded zero tracing-thread allocations
+and matching tally totals at nine printed decimals. Throughput depended
+on workload and run conditions. [Measurement protocol](https://github.com/ryancinsight/hyperion/blob/796e4a143e6b5c5509f95d7f669960ca99b13452/docs/verification/photon-mc-estimators.md#scattering-frame-and-vacuum-launch-in-v041)
+
+<a id="packet-gaia-v042"></a>
+## Gaia Cartesian geometry v0.4.2
 
 Gaia's existing structured-grid builders materialize mesh vertices, cells
 and faces for FEM and topology workflows. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259)
@@ -113,7 +128,7 @@ passed all four grid cases.
 
 [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143) moves
 rounded-face math to the leaf and retains the typed public voxel and trace
-entry points. Locked local verification against the identical Gaia tree
+entry points. The initial adoption trial on the v0.4.0 base used the identical Gaia tree and
 passed 69 workspace tests, two doctests, Rust 1.95 library compilation and
 223 applicable patch-level API checks. Prepared path measurements in nine
 interleaved runs gave +2.84% homogeneous, +0.60% heterogeneous and −0.87%
@@ -124,8 +139,10 @@ varied with system load. [Measurement protocol](https://github.com/ryancinsight/
 Gaia merged at `b9cbade9f87b` after hosted CI and book checks. Hyperion's
 hosted source checks passed on the exact Gaia pin. The Hyperion package
 preflight could not resolve `gaia-cartesian` from the
-registry index. The migration uses the exact Gaia Git pin for source checks.
-Registry resolution and normalized archive verification are open.
+registry index. Gaia’s [release planner](https://github.com/ryancinsight/gaia/actions/runs/47123394758/job/144313115844)
+reported that the first publish needs a crates.io API token. Registry
+resolution and normalized archive verification are open. The combined
+candidate also needs to resolve the ballistic throughput regression.
 
 ## Verified downstream provider migration
 

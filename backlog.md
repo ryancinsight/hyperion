@@ -34,13 +34,21 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - Oracle: both actual paths resolve the candidate without patches and pass equal-index and heterogeneous-index runs. Compare path and weight outputs with independent analytic fixtures and record study sensitivity with uncertainty bounds.
 - Next step: record the v0.4.0 release receipt. The provider and both pinned migrations merged. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886) · [Sprint evidence](gap_audit.md#packet-prepared-grid-v040)
 
+<a id="HYPERION-PACKET-SCATTERING-FLIGHT"></a>
+## HYPERION-PACKET-SCATTERING-FLIGHT — Specialize scattering and defer vacuum depth [patch] — todo
+- priority: tightening; milestone: M-packet-1.0; needs: HYPERION-PACKET-CONSUMERS; basis: bbfdbbffe9e8050d16cd9237ae2a4b2d0047b9a3.
+- scope: Cartesian scattering frame, optical-flight depth state and seeded trace checks.
+- Outcome: v0.4.1 shares the azimuth rotation, statically specializes the unit-axis cross product, and postpones depth conversion during vacuum launches.
+- Oracle: match the general basis bit for bit, preserve the first random draw through vacuum and preserve aggregate absorption, escape and track scores with zero tracing-thread allocations.
+- Next step: complete the hosted checks and record the merge and release receipts. [Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144)
+
 <a id="HYPERION-PACKET-GAIA-GRID"></a>
 ## HYPERION-PACKET-GAIA-GRID — Adopt Gaia's implicit voxel geometry [patch] — todo
-- priority: architecture; milestone: M-packet-1.0; needs: HYPERION-PACKET-CONSUMERS; basis: bbfdbbffe9e8050d16cd9237ae2a4b2d0047b9a3.
+- priority: architecture; milestone: M-packet-1.0; needs: HYPERION-PACKET-SCATTERING-FLIGHT; basis: bbfdbbffe9e8050d16cd9237ae2a4b2d0047b9a3.
 - scope: prepared and one-shot grid geometry, typed API and packet resource verification.
-- Outcome: v0.4.1 uses Gaia for bounds, point location, face crossings and adjacency. Hyperion keeps the optical transport and Aequitas interface.
+- Outcome: v0.4.2 uses Gaia for bounds, point location, face crossings and adjacency. Hyperion keeps the optical transport and Aequitas interface.
 - Oracle: preserve crossed-face ties, shallow and subnormal rays, deposited and escaped tallies, and zero tracing-thread allocations. Retain the Rust 1.95 library check and patch-level API compatibility.
-- Next step: obtain the Gaia package receipt and rerun Hyperion packaging against the registry dependency. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
+- Next step: complete the Gaia first publish with a crates.io API token, verify the archive and diagnose the ballistic benchmark regression before merging the registry-backed dependency. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
 
 <a id="HYPERION-DIFFUSION-RANGE-RESOURCE"></a>
 ## HYPERION-DIFFUSION-RANGE-RESOURCE — Accept diffusion range resource cost [patch] — todo

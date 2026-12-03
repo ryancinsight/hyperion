@@ -1,4 +1,4 @@
-# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.1
+# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.2
 
 The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -72,13 +72,20 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 - [x] [minor] Pass both product checks on the exact Git pin and merge the prepared adapter changes. The isolated locked checks resolved one Aequitas 0.5.0 identity in each product. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886)
 - [ ] [minor] Record release approval, the packet registry receipt and both clean downstream resolutions.
 
-<a id="packet-gaia-grid-v041"></a>
-### v0.4.1 — share Cartesian voxel geometry with Gaia
+<a id="packet-scattering-flight-v041"></a>
+### v0.4.1 — specialize the scattering frame and vacuum flight
+
+- [x] [patch] Share scattering azimuth coefficients and the optical-depth state. Verify the exact unit-axis basis and preserve random sampling when a vacuum launch enters material.
+- [x] [patch] Pass the Rust 1.95 archive, patch SemVer checks, both locked consumer rehearsals and paired throughput and allocation runs. [Sprint evidence](gap_audit.md#packet-scattering-v041)
+- [ ] [patch] Pass hosted checks, verify the merge and record the release receipt. [Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144)
+
+<a id="packet-gaia-grid-v042"></a>
+### v0.4.2 — share Cartesian voxel geometry with Gaia
 
 - [x] [patch] Consolidate bounds, location, face crossings and neighbors in the zero-dependency Gaia leaf. Preserve Aequitas quantities and optical estimator, material and observer behavior. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
-- [x] [patch] Run Rust 1.95 library checks, patch API comparison and the fixed-seed throughput and allocation tests. [Sprint evidence](gap_audit.md#packet-gaia-v041)
-- [x] [patch] Merge the Gaia provider after its hosted checks and run all three Hyperion source checks on the exact Git pin. [Gaia CI](https://github.com/ryancinsight/gaia/actions/runs/47122648623) · [Hyperion CI](https://github.com/ryancinsight/hyperion/actions/runs/47123127662)
-- [ ] [patch] Verify the Gaia registry receipt, update the provider lock, and test the normalized Hyperion archive. Merge after the hosted checks and refresh both downstream pins.
+- [x] [patch] Run Rust 1.95 library checks, patch API comparison and the fixed-seed throughput and allocation tests. [Sprint evidence](gap_audit.md#packet-gaia-v042)
+- [x] [patch] Merge the Gaia provider after its hosted checks. The initial Hyperion adoption trial passed the source checks on the exact Git pin. [Gaia CI](https://github.com/ryancinsight/gaia/actions/runs/47122648623) · [Hyperion CI](https://github.com/ryancinsight/hyperion/actions/runs/47123127662)
+- [ ] [patch] Verify the Gaia first-publish receipt, update the provider lock, and test the normalized Hyperion archive. Resolve the ballistic regression and run the hosted checks before merging and updating both downstream pins.
 
 <a id="major-version-sprints"></a>
 ## Major-version sprints — independent promotions
