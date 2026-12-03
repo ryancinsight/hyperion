@@ -1,0 +1,129 @@
+//! Opt-in release-mode packet throughput and per-history allocation measurement.
+#![expect(
+    clippy::print_stdout,
+    reason = "the benchmark reports throughput and tally totals"
+)]
+
+use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
+use hyperion_photon_mc::{
+    photon::Photon,
+    transport::{Boundary, Cell, End, Estimator, Grid, Material, Medium, Observer, try_trace},
+};
+use mnemosyne::counting::{AllocationDelta, CountingAllocator, measure};
+use rand::{SeedableRng, rngs::StdRng};
+use std::{alloc::System, hint::black_box, time::Instant};
+
+#[global_allocator]
+static ALLOCATOR: CountingAllocator<System> = CountingAllocator::new(System);
+
+const PACKETS: u32 = 200_000;
+const SEED: u64 = 0x4859_5045_5249_4f4e;
+
+struct Volume([Material; 2]);
+
+impl Medium for Volume {
+    fn material(&self, [x, y, z]: Cell) -> Option<Material> {
+        Some(self.0[(x + y + z) % 2])
+    }
+
+    fn exterior(&self, _: Cell, _: Option<Cell>, _: usize, _: bool) -> Boundary {
+        Boundary::Open
+    }
+}
+
+#[derive(Default)]
+struct Scores {
+    track: f64,
+    absorbed: f64,
+    escaped: f64,
+    truncated: u32,
+}
+
+impl Observer for Scores {
+    fn segment(&mut self, _: Cell, _: Material, length: Length, weight: Dimensionless) {
+        self.track += (length * weight).into_base();
+    }
+
+    fn absorb(&mut self, _: Cell, weight: Dimensionless) {
+        self.absorbed += weight.into_base();
+    }
+}
+
+fn material(absorption: f64, extinction: f64, g: f64, n: f64) -> Material {
+    Material {
+        absorption: ReciprocalLength::from_base(absorption),
+        extinction: ReciprocalLength::from_base(extinction),
+        anisotropy: Dimensionless::from_base(g),
+        index: Dimensionless::from_base(n),
+    }
+}
+
+fn run(volume: &Volume, count: u32) -> Scores {
+    let grid = Grid {
+        shape: [16, 8, 8],
+        spacing: [Length::from_base(0.5); 3],
+    };
+    let ray = Photon {
+        position: [0.125, 2.0, 2.0].map(Length::from_base),
+        direction: [1.0, 0.0, 0.0].map(Dimensionless::from_base),
+        weight: Dimensionless::from_base(1.0),
+    };
+    let mode = Estimator::Weighted {
+        threshold: Dimensionless::from_base(0.0),
+        survival: Dimensionless::from_base(1.0),
+    };
+    let mut rng = StdRng::seed_from_u64(SEED);
+    let mut scores = Scores::default();
+    for _ in 0..count {
+        match try_trace(
+            grid,
+            ray.clone(),
+            volume,
+            &mut scores,
+            mode,
+            [128, 128],
+            &mut rng,
+        )
+        .expect("valid fixture")
+        {
+            End::Escaped { weight, .. } => scores.escaped += weight.into_base(),
+            End::Absorbed => (),
+            End::StepLimit => scores.truncated += 1,
+            other => panic!("unexpected benchmark outcome {other:?}"),
+        }
+    }
+    scores
+}
+
+#[test]
+#[ignore = "run on a quiet host in release mode for matched-revision comparisons"]
+fn packet_throughput_and_allocation() {
+    let first = material(0.15, 1.20, 0.7, 1.33);
+    let scenarios = [
+        ("homogeneous", Volume([first; 2])),
+        (
+            "heterogeneous",
+            Volume([first, material(0.40, 1.8, 0.85, 1.48)]),
+        ),
+    ];
+    for (name, volume) in scenarios {
+        black_box(run(&volume, 2_000));
+        let ((scores, elapsed), allocations) = measure(|| {
+            let start = Instant::now();
+            let scores = black_box(run(&volume, PACKETS));
+            (scores, start.elapsed().as_secs_f64())
+        });
+        assert_eq!(scores.truncated, 0);
+        assert!(scores.track.is_finite() && scores.track > 0.0);
+        assert!((scores.absorbed + scores.escaped - f64::from(PACKETS)).abs() < 1e-6);
+        assert_eq!(allocations, AllocationDelta::default(), "{name}");
+        println!(
+            "{name} packets={} packets/s={:.0} absorption={:.9} escape={:.9} track={:.9} allocations=0",
+            PACKETS,
+            f64::from(PACKETS) / elapsed,
+            scores.absorbed,
+            scores.escaped,
+            scores.track,
+        );
+    }
+}
