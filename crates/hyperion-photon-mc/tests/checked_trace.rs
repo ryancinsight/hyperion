@@ -69,6 +69,7 @@ fn invalid_grid_is_rejected_before_tracing() {
         let mut invalid = grid;
         invalid.spacing[0] = Length::from_base(width);
         assert_eq!(invalid.locate(ray.position), None);
+        assert!(matches!(invalid.prepare(), Err(TraceError::GridAxis(0))));
         let mut tally = Tallies::default();
         let mut rng = StepRng::new(13, 7);
         assert_eq!(
@@ -376,6 +377,61 @@ fn locating_and_crossing_use_the_same_rounded_face() {
         ),
         (Length::from_base(face - interior), 0, Some((43, 0, 0)))
     );
+}
+
+#[test]
+fn prepared_grid_reuses_the_checked_trace_contract() {
+    let (grid, ray) = packet_and_grid();
+    let prepared = grid.prepare().expect("valid geometry");
+    let medium = Slab {
+        cells: [
+            Some(material(0.0, 0.0, 0.0, 1.0)),
+            Some(material(0.0, 0.0, 0.0, 1.5)),
+            Some(material(1.0, 1.0, 0.0, 1.5)),
+        ],
+        boundary: Boundary::Open,
+    };
+    let weighted = Estimator::Weighted {
+        threshold: Dimensionless::from_base(0.25),
+        survival: Dimensionless::from_base(0.5),
+    };
+    for (x, mode, limits) in [
+        (0.5, Estimator::Analog, [4, 4]),
+        (1.0, weighted, [4, 4]),
+        (3.0, Estimator::Analog, [4, 4]),
+        (0.5, weighted, [0, 4]),
+        (f64::NAN, Estimator::Analog, [4, 4]),
+    ] {
+        let mut ray = ray.clone();
+        ray.position[0] = Length::from_base(x);
+        assert_eq!(prepared.locate(ray.position), grid.locate(ray.position));
+
+        let mut one_shot_rng = StepRng::new(1 << 63, 31);
+        let mut prepared_rng = one_shot_rng.clone();
+        let mut one_shot_tallies = Tallies::default();
+        let mut prepared_tallies = Tallies::default();
+        let expected = try_trace(
+            grid,
+            ray.clone(),
+            &medium,
+            &mut one_shot_tallies,
+            mode,
+            limits,
+            &mut one_shot_rng,
+        );
+        let actual = prepared.try_trace(
+            ray,
+            &medium,
+            &mut prepared_tallies,
+            mode,
+            limits,
+            &mut prepared_rng,
+        );
+        assert_eq!(actual, expected);
+        assert_eq!(prepared_tallies.segments, one_shot_tallies.segments);
+        assert_eq!(prepared_tallies.absorbed, one_shot_tallies.absorbed);
+        assert_eq!(prepared_rng.next_u64(), one_shot_rng.next_u64());
+    }
 }
 
 #[test]

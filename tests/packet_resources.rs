@@ -58,13 +58,15 @@ fn material(absorption: f64, extinction: f64, g: f64, n: f64) -> Material {
     }
 }
 
-fn run(volume: &Volume, count: u32) -> Scores {
-    let grid = Grid {
-        shape: [16, 8, 8],
-        spacing: [Length::from_base(0.5); 3],
-    };
+fn run<const PREPARED: bool>(
+    volume: &Volume,
+    count: u32,
+    grid: Grid,
+    position: [f64; 3],
+) -> Scores {
+    let prepared = PREPARED.then(|| grid.prepare().expect("valid grid"));
     let ray = Photon {
-        position: [0.125, 2.0, 2.0].map(Length::from_base),
+        position: position.map(Length::from_base),
         direction: [1.0, 0.0, 0.0].map(Dimensionless::from_base),
         weight: Dimensionless::from_base(1.0),
     };
@@ -75,17 +77,20 @@ fn run(volume: &Volume, count: u32) -> Scores {
     let mut rng = StdRng::seed_from_u64(SEED);
     let mut scores = Scores::default();
     for _ in 0..count {
-        match try_trace(
-            grid,
-            ray.clone(),
-            volume,
-            &mut scores,
-            mode,
-            [128, 128],
-            &mut rng,
-        )
-        .expect("valid fixture")
-        {
+        let end = if let Some(grid) = &prepared {
+            grid.try_trace(ray.clone(), volume, &mut scores, mode, [128, 128], &mut rng)
+        } else {
+            try_trace(
+                grid,
+                ray.clone(),
+                volume,
+                &mut scores,
+                mode,
+                [128, 128],
+                &mut rng,
+            )
+        };
+        match end.expect("valid fixture") {
             End::Escaped { weight, .. } => scores.escaped += weight.into_base(),
             End::Absorbed => (),
             End::StepLimit => scores.truncated += 1,
@@ -98,19 +103,46 @@ fn run(volume: &Volume, count: u32) -> Scores {
 #[test]
 #[ignore = "run on a quiet host in release mode for matched-revision comparisons"]
 fn packet_throughput_and_allocation() {
+    report::<false>();
+}
+
+#[test]
+#[ignore = "run on a quiet host in release mode for matched-revision comparisons"]
+fn prepared_packet_throughput_and_allocation() {
+    report::<true>();
+}
+
+fn report<const PREPARED: bool>() {
     let first = material(0.15, 1.20, 0.7, 1.33);
     let scenarios = [
-        ("homogeneous", Volume([first; 2])),
+        (
+            "homogeneous",
+            Volume([first; 2]),
+            [16, 8, 8],
+            [0.125, 2.0, 2.0],
+        ),
         (
             "heterogeneous",
             Volume([first, material(0.40, 1.8, 0.85, 1.48)]),
+            [16, 8, 8],
+            [0.125, 2.0, 2.0],
+        ),
+        (
+            "ballistic",
+            Volume([material(0.0, 0.0, 0.0, 1.0); 2]),
+            [1; 3],
+            [0.125; 3],
         ),
     ];
-    for (name, volume) in scenarios {
-        black_box(run(&volume, 2_000));
+    for (name, volume, shape, position) in scenarios {
+        let grid = black_box(Grid {
+            shape,
+            spacing: [Length::from_base(0.5); 3],
+        });
+        black_box(run::<PREPARED>(&volume, 2_000, grid, position));
         let ((scores, elapsed), allocations) = measure(|| {
             let start = Instant::now();
-            let scores = black_box(run(&volume, PACKETS));
+            let scores = black_box(run::<PREPARED>(&volume, PACKETS, grid, position));
             (scores, start.elapsed().as_secs_f64())
         });
         assert_eq!(scores.truncated, 0);

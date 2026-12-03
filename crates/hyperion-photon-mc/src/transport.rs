@@ -3,7 +3,7 @@
 //! reflected packet remains in the incident cell. An observer sees each
 //! travelled segment exactly once, independently of the absorption estimator.
 use crate::{
-    grid::{adjacent, face_coordinate, first_crossing},
+    grid::{adjacent, first_crossing},
     interfaces::{apply_axis_fresnel, fresnel_reflectance, InterfaceOutcome},
     photon::Photon,
     scatter::scatter_photon,
@@ -12,55 +12,12 @@ use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength}
 use rand::Rng;
 
 mod estimation;
+mod geometry;
 mod validation;
 use estimation::CollisionEstimator;
+pub use geometry::{Cell, Grid, PreparedGrid};
 pub use validation::TraceError;
-/// Voxel coordinates in x, y, z order.
-pub type Cell = [usize; 3];
-#[derive(Clone, Copy, Debug)]
-/// Axis-aligned grid with its origin at the lower corner of cell zero.
-pub struct Grid {
-    /// Number of cells on each axis.
-    pub shape: Cell,
-    /// Physical voxel width on each axis.
-    pub spacing: [Length; 3],
-}
-impl Grid {
-    /// Return the containing cell on the half-open grid, or None for invalid
-    /// geometry, nonfinite coordinates or an exterior point.
-    #[must_use]
-    pub fn locate(self, p: [Length; 3]) -> Option<Cell> {
-        let upper = validation::grid_upper_bounds(self).ok()?;
-        self.locate_on_valid_grid(p, upper)
-    }
 
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "The finite coordinate lies inside the validated cell-count bound."
-    )]
-    fn locate_on_valid_grid(self, p: [Length; 3], upper: [f64; 3]) -> Option<Cell> {
-        let mut cell = [0; 3];
-        for (axis, (point, bound)) in p.into_iter().zip(upper).enumerate() {
-            let width = self.spacing[axis].into_base();
-            let last = self.shape[axis] - 1;
-            let point = point.into_base();
-            if !(point >= 0.0 && point < bound) {
-                return None;
-            }
-            let estimate = ((point / width) as usize).min(last);
-            // Division and multiplication may round to opposite sides of a face.
-            cell[axis] = if point < face_coordinate(estimate, width) {
-                estimate - 1
-            } else if estimate < last && point >= face_coordinate(estimate + 1, width) {
-                estimate + 1
-            } else {
-                estimate
-            };
-        }
-        Some(cell)
-    }
-}
 #[derive(Clone, Copy)]
 /// Optical parameters uniform over one voxel.
 pub struct Material {
@@ -172,46 +129,70 @@ pub fn try_trace<R: Rng, M: Medium, O: Observer>(
     limits: [usize; 2],
     rng: &mut R,
 ) -> Result<End, TraceError> {
-    let upper = validation::grid_upper_bounds(grid)?;
-    validation::launch(&ray, estimator)?;
-    let Some(cell) = grid.locate_on_valid_grid(ray.position, upper) else {
-        return Ok(End::Outside);
-    };
-    let Some(material) = medium.material(cell) else {
-        return Ok(End::Outside);
-    };
-    let material = validation::material(cell, material)?;
-    if limits.contains(&0) {
-        return Ok(End::StepLimit);
-    }
+    grid.prepare()?
+        .try_trace(ray, medium, observer, estimator, limits, rng)
+}
 
-    match estimator {
-        Estimator::Analog => integrate(
-            grid,
-            ray,
-            medium,
-            observer,
-            &estimation::Analog,
-            limits,
-            rng,
-            (cell, material),
-        ),
-        Estimator::Weighted {
-            threshold,
-            survival,
-        } => integrate(
-            grid,
-            ray,
-            medium,
-            observer,
-            &estimation::Weighted {
+impl PreparedGrid {
+    /// Track a packet using the validated geometry of this grid.
+    ///
+    /// Reuse the grid for repeated launches. Each call still checks the
+    /// packet, estimator and material. Face and collision budgets and
+    /// observer ordering are the same as in [`try_trace`].
+    ///
+    /// # Errors
+    ///
+    /// See [`try_trace`] for packet, estimator, material, boundary and
+    /// numerical errors. [`Grid::prepare`] checks the geometry independently.
+    pub fn try_trace<R: Rng, M: Medium, O: Observer>(
+        &self,
+        ray: Photon,
+        medium: &M,
+        observer: &mut O,
+        estimator: Estimator,
+        limits: [usize; 2],
+        rng: &mut R,
+    ) -> Result<End, TraceError> {
+        validation::launch(&ray, estimator)?;
+        let Some(cell) = self.locate(ray.position) else {
+            return Ok(End::Outside);
+        };
+        let Some(material) = medium.material(cell) else {
+            return Ok(End::Outside);
+        };
+        let material = validation::material(cell, material)?;
+        if limits.contains(&0) {
+            return Ok(End::StepLimit);
+        }
+
+        match estimator {
+            Estimator::Analog => integrate(
+                self.grid,
+                ray,
+                medium,
+                observer,
+                &estimation::Analog,
+                limits,
+                rng,
+                (cell, material),
+            ),
+            Estimator::Weighted {
                 threshold,
                 survival,
-            },
-            limits,
-            rng,
-            (cell, material),
-        ),
+            } => integrate(
+                self.grid,
+                ray,
+                medium,
+                observer,
+                &estimation::Weighted {
+                    threshold,
+                    survival,
+                },
+                limits,
+                rng,
+                (cell, material),
+            ),
+        }
     }
 }
 
