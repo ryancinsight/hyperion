@@ -75,6 +75,15 @@ Packet positions, lattice spacings, and observed distances now use Aequitas `Len
 
 - [arch] Add the separate hyperion-photon-mc workspace member at 0.1.0. Keep the root optical-law API and its no-std dependencies intact.
 
+## 0.1.2 — Unreleased
+
+### Changed
+
+- Validate the transport sum at diffusion-pair construction. Queries reuse
+  that invariant without storing an additional scalar.
+- Specify native rounding at the attenuation underflow boundary and verify
+  the Proteus constitutive and downstream fluence paths with four scalars.
+
 ## 0.1.1 — Unreleased
 
 ### Fixed

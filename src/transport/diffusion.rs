@@ -75,7 +75,13 @@ impl<T: RealField> DiffusionCoefficients<T> {
             absorption,
             reduced_scattering,
         };
-        coefficients.transport_value()?;
+        let transport = validation::derived_finite(
+            TransportLaw::TransportCoefficient,
+            coefficients.transport_value(),
+        )?;
+        if transport == T::ZERO {
+            return Err(TransportError::DegenerateTransport);
+        }
         Ok(coefficients)
     }
 
@@ -91,16 +97,17 @@ impl<T: RealField> DiffusionCoefficients<T> {
         &self.reduced_scattering
     }
 
-    /// Return `mu_a + mu_s'`.
+    /// Return `mu_a + mu_s'`, which the constructor validates.
     ///
     /// # Errors
     ///
-    /// Returns [`TransportError::DerivedNonFinite`] when the sum overflows.
+    /// [`Self::new`] reports overflow and degeneracy. This query returns the
+    /// finite positive sum for every constructed pair.
     pub fn transport_coefficient(
         &self,
     ) -> Result<InteractionCoefficient<T, Transport>, TransportError<T>> {
         Ok(InteractionCoefficient::from_base_value(
-            self.transport_value()?,
+            self.transport_value(),
         ))
     }
 
@@ -113,7 +120,7 @@ impl<T: RealField> DiffusionCoefficients<T> {
     pub fn diffusion_coefficient(
         &self,
     ) -> Result<OpticalDiffusionCoefficient<T>, TransportError<T>> {
-        let value = range::diffusion(self.transport_value()?);
+        let value = range::diffusion(self.transport_value());
         let valid = validation::derived_finite(TransportLaw::DiffusionCoefficient, value)?;
         Ok(OpticalDiffusionCoefficient::from_validated(
             Length::from_base(valid),
@@ -129,7 +136,7 @@ impl<T: RealField> DiffusionCoefficients<T> {
     pub fn transport_mean_free_path(&self) -> Result<PathLength<T>, TransportError<T>> {
         validation::finite_reciprocal_path(
             TransportLaw::TransportMeanFreePath,
-            self.transport_value()?.recip(),
+            self.transport_value().recip(),
         )
     }
 
@@ -143,7 +150,7 @@ impl<T: RealField> DiffusionCoefficients<T> {
         &self,
     ) -> Result<InteractionCoefficient<T, EffectiveAttenuation>, TransportError<T>> {
         let absorption = self.absorption.quantity().into_base();
-        let transport = self.transport_value()?;
+        let transport = self.transport_value();
         let radicand = range::three::<T>() * absorption * transport;
         let finite_radicand =
             validation::derived_finite(TransportLaw::EffectiveAttenuation, radicand)?;
@@ -152,34 +159,25 @@ impl<T: RealField> DiffusionCoefficients<T> {
         Ok(InteractionCoefficient::from_base_value(valid))
     }
 
-    /// Return `mu_s' / (mu_a + mu_s')`.
+    /// Return `mu_s' / (mu_a + mu_s')` for the validated pair.
     ///
     /// # Errors
     ///
-    /// Returns [`TransportError::DerivedNonFinite`] when the division is not
-    /// finite.
+    /// [`Self::new`] checks the denominator. This query returns the finite
+    /// fraction for every constructed pair.
     pub fn transport_albedo(&self) -> Result<TransportAlbedo<T>, TransportError<T>> {
         let reduced = *self.reduced_scattering.quantity().as_base();
-        let finite = validation::finite_ratio(
-            TransportLaw::TransportAlbedo,
-            reduced,
-            self.transport_value()?,
-        )?;
+        // The rounded sum of two nonnegative values is at least either
+        // operand. The constructor also proves the sum is finite and positive.
+        let fraction = reduced / self.transport_value();
         Ok(TransportAlbedo::from_validated(Dimensionless::from_base(
-            finite,
+            fraction,
         )))
     }
 
-    fn transport_value(&self) -> Result<T, TransportError<T>> {
-        let absorption = *self.absorption.quantity().as_base();
-        let reduced = *self.reduced_scattering.quantity().as_base();
-        let sum =
-            validation::finite_pair_sum(TransportLaw::TransportCoefficient, absorption, reduced)?;
-        if sum == <T as NumericElement>::ZERO {
-            Err(TransportError::DegenerateTransport)
-        } else {
-            Ok(sum)
-        }
+    #[inline]
+    fn transport_value(&self) -> T {
+        *self.absorption.quantity().as_base() + *self.reduced_scattering.quantity().as_base()
     }
 }
 
