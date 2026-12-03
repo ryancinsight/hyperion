@@ -58,7 +58,15 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: deferred vacuum sampling, residual optical depth and validation at launch and neighboring voxels.
 - Outcome: v0.4.3 stores the flight state in one scalar and uses one inline material predicate inside the specialized packet loops.
 - Oracle: the signed-zero and full-precision draw cases preserve deferred depth and RNG order, the optical and transport checks pass, and paired measurements preserve tallies and zero tracing allocations.
-- Next step: record hosted verification and registry delivery in the [v0.4.3 checklist](checklist.md#packet-flight-state-v043).
+- Next step: record registry delivery in the [v0.4.3 checklist](checklist.md#packet-flight-state-v043). Source merged at `443c2342f752`. [Hyperion #146](https://github.com/ryancinsight/hyperion/pull/146)
+
+<a id="HYPERION-PACKET-CARTESIAN-REFRACTION"></a>
+## HYPERION-PACKET-CARTESIAN-REFRACTION — Specialize voxel-face refraction [patch] — todo
+- priority: tightening; milestone: M-packet-1.0; needs: HYPERION-PACKET-FLIGHT-STATE; basis: 443c2342f7528bbe53a8363ace4845ca7ffbfdd6.
+- scope: Cartesian Fresnel interactions, shared Snell scaling and the prepared-trace resource benchmark.
+- Outcome: v0.4.4 scales and reduces a two-component tangent for each axis using the same interface sampling and scaling as the arbitrary-normal path.
+- Oracle: match direction bits and RNG advancement against the full Cartesian calculation, including signed-zero tangents, critical incidence and extreme index ratios. Compare throughput and tallies in a lossless refracting grid and the three existing workloads.
+- Next step: record hosted and delivery evidence in the [v0.4.4 checklist](checklist.md#packet-cartesian-refraction-v044).
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo

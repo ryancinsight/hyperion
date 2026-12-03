@@ -2,6 +2,14 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.4.4 — Unreleased
+
+### Changed
+
+- Specialize Cartesian refraction for each face axis. Scale the two
+  tangential components using the shared Snell calculation and preserve
+  the previous rounding and RNG order.
+
 ## hyperion-photon-mc 0.4.3 — Unreleased
 
 ### Changed

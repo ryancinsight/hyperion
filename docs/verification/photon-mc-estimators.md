@@ -235,3 +235,28 @@ Both revisions allocated zero times on the tracing thread. Absorption, escape,
 and weighted track agreed to all nine printed decimal places, and every trial
 completed without step-limit tails. The throughput changes are small relative
 to the spread of the paired measurements.
+
+## Cartesian face refraction in v0.4.4
+
+The specialized Cartesian path scales two tangential values and omits the
+known zero from their squared norm. It retains the full-vector reduction
+order. Fresnel sampling and the Snell scaling rule are shared with
+arbitrary-normal refraction.
+
+The existing opt-in prepared-trace benchmark adds a lossless checkerboard
+with indices 1.33 and 1.48, an oblique launch, and repeated interface
+crossings on x and y. Both revisions used the same four workloads and fixed
+seed. The table shows the median of per-pair rate changes from v0.4.3 on
+macOS arm64 with Rust 1.97.0.
+
+| Workload | 15 pairs | 11 pairs |
+| --- | ---: | ---: |
+| Homogeneous | +10.67% | −1.17% |
+| Heterogeneous | +3.67% | +7.16% |
+| Ballistic | +0.73% | +0.93% |
+| Lossless refracting | +8.89% | +6.99% |
+
+Individual pairs varied substantially, so these timings describe this
+host and workload. All runs preserved the printed tallies, completed
+without step-limit tails, and recorded zero tracing-thread allocations.
+Both release test binaries occupied 771,360 bytes.

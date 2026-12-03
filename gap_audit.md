@@ -198,6 +198,29 @@ passed 223 patch SemVer checks against v0.4.2. The normalized package
 passed 32 tests and one doctest on Rust 1.95.
 [Paired throughput and allocation evidence](docs/verification/photon-mc-estimators.md#compact-flight-state-in-v043)
 
+All three [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47155465996)
+passed. [PR #146](https://github.com/ryancinsight/hyperion/pull/146)
+merged at `443c2342f752`.
+
+<a id="packet-cartesian-refraction-v044"></a>
+## Cartesian face refraction v0.4.4
+
+The Cartesian path selects a concrete two-component tangent calculation
+for each face axis. Both interface paths share Fresnel sampling, scaling
+and total-internal-reflection handling. The exact comparison with the
+previous three-component Cartesian reduction covers all axes, both face
+signs, signed-zero tangents, critical incidence and both directions of
+extreme index contrast. Direction bits, outcomes and RNG advancement agree.
+
+The workspace passed 75 tests, two doctests, strict Clippy and Rustdoc,
+the three examples, and lockfile and supply-chain checks. All 223 patch
+SemVer checks passed against v0.4.3. Both libraries build on Rust 1.95,
+including the optical-law library with default features disabled. The
+normalized packet archive passed 33 tests and one doctest. Local locked
+Git-pin rehearsals passed 106 Kwavers optics-related tests and seven Atlas
+CT/MR transport tests.
+[Paired measurements](docs/verification/photon-mc-estimators.md#cartesian-face-refraction-in-v044)
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).

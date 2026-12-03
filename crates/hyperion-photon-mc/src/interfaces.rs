@@ -145,7 +145,11 @@ impl RefractivePair {
     }
 
     #[inline]
-    fn transmit(self, tangent: [f64; 3]) -> Option<([f64; 3], f64)> {
+    fn transmit<const N: usize>(
+        self,
+        tangent: [f64; N],
+        squared_norm: impl FnOnce([f64; N]) -> f64,
+    ) -> Option<([f64; N], f64)> {
         let tangent = if self.ratio.is_finite() {
             tangent.map(|component| component * self.ratio)
         } else {
@@ -159,23 +163,14 @@ impl RefractivePair {
             })
         };
 
-        let sine_squared = dot(tangent, tangent);
+        let sine_squared = squared_norm(tangent);
         (sine_squared < 1.0).then(|| (tangent, (1.0 - sine_squared).sqrt()))
     }
 
     #[inline]
-    fn sample<R: Rng>(
-        self,
-        cos_i: f64,
-        rng: &mut R,
-        tangent: impl FnOnce() -> [f64; 3],
-    ) -> Option<([f64; 3], f64)> {
+    fn samples_transmission<R: Rng>(self, cos_i: f64, rng: &mut R) -> bool {
         let reflectance = self.reflectance(cos_i);
-        if rng.gen::<f64>() >= reflectance {
-            self.transmit(tangent())
-        } else {
-            None
-        }
+        rng.gen::<f64>() >= reflectance
     }
 }
 
@@ -191,6 +186,11 @@ pub fn reflect_direction(dir: [f64; 3], n_hat: [f64; 3]) -> [f64; 3] {
 #[inline]
 fn dot(left: [f64; 3], right: [f64; 3]) -> f64 {
     left[2].mul_add(right[2], left[0].mul_add(right[0], left[1] * right[1]))
+}
+
+#[inline]
+fn squared_norm(vector: [f64; 3]) -> f64 {
+    dot(vector, vector)
 }
 
 #[inline]
@@ -221,7 +221,7 @@ fn reflected(dir: [f64; 3], normal: [f64; 3], projection: f64) -> [f64; 3] {
 #[must_use]
 pub fn refract_direction(dir: [f64; 3], n_hat: [f64; 3], n1: f64, n2: f64) -> Option<[f64; 3]> {
     let tangent = projected_tangent(dir, n_hat, dot(dir, n_hat));
-    let (tangent, cos_t) = RefractivePair::new(n1, n2).transmit(tangent)?;
+    let (tangent, cos_t) = RefractivePair::new(n1, n2).transmit(tangent, squared_norm)?;
     Some(transmitted(tangent, n_hat, cos_t))
 }
 
@@ -258,11 +258,12 @@ pub fn apply_fresnel<R: Rng>(
 ) -> InterfaceOutcome {
     let projection = dot(*direction, n_hat);
     let pair = RefractivePair::new(n1, n2);
-    if let Some((tangent, cos_t)) = pair.sample(-projection, rng, || {
-        projected_tangent(*direction, n_hat, projection)
-    }) {
-        *direction = transmitted(tangent, n_hat, cos_t);
-        return InterfaceOutcome::Transmitted;
+    if pair.samples_transmission(-projection, rng) {
+        let tangent = projected_tangent(*direction, n_hat, projection);
+        if let Some((tangent, cos_t)) = pair.transmit(tangent, squared_norm) {
+            *direction = transmitted(tangent, n_hat, cos_t);
+            return InterfaceOutcome::Transmitted;
+        }
     }
     *direction = reflected(*direction, n_hat, projection);
     InterfaceOutcome::Reflected
@@ -279,17 +280,37 @@ pub(crate) fn apply_axis_fresnel<R: Rng>(
 ) -> InterfaceOutcome {
     let normal = direction[axis];
     let pair = RefractivePair::new(n1, n2);
-    if let Some((mut ray, cos_t)) = pair.sample(normal.abs(), rng, || {
-        let mut tangent = *direction;
-        tangent[axis] = 0.0;
-        tangent
-    }) {
-        ray[axis] = cos_t.copysign(normal);
-        *direction = ray;
-        return InterfaceOutcome::Transmitted;
+    if pair.samples_transmission(normal.abs(), rng) {
+        let transmitted = match axis {
+            0 => transmit_axis::<0, 2, 1>(pair, direction, normal),
+            1 => transmit_axis::<1, 2, 0>(pair, direction, normal),
+            _ => transmit_axis::<2, 0, 1>(pair, direction, normal),
+        };
+        if transmitted {
+            return InterfaceOutcome::Transmitted;
+        }
     }
     direction[axis] = -normal;
     InterfaceOutcome::Reflected
+}
+
+#[inline]
+fn transmit_axis<const AXIS: usize, const FUSED: usize, const OTHER: usize>(
+    pair: RefractivePair,
+    direction: &mut [f64; 3],
+    normal: f64,
+) -> bool {
+    // Preserve the Cartesian reduction order of the full three-component dot.
+    let tangent = [direction[FUSED], direction[OTHER]];
+    let Some(([fused, other], cos_t)) = pair.transmit(tangent, |[fused, other]| {
+        fused.mul_add(fused, other * other)
+    }) else {
+        return false;
+    };
+    direction[FUSED] = fused;
+    direction[OTHER] = other;
+    direction[AXIS] = cos_t.copysign(normal);
+    true
 }
 
 // ── Unit tests ──────────────────────────────────────────────────────────────
@@ -337,6 +358,61 @@ mod tests {
                             .all(|(general, axial)| (general - axial).abs() <= f64::EPSILON));
                         assert_eq!(general_rng.next_u64(), sample + 7);
                         assert_eq!(axis_rng.next_u64(), sample + 7);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn cartesian_tangent_reduction_matches_the_full_projection_bits() {
+        use rand::{rngs::mock::StepRng, RngCore};
+
+        for axis in 0..3 {
+            for sign in [-1.0, 1.0] {
+                // Normal incidence, oblique incidence with two nonzero
+                // tangents, and a ray near the critical angle for n1/n2=1.5.
+                for [normal, tangent_a, tangent_b] in [
+                    [1.0, -0.0, 0.0],
+                    [0.8, -0.36, 0.48],
+                    [(5.0_f64 / 9.0).sqrt(), 0.4, -(8.0 / 15.0)],
+                ] {
+                    let mut direction = [0.0; 3];
+                    direction[axis] = sign * normal;
+                    direction[(axis + 1) % 3] = tangent_a;
+                    direction[(axis + 2) % 3] = tangent_b;
+                    for (n1, n2) in [(1.0, 1.5), (1.5, 1.0), (1e300, 1e-300), (1e-300, 1e300)] {
+                        let pair = RefractivePair::new(n1, n2);
+                        for draw in [0, 1 << 63, u64::MAX - 7] {
+                            let mut actual_rng = StepRng::new(draw, 7);
+                            let mut reference_rng = StepRng::new(draw, 7);
+                            let mut actual = direction;
+                            let mut tangent = direction;
+                            tangent[axis] = 0.0;
+                            let (expected, outcome) =
+                                if reference_rng.gen::<f64>() >= pair.reflectance(normal) {
+                                    pair.transmit(tangent, squared_norm)
+                                } else {
+                                    None
+                                }
+                                .map_or_else(
+                                    || {
+                                        let mut reflected = direction;
+                                        reflected[axis] = -direction[axis];
+                                        (reflected, InterfaceOutcome::Reflected)
+                                    },
+                                    |(mut transmitted, cos_t)| {
+                                        transmitted[axis] = cos_t.copysign(direction[axis]);
+                                        (transmitted, InterfaceOutcome::Transmitted)
+                                    },
+                                );
+                            assert_eq!(
+                                apply_axis_fresnel(&mut actual, axis, n1, n2, &mut actual_rng),
+                                outcome
+                            );
+                            assert_eq!(actual.map(f64::to_bits), expected.map(f64::to_bits));
+                            assert_eq!(actual_rng.next_u64(), reference_rng.next_u64());
+                        }
                     }
                 }
             }
