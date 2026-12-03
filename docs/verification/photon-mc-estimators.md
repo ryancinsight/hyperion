@@ -109,3 +109,37 @@ starts only when the packet reaches a face. Both Fresnel entry points use
 the same index ratio and sampling logic. A seeded interface check exercises
 reflection, transmission and total internal reflection, including extreme
 index contrast, and checks that both paths advance the RNG by one sample.
+
+## Prepared grid in v0.4.0
+
+`Grid::prepare` checks the axis bounds once and stores the rounded outer
+faces inline in `PreparedGrid`. The one-shot entry point uses the same
+preparation and tracing implementation. Both paths validate each packet,
+estimator and material before use. The prepared call reuses the launch
+bounds across particles with the same grid.
+
+```sh
+cargo +1.97.0 test --release --locked --test packet_resources -- \
+  --ignored --exact packet_throughput_and_allocation --nocapture
+cargo +1.97.0 test --release --locked --test packet_resources -- \
+  --ignored --exact prepared_packet_throughput_and_allocation --nocapture
+```
+
+On macOS arm64 with Rust 1.97.0, alternate these commands with both test
+entry points from the same build. The table uses nine interleaved runs
+of 200,000 weighted histories per path and workload. The homogeneous and
+heterogeneous examples retain their prior geometry and material inputs.
+The ballistic case launches at x = 0.125 m in a single vacuum voxel with an
+outer face at x = 0.5 m and isolates the cost of the checked launch.
+
+| Volume | One-shot packets/s | Prepared packets/s | Median change |
+| --- | ---: | ---: | ---: |
+| Homogeneous | 1,321,093 | 1,341,129 | +1.52% |
+| Heterogeneous | 810,392 | 820,464 | +1.24% |
+| Ballistic | 29,202,230 | 35,651,946 | +22.09% |
+
+Both paths recorded zero allocations on the tracing thread and preserved
+the printed escape, absorption and weighted track totals. The two
+scattering workloads showed variation comparable to their median
+differences. The one-voxel case escaped every packet and scored exactly
+75,000 m of cumulative path length, as expected.

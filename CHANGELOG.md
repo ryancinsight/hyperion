@@ -2,6 +2,14 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.4.0 — Unreleased
+
+### Added
+
+- Prepare a Cartesian grid once with `Grid::prepare`. `PreparedGrid` validates
+  and stores the outer faces for repeated point location and packet tracing.
+  The prepared and one-shot entry points share the checked tracer.
+
 ## hyperion-photon-mc 0.3.2 — Unreleased
 
 ### Changed
