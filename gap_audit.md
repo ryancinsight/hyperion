@@ -98,8 +98,32 @@ this registered case.
 Both rehearsals used direct locked Git dependencies on a local commit with
 the same tree as #142, outside the Atlas overlay. Kwavers and Atlas each
 resolved one registry Aequitas 0.5.0. The product PRs pin the corresponding
-GitHub provider commit and await their hosted checks. Registry delivery is
-open in the checklist. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886)
+GitHub provider commit. Both migrations merged after hosted checks. Registry
+delivery is open in the checklist. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886)
+
+<a id="packet-gaia-v041"></a>
+## Gaia Cartesian geometry v0.4.1
+
+Gaia's existing structured-grid builders materialize mesh vertices, cells
+and faces for FEM and topology workflows. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259)
+adds the separate origin-zero `gaia-cartesian` 0.1.0 leaf for implicit voxels.
+It builds on Rust 1.95 with no runtime dependencies. Gaia workspace
+verification passed 1,267 tests and 58 doctests. The extracted leaf archive
+passed all four grid cases.
+
+[Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143) moves
+rounded-face math to the leaf and retains the typed public voxel and trace
+entry points. Locked local verification against the identical Gaia tree
+passed 69 workspace tests, two doctests, Rust 1.95 library compilation and
+223 applicable patch-level API checks. Prepared path measurements in nine
+interleaved runs gave +2.84% homogeneous, +0.60% heterogeneous and −0.87%
+ballistic on macOS arm64. The runs had zero tracing-thread allocations and
+matching aggregate tallies at the reported precision. A second series
+varied with system load. [Measurement protocol](https://github.com/ryancinsight/hyperion/blob/d8f383c9b3eedd31da7611832de1d310b380105a/docs/verification/photon-mc-estimators.md#shared-cartesian-geometry-in-v041)
+
+The Hyperion package preflight could not resolve `gaia-cartesian` from the
+registry index. The migration uses the exact Gaia Git pin for source checks.
+Registry resolution and normalized archive verification are open.
 
 ## Verified downstream provider migration
 

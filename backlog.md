@@ -32,7 +32,15 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: existing Kwavers optics adapter and Atlas CT/MR transport study.
 - Outcome: v0.4.0 shares validated grid geometry across histories. Both consumers use the same prepared provider while owning their source, geometry, labels, scheduling and tally policy.
 - Oracle: both actual paths resolve the candidate without patches and pass equal-index and heterogeneous-index runs. Compare path and weight outputs with independent analytic fixtures and record study sensitivity with uncertainty bounds.
-- Next step: complete downstream checks, then merge the exact pinned migrations. The provider merged in #142. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886) · [Sprint evidence](gap_audit.md#packet-prepared-grid-v040)
+- Next step: record the v0.4.0 release receipt. The provider and both pinned migrations merged. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886) · [Sprint evidence](gap_audit.md#packet-prepared-grid-v040)
+
+<a id="HYPERION-PACKET-GAIA-GRID"></a>
+## HYPERION-PACKET-GAIA-GRID — Adopt Gaia's implicit voxel geometry [patch] — todo
+- priority: architecture; milestone: M-packet-1.0; needs: HYPERION-PACKET-CONSUMERS; basis: bbfdbbffe9e8050d16cd9237ae2a4b2d0047b9a3.
+- scope: prepared and one-shot grid geometry, typed API and packet resource verification.
+- Outcome: v0.4.1 uses Gaia for bounds, point location, face crossings and adjacency. Hyperion keeps the optical transport and Aequitas interface.
+- Oracle: preserve crossed-face ties, shallow and subnormal rays, deposited and escaped tallies, and zero tracing-thread allocations. Retain the Rust 1.95 library check and patch-level API compatibility.
+- Next step: obtain the Gaia package receipt and rerun Hyperion packaging against the registry dependency. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
 
 <a id="HYPERION-DIFFUSION-RANGE-RESOURCE"></a>
 ## HYPERION-DIFFUSION-RANGE-RESOURCE — Accept diffusion range resource cost [patch] — todo
