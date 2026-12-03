@@ -48,7 +48,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: prepared and one-shot grid geometry, typed API and packet resource verification.
 - Outcome: v0.4.2 uses Gaia for bounds, point location, face crossings and adjacency. Hyperion keeps the optical transport and Aequitas interface.
 - Oracle: preserve crossed-face ties, shallow and subnormal rays, deposited and escaped tallies, and zero tracing-thread allocations. Retain the Rust 1.95 library check and patch-level API compatibility.
-- Next step: complete the Gaia first publish with a crates.io API token, verify the archive and diagnose the ballistic benchmark regression before merging the registry-backed dependency. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
+- Next step: complete the Gaia first publish with a crates.io API token and verify the archive before merging the registry-backed dependency. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
 
 <a id="HYPERION-DIFFUSION-RANGE-RESOURCE"></a>
 ## HYPERION-DIFFUSION-RANGE-RESOURCE — Accept diffusion range resource cost [patch] — todo

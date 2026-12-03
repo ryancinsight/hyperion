@@ -77,7 +77,7 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 - [x] [patch] Share scattering azimuth coefficients and the optical-depth state. Verify the exact unit-axis basis and preserve random sampling when a vacuum launch enters material.
 - [x] [patch] Pass the Rust 1.95 archive, patch SemVer checks, both locked consumer rehearsals and paired throughput and allocation runs. [Sprint evidence](gap_audit.md#packet-scattering-v041)
-- [ ] [patch] Pass hosted checks, verify the merge and record the release receipt. [Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144)
+- [ ] [patch] Pass hosted checks, verify the merge and record the release receipt. Auto-merge is enabled. [Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144)
 
 <a id="packet-gaia-grid-v042"></a>
 ### v0.4.2 — share Cartesian voxel geometry with Gaia
@@ -85,7 +85,8 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 - [x] [patch] Consolidate bounds, location, face crossings and neighbors in the zero-dependency Gaia leaf. Preserve Aequitas quantities and optical estimator, material and observer behavior. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
 - [x] [patch] Run Rust 1.95 library checks, patch API comparison and the fixed-seed throughput and allocation tests. [Sprint evidence](gap_audit.md#packet-gaia-v042)
 - [x] [patch] Merge the Gaia provider after its hosted checks. The initial Hyperion adoption trial passed the source checks on the exact Git pin. [Gaia CI](https://github.com/ryancinsight/gaia/actions/runs/47122648623) · [Hyperion CI](https://github.com/ryancinsight/hyperion/actions/runs/47123127662)
-- [ ] [patch] Verify the Gaia first-publish receipt, update the provider lock, and test the normalized Hyperion archive. Resolve the ballistic regression and run the hosted checks before merging and updating both downstream pins.
+- [x] [patch] Remove the initial ballistic regression by borrowing the Gaia grid and inlining the prepared trace. Two paired series measured +33.36% and +35.31% on the one-voxel benchmark with matching tallies and zero allocations.
+- [ ] [patch] Verify the Gaia first-publish receipt, update the provider lock, and test the normalized Hyperion archive. Run the hosted checks before merging and updating both downstream pins.
 
 <a id="major-version-sprints"></a>
 ## Major-version sprints — independent promotions

@@ -141,8 +141,16 @@ hosted source checks passed on the exact Gaia pin. The Hyperion package
 preflight could not resolve `gaia-cartesian` from the
 registry index. Gaia’s [release planner](https://github.com/ryancinsight/gaia/actions/runs/47123394758/job/144313115844)
 reported that the first publish needs a crates.io API token. Registry
-resolution and normalized archive verification are open. The combined
-candidate also needs to resolve the ballistic throughput regression.
+resolution and normalized archive verification are open.
+
+The combined v0.4.2 candidate borrows the Gaia grid and inlines the
+prepared trace. It passed 71 workspace tests, both doctests, the
+Rust 1.95 library check and 223 patch-level API checks. In two
+nine-pair series against v0.4.1, the final candidate improved ballistic
+median throughput by 33.36% and 35.31%, homogeneous throughput by
+4.55% and 2.49%, and heterogeneous throughput by 1.36% and 0.86%.
+Both series maintained matching tallies and zero allocations on the
+tracing thread. [Protocol](https://github.com/ryancinsight/hyperion/blob/53673a3f26e6c64fc5113dbd34e02c9e5accedc9/docs/verification/photon-mc-estimators.md#shared-cartesian-geometry-for-v042)
 
 ## Verified downstream provider migration
 
