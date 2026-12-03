@@ -16,7 +16,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: packet analytical and statistical acceptance plus paired resource measurements.
 - Outcome: v0.3.1 checks analog and weighted estimators, roulette, optical-depth residuals and Fresnel/Henyey–Greenstein laws with independent oracles.
 - Oracle: `layered_analog_and_weighted_match_beer_lambert` and `roulette_preserves_ensemble_absorption_and_escape` pass, with predeclared error bounds and measured throughput and allocations.
-- Next step: complete hosted checks for [#138](https://github.com/ryancinsight/hyperion/pull/138) and verify the merge. [Sprint evidence](gap_audit.md#packet-estimators-v031)
+- Next step: record release approval and fresh registry verification. [#138](https://github.com/ryancinsight/hyperion/pull/138) merged after hosted checks. [Sprint evidence](gap_audit.md#packet-estimators-v031)
 
 <a id="HYPERION-PACKET-HOT-PATH"></a>
 ## HYPERION-PACKET-HOT-PATH — Share and streamline packet traversal [patch] — todo
@@ -24,15 +24,15 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: grid traversal, Fresnel sampling, estimator dispatch and paired resource verification.
 - Outcome: v0.3.2 reuses checked bounds and crossing geometry, shares Fresnel sampling, and dispatches the concrete estimator once per packet.
 - Oracle: the fixed-seed harness preserves absorption, escape and track totals at the reported precision with zero tracing-thread allocations. The analytic suite, Rust 1.95 archive, patch API comparison and both isolated consumer checks pass.
-- Next step: after #138 merges, qualify [#140](https://github.com/ryancinsight/hyperion/pull/140) on main and close the [v0.3.2 checklist](checklist.md#packet-hot-path-v032).
+- Next step: record release approval and fresh registry verification in the [v0.3.2 checklist](checklist.md#packet-hot-path-v032). [#140](https://github.com/ryancinsight/hyperion/pull/140) merged after hosted checks.
 
 <a id="HYPERION-PACKET-CONSUMERS"></a>
 ## HYPERION-PACKET-CONSUMERS — Verify Kwavers and registered CT/MR transport [minor] — todo
 - priority: verification; milestone: M-packet-1.0; needs: HYPERION-PACKET-HOT-PATH; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
 - scope: existing Kwavers optics adapter and Atlas CT/MR transport study.
-- Outcome: v0.4.0 qualifies both consumers on one candidate while keeping source, geometry, labels, scheduling and tally policy caller-owned.
+- Outcome: v0.4.0 shares validated grid geometry across histories. Both consumers use the same prepared provider while owning their source, geometry, labels, scheduling and tally policy.
 - Oracle: both actual paths resolve the candidate without patches and pass equal-index and heterogeneous-index runs. Compare path and weight outputs with independent analytic fixtures and record study sensitivity with uncertainty bounds.
-- Next step: pin consumer revisions and publish the reproducible input and metric manifest with their verification records.
+- Next step: complete provider and downstream checks, then merge the exact pinned migrations. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886) · [Sprint evidence](gap_audit.md#packet-prepared-grid-v040)
 
 <a id="HYPERION-DIFFUSION-RANGE-RESOURCE"></a>
 ## HYPERION-DIFFUSION-RANGE-RESOURCE — Accept diffusion range resource cost [patch] — todo

@@ -1,4 +1,4 @@
-# Active development targets — law v0.3.1 and photon Monte Carlo v0.3.2
+# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.0
 
 The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -52,7 +52,7 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 - [x] [patch] Match layered Beer–Lambert, Fresnel, Snell and HG oracles at fixed tolerances. Close individual weight without roulette and compare roulette with the unweighted ensemble expectation. Verify finite-budget residuals and record the negative control.
 - [x] [patch] Compare the v0.3.0 and v0.3.1 resource harness on both volumes. Confirm zero allocations and matched printed totals. Median throughput changed by −0.8% for the homogeneous volume and −4.5% for the heterogeneous volume. [Sprint evidence](gap_audit.md#packet-estimators-v031)
-- [ ] [patch] Merge after the three required hosted checks complete. [PR #138](https://github.com/ryancinsight/hyperion/pull/138) is enrolled in auto-merge.
+- [x] [patch] All three required hosted checks passed on the unchanged candidate. [PR #138](https://github.com/ryancinsight/hyperion/pull/138) auto-merged.
 - [ ] [patch] Record the v0.3.1 release approval, registry receipt and fresh registry consumer.
 
 <a id="packet-hot-path-v032"></a>
@@ -60,14 +60,17 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 - [x] [patch] Choose the concrete collision policy once per packet. Reuse checked grid bounds and rounded face data. Share Fresnel sampling across axis-aligned and arbitrary normals.
 - [x] [patch] Pass the analytic and seeded checks, compare aggregate tallies and allocations using paired release-mode runs, and rehearse both downstream consumers. [Sprint evidence](gap_audit.md#packet-optimization-v032)
-- [ ] [patch] After #138 merges, retarget [#140](https://github.com/ryancinsight/hyperion/pull/140) to main and verify all required hosted checks before merging.
+- [x] [patch] Verify all three hosted checks and merge [#140](https://github.com/ryancinsight/hyperion/pull/140) to main after #138.
 - [ ] [patch] Record the v0.3.2 release approval, registry receipt and a fresh registry consumer.
 
 <a id="packet-consumers"></a>
 ### v0.4.0 — qualify the two actual packet consumers
 
-- [ ] [minor] Run the Kwavers optical adapter and the Atlas registered CT/MR transport runner against the same candidate. The adapter retains source, scheduler and tally ownership. The study retains label-to-material mapping, contact geometry and first-passage observations. Demonstrate equal-index equivalence and a heterogeneous-index case with changed interface behavior, a common source and declared uncertainty. Inspect depth/fluence/absorption outputs and compare deposited, escaped and truncated contributions with the reference.
-- [ ] [minor] Verify that both downstream product paths resolve the same approved crate version and compatible Aequitas identity with no workspace overrides. Record which quantities and callbacks the caller supplies, including RNG injection and reproducibility expectations. The packet crate stays independently releasable from the law crate.
+- [x] [minor] Validate the grid once and use the same checked transport loop for one-shot and prepared launches. Verify core behavior, launch throughput, and traced allocations. [PR #142](https://github.com/ryancinsight/hyperion/pull/142)
+- [x] [minor] Rehearse the prepared path in Kwavers and the registered Atlas CT/MR runner. Verify matched indices, heterogeneous interfaces, the MCML reference slab, and seeded equivalence against v0.3.2. Inspect depth, track-length and absorption tallies and report paired sampling uncertainty. [Sprint evidence](gap_audit.md#packet-prepared-grid-v040)
+- [ ] [minor] Merge the provider after the [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47022109747). [PR #142](https://github.com/ryancinsight/hyperion/pull/142) is enrolled in auto-merge.
+- [ ] [minor] Pass both product checks on the exact Git pin and merge the prepared adapter changes. The isolated locked checks resolved one Aequitas 0.5.0 identity in each product. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886)
+- [ ] [minor] Record release approval, the packet registry receipt and both clean downstream resolutions.
 
 <a id="major-version-sprints"></a>
 ## Major-version sprints — independent promotions

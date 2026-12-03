@@ -35,16 +35,70 @@ All three required [hosted jobs](https://github.com/ryancinsight/hyperion/action
 <a id="packet-estimators-v031"></a>
 ## Packet estimator qualification v0.3.1
 
-[PR #138](https://github.com/ryancinsight/hyperion/pull/138) records the Fresnel scale and small-anisotropy corrections, the analytic and statistical checks, and the resource measurements. The PR is enrolled in auto-merge and awaits the three required hosted checks.
+[PR #138](https://github.com/ryancinsight/hyperion/pull/138) records the Fresnel scale and small-anisotropy corrections, the analytic and statistical checks, and the resource measurements. A [fresh hosted run](https://github.com/ryancinsight/hyperion/actions/runs/47021167799) on the unchanged candidate passed all three jobs. The PR auto-merged at `9e119c5f7c3d`.
 
 Local qualification passed 67 workspace tests, two doctests, patch-level API checks against v0.3.0, and 27 packet tests plus one doctest from the Rust 1.95 archive. Isolated consumer runs passed all 14 Kwavers optics tests and seven Atlas CT/MR tests. The [numerical and resource evidence](https://github.com/ryancinsight/hyperion/blob/6a31dfa6f6db7221edbec3879e435be7da183096/docs/verification/photon-mc-estimators.md) includes seven paired arm64 measurements. Both revisions allocated zero times in each workload, and printed tally totals matched. The candidate lockfile selects unyanked pin-project-lite 0.2.19 and passed the full local lockfile check with the verified registry archive.
 
 <a id="packet-optimization-v032"></a>
 ## Packet traversal and dispatch v0.3.2
 
-[PR #140](https://github.com/ryancinsight/hyperion/pull/140) is stacked on #138. The candidate passed 68 workspace tests and two doctests, 223 applicable patch-level API checks, and 28 tests plus a doctest from its normalized Rust 1.95 archive. Local Kwavers and Atlas CT/MR rehearsals passed 14 and seven tests respectively. Consumer pin migration and end-to-end qualification remain in v0.4.0.
+[PR #140](https://github.com/ryancinsight/hyperion/pull/140) merged at `57a076d11a33` after all three [hosted jobs](https://github.com/ryancinsight/hyperion/actions/runs/46943931092) passed. The candidate passed 68 workspace tests and two doctests, 223 applicable patch-level API checks, and 28 tests plus a doctest from its normalized Rust 1.95 archive. Local Kwavers and Atlas CT/MR rehearsals passed 14 and seven tests respectively. Consumer pin migration and end-to-end qualification remain in v0.4.0.
 
 Seven paired runs against v0.3.1 on macOS arm64 yielded median throughput changes of +0.18% on the homogeneous volume and −0.08% on the heterogeneous volume. Both changes were within run-to-run variation. Both revisions had zero tracing-thread allocations and matching absorption, escape and track totals at nine decimal places. [Measurement protocol and results](https://github.com/ryancinsight/hyperion/blob/28b7f791dee81edde9acb54af2c0f568c8b5f90f/docs/verification/photon-mc-estimators.md#packet-traversal-and-dispatch-in-v032)
+
+<a id="packet-prepared-grid-v040"></a>
+## Packet prepared grid v0.4.0
+
+[PR #142](https://github.com/ryancinsight/hyperion/pull/142) adds immutable
+geometry with cached outer faces. The candidate passed 69 workspace tests,
+two doctests, 196 applicable minor-version SemVer checks, and 29 tests and
+one doctest from the Rust 1.95 package. The paired release benchmark measured
++22.09% on the launch-heavy ballistic case. Median changes of +1.52%
+homogeneous and +1.24% heterogeneous were within run variation. Both paths
+reported zero tracing-thread allocations and matched all printed tallies.
+[Protocol and rates](https://github.com/ryancinsight/hyperion/blob/eb8ee3cc58c7791168b7697b68618f3412d720f0/docs/verification/photon-mc-estimators.md#prepared-grid-in-v040)
+
+The Kwavers adapter and dependency manifests match `6e126dc57a7d` before
+migration. The prepared adapter passed 15 tests, including a lossless
+two-layer test. At matched index, the upper layer scored
+`64 × 0.96 × 0.001 / 0.6` m of weighted track length. With indices 1.5 and
+1.0 and incident sine 0.8, total internal reflection gave zero upper-layer
+track. The registered Atlas runner at `e9b0cca63b8d` passed seven tests.
+Its independent three-layer MCML screen traced 1,003,200 histories.
+Reflectance, absorption and transmission differed from the fixed MCML
+reference by +0.0570, −0.0108 and −0.0462 percentage points, respectively,
+within the predeclared sampling allowance.
+
+Replay the registered case on an isolated input copy with
+`weberbrain-transport 78 12 2048 home`. Use the same labels, coefficient
+table, and contact list for both index configurations. The uniform index
+is 1.37. The heterogeneous indices in label order are 1.37, 1.43, 1.33,
+1.37, 1.38, and 1.46. Each configuration traces 1,867,776 histories per
+band. For each configuration, v0.3.2 one-shot and v0.4.0 prepared runs
+produced byte-identical JSON and track maps at all three wavelengths.
+Every history terminated in escape or absorption.
+
+The table reports heterogeneous minus uniform. Bounds are marginal
+two-sided 95% Student t intervals over 12 paired batch differences. The
+relative L1 map difference uses the sum of absolute bin changes divided
+by the uniform map sum. It includes sampling variation.
+
+| Wavelength | Absorbed change (pp) | Reached 20 mm change (pp) | Contour track change (mm/history) | Contour absorption change (per history) | Relative L1 map difference |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 680 nm | +0.749 ± 0.077 | −0.00284 ± 0.01095 | +6.05e−5 ± 1.35e−4 | +9.49e−7 ± 2.26e−6 | 8.06% |
+| 808 nm | +0.797 ± 0.110 | +0.00985 ± 0.00835 | −2.65e−4 ± 4.22e−4 | −3.26e−6 ± 5.42e−6 | 8.03% |
+| 1,064 nm | +0.834 ± 0.076 | −0.00605 ± 0.00889 | +6.74e−6 ± 1.07e−4 | +1.30e−7 ± 3.58e−6 | 7.06% |
+
+Escape changes are the corresponding negative absorption changes. All
+three contour-track and contour-absorption intervals include zero.
+These bounds describe Monte Carlo variation for the matched inputs in
+this registered case.
+
+Both rehearsals used direct locked Git dependencies on a local commit with
+the same tree as #142, outside the Atlas overlay. Kwavers and Atlas each
+resolved one registry Aequitas 0.5.0. The product PRs pin the corresponding
+GitHub provider commit and await their hosted checks. Registry delivery is
+open in the checklist. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886)
 
 ## Verified downstream provider migration
 
