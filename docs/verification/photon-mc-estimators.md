@@ -82,3 +82,30 @@ revision. Throughput is the median of each set.
 Escaped and absorbed weight, and weighted track length, matched at nine
 printed decimal places for each volume. The heterogeneous workload
 exercises the corrected dielectric calculation at material faces.
+
+## Packet traversal and dispatch in v0.3.2
+
+Repeat the same harness against the v0.3.1 candidate at
+`445378a8648658c69fdd88d0f78e23fe255f1fe6`, with Rust 1.97.0 on macOS arm64.
+Each median uses seven interleaved runs of 200,000 weighted histories per
+volume. These workloads disable roulette. The ordinary suite separately
+checks analog and roulette behavior.
+
+| Volume | v0.3.1 packets/s | v0.3.2 packets/s | Change | Allocations per history |
+| --- | ---: | ---: | ---: | ---: |
+| Homogeneous | 1,298,006 | 1,300,278 | +0.18% | 0 in both |
+| Heterogeneous | 790,287 | 789,667 | −0.08% | 0 in both |
+
+Total absorption, escape and weighted track length matched at nine printed
+decimal places. Both versions finished without any step-limit tails. The
+throughput changes were within the variation between runs. The allocation
+counter measures the tracing thread.
+
+The patch selects the collision estimator once per history and shares one
+statically dispatched loop. Grid validation supplies the rounded outer
+bounds to the launch locator. Within the loop, a crossing supplies the
+rounded face coordinate and reuses its optical thickness. Neighbor lookup
+starts only when the packet reaches a face. Both Fresnel entry points use
+the same index ratio and sampling logic. A seeded interface check exercises
+reflection, transmission and total internal reflection, including extreme
+index contrast, and checks that both paths advance the RNG by one sample.
