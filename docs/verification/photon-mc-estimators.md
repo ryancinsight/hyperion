@@ -144,7 +144,35 @@ scattering workloads showed variation comparable to their median
 differences. The one-voxel case escaped every packet and scored exactly
 75,000 m of cumulative path length, as expected.
 
-## Shared Cartesian geometry in v0.4.1
+## Scattering frame and vacuum launch in v0.4.1
+
+The frame uses a compile-time axis selection for the unit-axis cross
+product and reuses each azimuth coefficient across the rotation.
+An exact regression compares the specialized basis with the general
+cross product over 1,000 finite vectors, including signed zeros,
+subnormals and large values.
+
+A vacuum launch still draws its first uniform sample. The logarithm
+runs when the packet enters an attenuating cell, so a history that
+escapes through vacuum avoids that evaluation. Coverage includes
+signed-zero extinction, two initial vacuum cells, an absorbing
+third cell and the random draws required by both outcomes.
+
+Run the prepared-grid harness with the v0.4.0 and v0.4.1 packet builds.
+Two series of nine interleaved runs on macOS arm64 and Rust 1.97.0
+produced these median deltas.
+
+| Volume | First series | Second series |
+| --- | ---: | ---: |
+| Homogeneous | +2.85% | −0.56% |
+| Heterogeneous | +1.25% | −2.05% |
+| Ballistic | +0.03% | +0.16% |
+
+Machine load varied between runs. All paired runs produced matching
+absorption, escape and track totals at nine printed decimal places
+and recorded zero allocations on the tracing thread.
+
+## Shared Cartesian geometry for v0.4.2
 
 `gaia-cartesian` owns the allocation-free Cartesian grid. Aequitas lengths
 and dimensionless directions convert to canonical values at Hyperion's
@@ -154,10 +182,10 @@ general face calculation. The prepared geometry retains constant space
 and a single copy of its bounds and spacing.
 
 Nine interleaved runs in the preceding harness compared the prepared
-tracer in v0.4.0 with v0.4.1 compiled against the exact Gaia leaf tree
+tracer in v0.4.0 with the earlier migration trial based on v0.4.0 and the exact Gaia leaf tree
 under Rust 1.97.0 on macOS arm64.
 
-| Volume | v0.4.0 packets/s | v0.4.1 packets/s | Median change |
+| Volume | v0.4.0 packets/s | Gaia migration trial packets/s | Median change |
 | --- | ---: | ---: | ---: |
 | Homogeneous | 1,316,903 | 1,354,274 | +2.84% |
 | Heterogeneous | 802,219 | 806,993 | +0.60% |
@@ -168,3 +196,20 @@ matching absorption, escape and weighted track totals at nine printed
 decimal places. A second run with higher system load produced variable
 rates, including −0.25% homogeneous, +2.87% heterogeneous and −3.61%
 ballistic in its medians. Performance varies by workload and host load.
+
+The v0.4.2 integration borrows the prepared Gaia grid and inlines the
+prepared trace entry and packet loop. Two series of nine interleaved
+runs measured the combined change against v0.4.1 using the same
+prepared-grid harness and fixed seed.
+
+| Volume | First series | Second series |
+| --- | ---: | ---: |
+| Homogeneous | +4.55% | +2.49% |
+| Heterogeneous | +1.36% | +0.86% |
+| Ballistic | +33.36% | +35.31% |
+
+The first combined revision slowed the one-voxel ballistic case by
+8.95% in a paired run. Both final series preserved the printed tallies,
+finished without step-limit tails and recorded zero tracing-thread
+allocations. The measured binary increased by 16 bytes. These rates
+apply to this harness on macOS arm64.
