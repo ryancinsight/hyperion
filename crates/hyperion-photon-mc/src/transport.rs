@@ -3,12 +3,12 @@
 //! reflected packet remains in the incident cell. An observer sees each
 //! travelled segment exactly once, independently of the absorption estimator.
 use crate::{
-    grid::{adjacent, first_crossing},
     interfaces::{apply_axis_fresnel, fresnel_reflectance, InterfaceOutcome},
     photon::Photon,
     scatter::scatter_photon,
 };
 use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
+use gaia_cartesian::CartesianGrid;
 use rand::Rng;
 
 mod estimation;
@@ -201,7 +201,7 @@ impl PreparedGrid {
     reason = "Trace inputs and the validated launch interact in one packet loop."
 )]
 fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
-    grid: Grid,
+    grid: CartesianGrid,
     mut ray: Photon,
     medium: &M,
     observer: &mut O,
@@ -214,20 +214,25 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
     let mut faces = 0;
     let mut tau = Dimensionless::from_base(-(-rng.gen::<f64>()).ln_1p());
     while collisions < limits[0] && faces < limits[1] {
-        let hit = first_crossing(ray.position, ray.direction, cell, grid.spacing);
-        let face_depth = mat.extinction * hit.distance;
+        let hit = grid.crossing(
+            ray.position.map(Length::into_base),
+            ray.direction.map(Dimensionless::into_base),
+            cell,
+        );
+        let distance = Length::from_base(hit.distance);
+        let face_depth = mat.extinction * distance;
         let collision = tau < face_depth;
         let length = if collision {
             tau / mat.extinction
         } else {
-            hit.distance
+            distance
         };
         if !length.into_base().is_finite() {
             return Err(TraceError::Numerical(cell));
         }
         ray.advance(length);
         if !collision {
-            ray.position[hit.axis] = hit.coordinate;
+            ray.position[hit.axis] = Length::from_base(hit.coordinate);
         }
         if !ray
             .position
@@ -250,7 +255,7 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
             tau = Dimensionless::from_base((tau - face_depth).into_base().max(0.));
             let axis = hit.axis;
             let positive = ray.direction[axis].into_base() > 0.;
-            let next = adjacent(cell, grid.shape, axis, positive);
+            let next = grid.adjacent(cell, axis, positive);
             if let Some((adj, other)) = next.and_then(|v| medium.material(v).map(|m| (v, m))) {
                 let other = validation::material(adj, other)?;
                 if other.index != mat.index {

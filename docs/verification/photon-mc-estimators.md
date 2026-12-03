@@ -143,3 +143,28 @@ the printed escape, absorption and weighted track totals. The two
 scattering workloads showed variation comparable to their median
 differences. The one-voxel case escaped every packet and scored exactly
 75,000 m of cumulative path length, as expected.
+
+## Shared Cartesian geometry in v0.4.1
+
+`gaia-cartesian` owns the allocation-free Cartesian grid. Aequitas lengths
+and dimensionless directions convert to canonical values at Hyperion's
+geometry boundary. The bounded face calculation specializes the index
+step at compile time. The standalone `next_face` facade uses the common
+general face calculation. The prepared geometry retains constant space
+and a single copy of its bounds and spacing.
+
+Nine interleaved runs in the preceding harness compared the prepared
+tracer in v0.4.0 with v0.4.1 compiled against the exact Gaia leaf tree
+under Rust 1.97.0 on macOS arm64.
+
+| Volume | v0.4.0 packets/s | v0.4.1 packets/s | Median change |
+| --- | ---: | ---: | ---: |
+| Homogeneous | 1,316,903 | 1,354,274 | +2.84% |
+| Heterogeneous | 802,219 | 806,993 | +0.60% |
+| Ballistic | 34,365,247 | 34,067,923 | −0.87% |
+
+Both revisions allocated zero times on the tracing thread and produced
+matching absorption, escape and weighted track totals at nine printed
+decimal places. A second run with higher system load produced variable
+rates, including −0.25% homogeneous, +2.87% heterogeneous and −3.61%
+ballistic in its medians. Performance varies by workload and host load.
