@@ -50,7 +50,15 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: prepared and one-shot grid geometry, typed API and packet resource verification.
 - Outcome: v0.4.2 uses Gaia for bounds, point location, face crossings and adjacency. Hyperion keeps the optical transport and Aequitas interface.
 - Oracle: preserve crossed-face ties, shallow and subnormal rays, deposited and escaped tallies, and zero tracing-thread allocations. Retain the Rust 1.95 library check and patch-level API compatibility.
-- Next step: merge the verified registry-backed dependency after hosted checks and refresh the consumer pins. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
+- Next step: refresh the consumer pins and record packet publication. The registry-backed Gaia dependency merged at `c60ed9d1c891`. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
+
+<a id="HYPERION-PACKET-FLIGHT-STATE"></a>
+## HYPERION-PACKET-FLIGHT-STATE — Compact optical depth and streamline material validation [patch] — todo
+- priority: tightening; milestone: M-packet-1.0; needs: HYPERION-PACKET-GAIA-GRID; basis: c60ed9d1c89120a628f4431812891fa3b8e671ad.
+- scope: deferred vacuum sampling, residual optical depth and validation at launch and neighboring voxels.
+- Outcome: v0.4.3 stores the flight state in one scalar and uses one inline material predicate inside the specialized packet loops.
+- Oracle: the signed-zero and full-precision draw cases preserve deferred depth and RNG order, the optical and transport checks pass, and paired measurements preserve tallies and zero tracing allocations.
+- Next step: record hosted verification and registry delivery in the [v0.4.3 checklist](checklist.md#packet-flight-state-v043).
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo

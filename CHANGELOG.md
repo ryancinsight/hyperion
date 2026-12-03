@@ -2,6 +2,14 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.4.3 — Unreleased
+
+### Changed
+
+- Store the deferred vacuum sample or remaining optical depth in one scalar.
+  The first draw, residual depth, and face ordering are preserved.
+- Share an inline validation predicate for launch and neighboring materials.
+
 ## hyperion-photon-mc 0.4.2 — Unreleased
 
 ### Changed
