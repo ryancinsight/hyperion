@@ -32,7 +32,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: existing Kwavers optics adapter and Atlas CT/MR transport study.
 - Outcome: v0.4.0 shares validated grid geometry across histories. Both consumers use the same prepared provider while owning their source, geometry, labels, scheduling and tally policy.
 - Oracle: both actual paths resolve the candidate without patches and pass equal-index and heterogeneous-index runs. Compare path and weight outputs with independent analytic fixtures and record study sensitivity with uncertainty bounds.
-- Next step: complete provider and downstream checks, then merge the exact pinned migrations. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886) · [Sprint evidence](gap_audit.md#packet-prepared-grid-v040)
+- Next step: complete downstream checks, then merge the exact pinned migrations. The provider merged in #142. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886) · [Sprint evidence](gap_audit.md#packet-prepared-grid-v040)
 
 <a id="HYPERION-DIFFUSION-RANGE-RESOURCE"></a>
 ## HYPERION-DIFFUSION-RANGE-RESOURCE — Accept diffusion range resource cost [patch] — todo

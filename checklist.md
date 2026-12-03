@@ -68,7 +68,7 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 - [x] [minor] Validate the grid once and use the same checked transport loop for one-shot and prepared launches. Verify core behavior, launch throughput, and traced allocations. [PR #142](https://github.com/ryancinsight/hyperion/pull/142)
 - [x] [minor] Rehearse the prepared path in Kwavers and the registered Atlas CT/MR runner. Verify matched indices, heterogeneous interfaces, the MCML reference slab, and seeded equivalence against v0.3.2. Inspect depth, track-length and absorption tallies and report paired sampling uncertainty. [Sprint evidence](gap_audit.md#packet-prepared-grid-v040)
-- [ ] [minor] Merge the provider after the [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47022109747). [PR #142](https://github.com/ryancinsight/hyperion/pull/142) is enrolled in auto-merge.
+- [x] [minor] Merge the provider after the [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47022109747). [PR #142](https://github.com/ryancinsight/hyperion/pull/142) merged at `38194e2f5322`.
 - [ ] [minor] Pass both product checks on the exact Git pin and merge the prepared adapter changes. The isolated locked checks resolved one Aequitas 0.5.0 identity in each product. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886)
 - [ ] [minor] Record release approval, the packet registry receipt and both clean downstream resolutions.
 

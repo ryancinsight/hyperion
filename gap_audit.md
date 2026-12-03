@@ -50,7 +50,8 @@ Seven paired runs against v0.3.1 on macOS arm64 yielded median throughput change
 ## Packet prepared grid v0.4.0
 
 [PR #142](https://github.com/ryancinsight/hyperion/pull/142) adds immutable
-geometry with cached outer faces. The candidate passed 69 workspace tests,
+geometry with cached outer faces. It merged at `38194e2f5322` after all three
+[hosted jobs](https://github.com/ryancinsight/hyperion/actions/runs/47022109747) passed. The candidate passed 69 workspace tests,
 two doctests, 196 applicable minor-version SemVer checks, and 29 tests and
 one doctest from the Rust 1.95 package. The paired release benchmark measured
 +22.09% on the launch-heavy ballistic case. Median changes of +1.52%
