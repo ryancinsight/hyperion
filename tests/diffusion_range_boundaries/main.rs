@@ -9,6 +9,7 @@ use hyperion::{
 
 mod downstream;
 mod fixture_rows;
+mod proteus_range_edges;
 
 /// Quantity whose computed value is compared with its fixture reference, each
 /// with the distance bound its own rounding sequence admits.

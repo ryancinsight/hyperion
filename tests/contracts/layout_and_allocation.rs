@@ -93,3 +93,72 @@ fn representative_transport_path_allocates_nothing() {
     assert!(result.into_quantity().into_base().is_finite());
     assert_eq!(change, AllocationDelta::default());
 }
+
+#[test]
+fn validated_diffusion_pair_uses_two_scalars() {
+    use eunomia::{F32, F64};
+
+    assert_eq!(
+        size_of::<DiffusionCoefficients<f32>>(),
+        2 * size_of::<f32>()
+    );
+    assert_eq!(
+        size_of::<DiffusionCoefficients<f64>>(),
+        2 * size_of::<f64>()
+    );
+    assert_eq!(
+        size_of::<DiffusionCoefficients<F32>>(),
+        2 * size_of::<F32>()
+    );
+    assert_eq!(
+        size_of::<DiffusionCoefficients<F64>>(),
+        2 * size_of::<F64>()
+    );
+}
+
+#[test]
+#[ignore = "run in release mode for matched diffusion query measurements"]
+#[expect(
+    clippy::print_stdout,
+    reason = "the benchmark reports timing and checksums"
+)]
+fn validated_diffusion_query_resources() {
+    use eunomia::{F32, F64, RealField, UnitScalar};
+    use std::{hint::black_box, time::Instant};
+
+    fn measure_queries<T: RealField + UnitScalar>() {
+        const QUERIES: u32 = 2_000_000;
+        let pairs = [1.0, 2.5, 5.0, 11.5].map(|absorption| {
+            DiffusionCoefficients::new(coefficient::<T, Absorption>(absorption), coefficient(15.0))
+                .expect("positive finite pair")
+        });
+        let ((sum, elapsed), allocations) = measure(|| {
+            let begin = Instant::now();
+            let mut sum = T::ZERO;
+            for i in 0..QUERIES {
+                let pair = black_box(&pairs[i as usize % pairs.len()]);
+                let transport = pair.transport_coefficient().expect("finite transport");
+                let albedo = pair.transport_albedo().expect("defined albedo");
+                let diffusion = pair.diffusion_coefficient().expect("finite diffusion");
+                sum += black_box(
+                    transport.into_quantity().into_base()
+                        + albedo.into_quantity().into_base()
+                        + diffusion.into_quantity().into_base(),
+                );
+            }
+            (black_box(sum), begin.elapsed().as_secs_f64())
+        });
+        assert!(sum.is_finite());
+        assert_eq!(allocations, AllocationDelta::default());
+        println!(
+            "{} ns/query={:.3} checksum={sum:?} allocations=0",
+            core::any::type_name::<T>(),
+            1e9 * elapsed / f64::from(QUERIES)
+        );
+    }
+
+    measure_queries::<f32>();
+    measure_queries::<f64>();
+    measure_queries::<F32>();
+    measure_queries::<F64>();
+}

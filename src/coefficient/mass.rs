@@ -28,6 +28,9 @@ impl<T: RealField + UnitScalar> MassAttenuation<T> {
 
     /// Convert mass attenuation to linear attenuation using validated density.
     ///
+    /// The product rounds in the native scalar. A positive product can
+    /// round to zero at the underflow boundary, yielding zero attenuation.
+    ///
     /// # Errors
     ///
     /// Returns [`TransportError::DerivedNonFinite`] when the product overflows.
