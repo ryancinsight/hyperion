@@ -2,7 +2,6 @@
 
 [Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
 
-
 <a id="hyperion-stable-qualification"></a>
 ## HYPERION-STABLE-QUALIFICATION — hyperion stable-release qualification [patch] — todo
 - priority: verification; milestone: M-correctness; basis: `e4dbb88fef35`.

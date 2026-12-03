@@ -54,20 +54,23 @@ impl std::error::Error for TraceError {}
     clippy::cast_precision_loss,
     reason = "The bound uses a binary64 cell-count limit with a representable value on either side."
 )]
-pub(super) fn grid(grid: Grid) -> Result<(), TraceError> {
+pub(super) fn grid_upper_bounds(grid: Grid) -> Result<[f64; 3], TraceError> {
+    let mut upper = [0.0; 3];
     for (axis, (&count, spacing)) in grid.shape.iter().zip(grid.spacing).enumerate() {
         let width = spacing.into_base();
         let count = count as f64;
+        let bound = count * width;
         // Keep at least one bit of precision between consecutive face positions.
         if count == 0.0
             || count > 4_503_599_627_370_496.0
             || !positive_finite(width)
-            || !(count * width).is_finite()
+            || !bound.is_finite()
         {
             return Err(TraceError::GridAxis(axis));
         }
+        upper[axis] = bound;
     }
-    Ok(())
+    Ok(upper)
 }
 
 pub(super) fn launch(ray: &Photon, estimator: Estimator) -> Result<(), TraceError> {

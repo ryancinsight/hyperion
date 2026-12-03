@@ -2,6 +2,29 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.3.2 — Unreleased
+
+### Changed
+
+- Select the concrete analog or weighted collision estimator once per packet.
+  The two implementations share the same tracing loop.
+- Reuse a single refractive-index ratio and sampling routine across Cartesian
+  and arbitrary-normal interfaces.
+- Reuse the grid bounds from launch validation and the rounded plane and optical
+  depth selected for a crossing. Calculate the neighboring cell only when the
+  packet reaches the face.
+
+## hyperion-photon-mc 0.3.1 — Unreleased
+
+### Fixed
+
+- Scale Fresnel admittances before evaluating reflectance and refract using the transmitted tangential component. Preserve reflection at grazing incidence for distinct indices and the finite normal-incidence result across large index ratios.
+- Preserve small nonzero Henyey–Greenstein anisotropy by canceling the vanishing factor in the inverse CDF instead of switching to isotropic sampling.
+
+### Verification
+
+- Add independent Beer–Lambert, Fresnel, Snell, and HG checks, closed weight accounting without roulette, and ensemble checks with roulette. Measure packet throughput and allocation deltas using matched homogeneous and heterogeneous workloads.
+
 ## hyperion-photon-mc 0.3.0 — Unreleased
 
 ### Added

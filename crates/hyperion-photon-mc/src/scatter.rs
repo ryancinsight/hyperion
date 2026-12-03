@@ -64,10 +64,13 @@ pub fn scatter_photon<R: Rng>(photon: &mut Photon, anisotropy: Dimensionless, rn
         photon.direction = photon.direction.map(|v| -v);
         return;
     }
-    // Sample scattering angle using Henyey-Greenstein
     let cos_theta = if g.abs() < 1e-6 {
-        // Isotropic scattering
-        2.0f64.mul_add(rng.gen::<f64>(), -1.0)
+        let isotropic = 2.0f64.mul_add(rng.gen::<f64>(), -1.0);
+        if g == 0.0 {
+            isotropic
+        } else {
+            near_isotropic_cosine(isotropic, g)
+        }
     } else {
         let xi = rng.gen::<f64>();
         let temp = g.mul_add(-g, 1.0) / (2.0 * g).mul_add(xi, 1.0 - g);
@@ -93,4 +96,15 @@ pub fn scatter_photon<R: Rng>(photon: &mut Photon, anisotropy: Dimensionless, rn
     ];
 
     photon.direction = normalize(new_dir).map(Dimensionless::from_base);
+}
+
+// Cancel g algebraically near zero. With a = 2ξ−1 the denominator is (1+ga)².
+// Keep this uncommon branch out of the packet integration loop.
+#[cold]
+#[inline(never)]
+fn near_isotropic_cosine(a: f64, g: f64) -> f64 {
+    let g2 = g * g;
+    let a2 = a * a;
+    let numerator = a + 0.5 * g * (3.0 + a2) + g2 * a + 0.5 * g * g2 * (a2 - 1.0);
+    numerator / g.mul_add(a, 1.0).powi(2)
 }
