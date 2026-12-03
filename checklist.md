@@ -77,6 +77,7 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 - [x] [patch] Consolidate bounds, location, face crossings and neighbors in the zero-dependency Gaia leaf. Preserve Aequitas quantities and optical estimator, material and observer behavior. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
 - [x] [patch] Run Rust 1.95 library checks, patch API comparison and the fixed-seed throughput and allocation tests. [Sprint evidence](gap_audit.md#packet-gaia-v041)
+- [x] [patch] Merge the Gaia provider after its hosted checks and run all three Hyperion source checks on the exact Git pin. [Gaia CI](https://github.com/ryancinsight/gaia/actions/runs/47122648623) · [Hyperion CI](https://github.com/ryancinsight/hyperion/actions/runs/47123127662)
 - [ ] [patch] Verify the Gaia registry receipt, update the provider lock, and test the normalized Hyperion archive. Merge after the hosted checks and refresh both downstream pins.
 
 <a id="major-version-sprints"></a>

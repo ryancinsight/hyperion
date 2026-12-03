@@ -121,7 +121,9 @@ ballistic on macOS arm64. The runs had zero tracing-thread allocations and
 matching aggregate tallies at the reported precision. A second series
 varied with system load. [Measurement protocol](https://github.com/ryancinsight/hyperion/blob/d8f383c9b3eedd31da7611832de1d310b380105a/docs/verification/photon-mc-estimators.md#shared-cartesian-geometry-in-v041)
 
-The Hyperion package preflight could not resolve `gaia-cartesian` from the
+Gaia merged at `b9cbade9f87b` after hosted CI and book checks. Hyperion's
+hosted source checks passed on the exact Gaia pin. The Hyperion package
+preflight could not resolve `gaia-cartesian` from the
 registry index. The migration uses the exact Gaia Git pin for source checks.
 Registry resolution and normalized archive verification are open.
 
