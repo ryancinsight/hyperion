@@ -101,10 +101,31 @@ resolved one registry Aequitas 0.5.0. The product PRs pin the corresponding
 GitHub provider commit. Both migrations merged after hosted checks. Registry
 delivery is open in the checklist. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886)
 
+<a id="law-validated-diffusion-v012"></a>
+## Validated diffusion queries and Proteus range policy
+
+[Hyperion #145](https://github.com/ryancinsight/hyperion/pull/145) advances
+the Git-source law package to v0.1.2. Construction validates the sum once.
+The two-scalar pair reuses this invariant for its queries. Across 15
+interleaved comparisons on macOS arm64, median time per group of three
+ordinary queries fell by 46.11% to 46.94% for f32, f64, Eunomia F32 and
+Eunomia F64. Checksums matched and both revisions recorded zero allocations.
+[Measurement protocol](https://github.com/ryancinsight/hyperion/blob/7e8fb8c04a94fd3147d92d52f5fee428fe949237/docs/verification/diffusion-range.md#repeated-queries-on-a-validated-pair)
+
+The registry archive's source receipt and the v0.3.0 tag both point to
+`7aff50b55e57`. Two fresh locked Rust 1.95 consumers checked the archive
+and the same-tree Git dependency. Both passed 17 boundary and NIST tests
+with one Aequitas 0.5.0 identity each. The native product oracle rejected
+both a flushed-subnormal mutant and an overflow-to-finite mutant. The Git
+patch passed 73 workspace tests, two doctests and 223 applicable patch
+SemVer checks. The cross-platform diffusion resource requirement remains
+in the law checklist.
+
 <a id="packet-scattering-v041"></a>
 ## Scattering frame and vacuum launch v0.4.1
 
-[Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144) specializes
+[Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144) merged at
+`fdbbc82b8d0a` after the required hosted checks. It specializes
 the axis cross product and reuses the azimuth factors. It defers the
 vacuum launch logarithm without changing when the random draw occurs.
 The workspace passed 71 tests and two doctests, 223 applicable patch
@@ -139,8 +160,9 @@ varied with system load. [Measurement protocol](https://github.com/ryancinsight/
 Gaia merged at `b9cbade9f87b` after hosted CI and book checks. Hyperion's
 hosted source checks passed on the exact Gaia pin. The Hyperion package
 preflight could not resolve `gaia-cartesian` from the
-registry index. Gaia’s [release planner](https://github.com/ryancinsight/gaia/actions/runs/47123394758/job/144313115844)
-reported that the first publish needs a crates.io API token. Registry
+registry index. Gaia’s [release planner](https://github.com/ryancinsight/gaia/actions/runs/47131872031/job/144343465678)
+reported that the first publish needs a crates.io API token. The local
+publish dry run failed while resolving `index.crates.io`. Registry
 resolution and normalized archive verification are open.
 
 The combined v0.4.2 candidate borrows the Gaia grid and inlines the

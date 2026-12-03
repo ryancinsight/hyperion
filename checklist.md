@@ -14,8 +14,9 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 ### v0.3.1 — compatible maintenance of the published law line
 
-- [ ] [patch] Compare the `hyperion-transport` 0.3.0 archive and tag with main. Run the diffusion/radicand witnesses, Proteus attenuation and source-table tests against both, with real `f32`/`f64` and Eunomia `F32`/`F64` where supported. Reuse the existing range fixtures and identify any compatible fixes still missing in the archive.
-- [ ] [patch] Exercise zero, subnormal, smallest normal and largest finite Proteus densities with extreme mass coefficients. Compare against the correctly rounded product and check typed overflow. Decide and document the underflow-to-zero policy before pinning it. A contract change moves to a pre-1.0 minor. If the archive needs only test or documentation work, close v0.3.1 as a verification checkpoint and record any release decision separately. A verification checkpoint still exits on checked evidence and takes no release tag.
+- [x] [patch] Compare the `hyperion-transport` 0.3.0 archive, tag and Git source. Both Rust 1.95 consumer paths passed 17 range, Proteus and NIST checks across the supported scalar forms. [Sprint evidence](gap_audit.md#law-validated-diffusion-v012)
+- [x] [patch] Verify zero, subnormal, smallest normal and largest finite densities. Native attenuation rounds to zero at underflow where applicable. Reject flushed subnormal products and finite replacements for overflow.
+- [ ] [patch] Merge the compatible Git-source law v0.1.2 optimization after hosted checks. The registry law maintenance checkpoint retains the 0.3.0 archive as its baseline. [Hyperion #145](https://github.com/ryancinsight/hyperion/pull/145)
 - [ ] [patch] Reconcile draft [#130](https://github.com/ryancinsight/hyperion/pull/130) with the chosen patch branch. Use its native-scalar changes only after value-semantic comparison. The Eunomia `LN_10` item resumes when a compatible provider exposes the constant.
 
 ### v0.4.0 — converge the law distribution and qualify a fresh consumer
@@ -77,14 +78,15 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 - [x] [patch] Share scattering azimuth coefficients and the optical-depth state. Verify the exact unit-axis basis and preserve random sampling when a vacuum launch enters material.
 - [x] [patch] Pass the Rust 1.95 archive, patch SemVer checks, both locked consumer rehearsals and paired throughput and allocation runs. [Sprint evidence](gap_audit.md#packet-scattering-v041)
-- [ ] [patch] Pass hosted checks, verify the merge and record the release receipt. Auto-merge is enabled. [Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144)
+- [x] [patch] Pass all three hosted checks and merge to main at `fdbbc82b8d0a`. [Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144)
+- [ ] [patch] Record the v0.4.1 registry release receipt.
 
 <a id="packet-gaia-grid-v042"></a>
 ### v0.4.2 — share Cartesian voxel geometry with Gaia
 
 - [x] [patch] Consolidate bounds, location, face crossings and neighbors in the zero-dependency Gaia leaf. Preserve Aequitas quantities and optical estimator, material and observer behavior. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
 - [x] [patch] Run Rust 1.95 library checks, patch API comparison and the fixed-seed throughput and allocation tests. [Sprint evidence](gap_audit.md#packet-gaia-v042)
-- [x] [patch] Merge the Gaia provider after its hosted checks. The initial Hyperion adoption trial passed the source checks on the exact Git pin. [Gaia CI](https://github.com/ryancinsight/gaia/actions/runs/47122648623) · [Hyperion CI](https://github.com/ryancinsight/hyperion/actions/runs/47123127662)
+- [x] [patch] Merge the Gaia provider after its hosted checks. The initial Hyperion adoption trial and the combined v0.4.2 candidate passed source checks on the exact Git pin. [Gaia CI](https://github.com/ryancinsight/gaia/actions/runs/47122648623) · [Hyperion CI](https://github.com/ryancinsight/hyperion/actions/runs/47123127662)
 - [x] [patch] Remove the initial ballistic regression by borrowing the Gaia grid and inlining the prepared trace. Two paired series measured +33.36% and +35.31% on the one-voxel benchmark with matching tallies and zero allocations.
 - [ ] [patch] Verify the Gaia first-publish receipt, update the provider lock, and test the normalized Hyperion archive. Run the hosted checks before merging and updating both downstream pins.
 

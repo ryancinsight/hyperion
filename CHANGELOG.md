@@ -2,7 +2,68 @@
 
 All externally observable changes are recorded here.
 
-## hyperion-photon-mc 0.2.0 — Unreleased
+## hyperion-photon-mc 0.4.1 — Unreleased
+
+### Changed
+
+- Build the scattering frame with a statically selected basis axis and
+  reuse the azimuth coefficients across its three components.
+- Defer converting a vacuum launch's initial random draw into optical
+  depth until the packet enters a material with positive extinction.
+  Sampling order and tallies stay the same.
+
+## hyperion-photon-mc 0.4.0 — Unreleased
+
+### Added
+
+- Prepare a Cartesian grid once with `Grid::prepare`. `PreparedGrid` validates
+  and stores the outer faces for repeated point location and packet tracing.
+  The prepared and one-shot entry points share the checked tracer.
+
+## hyperion-photon-mc 0.3.2 — Unreleased
+
+### Changed
+
+- Select the concrete analog or weighted collision estimator once per packet.
+  The two implementations share the same tracing loop.
+- Reuse a single refractive-index ratio and sampling routine across Cartesian
+  and arbitrary-normal interfaces.
+- Reuse the grid bounds from launch validation and the rounded plane and optical
+  depth selected for a crossing. Calculate the neighboring cell only when the
+  packet reaches the face.
+
+## hyperion-photon-mc 0.3.1 — Unreleased
+
+### Fixed
+
+- Scale Fresnel admittances before evaluating reflectance and refract using the transmitted tangential component. Preserve reflection at grazing incidence for distinct indices and the finite normal-incidence result across large index ratios.
+- Preserve small nonzero Henyey–Greenstein anisotropy by canceling the vanishing factor in the inverse CDF instead of switching to isotropic sampling.
+
+### Verification
+
+- Add independent Beer–Lambert, Fresnel, Snell, and HG checks, closed weight accounting without roulette, and ensemble checks with roulette. Measure packet throughput and allocation deltas using matched homogeneous and heterogeneous workloads.
+
+## hyperion-photon-mc 0.3.0 — Unreleased
+
+### Added
+
+- `transport::try_trace` returns a typed error for invalid grid, packet, estimator, material or dielectric boundary inputs. It separates these errors from normal exterior launches and step limits. Errors reached later in transport preserve prior tallies.
+
+### Fixed
+
+- Locate and traverse voxels using the same shared face coordinates. Use one deterministic axis order at ties. A valid occupied launch with a zero collision or face budget consumes no RNG samples.
+
+### Changed
+
+- `transport::trace` retains its signature and enforces the documented input contract. Migrate callers that handle invalid inputs to `try_trace` and handle its `Result`.
+
+## hyperion-photon-mc 0.2.1 — Unreleased
+
+### Fixed
+
+- Compute the closest voxel face for shallow rays at any representable direction component. Only zero components are parallel. Preserve face-start and tie ordering and score each incident cell along the path.
+
+## hyperion-photon-mc 0.2.0 — Released
 
 The workspace lint policy covers the packet crate. Its public API documents SI quantities, optical boundaries, tally timing and packet termination.
 

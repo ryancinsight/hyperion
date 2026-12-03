@@ -1,5 +1,7 @@
 # Hyperion backlog
 
+[Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
+
 The [sprint checklist](checklist.md) sequences the law and packet release lines. The [milestone ladder](backlog/milestones.md) binds capability exits to their workspace packages. The [audit](gap_audit.md#december-2026-sprint-baseline) records the starting evidence.
 
 <a id="HYPERION-LAW-LINEAGE"></a>
@@ -40,7 +42,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: Cartesian scattering frame, optical-flight depth state and seeded trace checks.
 - Outcome: v0.4.1 shares the azimuth rotation, statically specializes the unit-axis cross product, and postpones depth conversion during vacuum launches.
 - Oracle: match the general basis bit for bit, preserve the first random draw through vacuum and preserve aggregate absorption, escape and track scores with zero tracing-thread allocations.
-- Next step: complete the hosted checks and record the merge and release receipts. [Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144)
+- Next step: record the registry release receipt. The patch merged after the hosted checks. [Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144)
 
 <a id="HYPERION-PACKET-GAIA-GRID"></a>
 ## HYPERION-PACKET-GAIA-GRID — Adopt Gaia's implicit voxel geometry [patch] — todo
@@ -49,6 +51,14 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - Outcome: v0.4.2 uses Gaia for bounds, point location, face crossings and adjacency. Hyperion keeps the optical transport and Aequitas interface.
 - Oracle: preserve crossed-face ties, shallow and subnormal rays, deposited and escaped tallies, and zero tracing-thread allocations. Retain the Rust 1.95 library check and patch-level API compatibility.
 - Next step: complete the Gaia first publish with a crates.io API token and verify the archive before merging the registry-backed dependency. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259) · [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
+
+<a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
+## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo
+- priority: tightening; milestone: M-git-consumer; needs: none; basis: fdbbc82b8d0a45ab3fd9b56588d0350ee72e459e.
+- scope: Git-source law v0.1.2, prepared diffusion queries and the Proteus range oracle.
+- Outcome: validate the transport sum once, preserve two-scalar storage and verify native rounded attenuation through real Proteus inputs.
+- Oracle: the four scalar cohorts preserve exact constructor errors, finite query outputs, resource checksums and zero tracing-thread allocations. Run the same 17 boundary and reference fixtures against both source distributions.
+- Next step: record the hosted Git-source merge. Keep published package convergence on the law lineage checklist. [Hyperion #145](https://github.com/ryancinsight/hyperion/pull/145)
 
 <a id="HYPERION-DIFFUSION-RANGE-RESOURCE"></a>
 ## HYPERION-DIFFUSION-RANGE-RESOURCE — Accept diffusion range resource cost [patch] — todo
@@ -77,10 +87,10 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 <a id="HYPERION-PROTEUS-RANGE-EDGES"></a>
 ## HYPERION-PROTEUS-RANGE-EDGES — Exercise Proteus densities at the representability edges [minor] — todo
 - priority: feature; milestone: M-git-consumer; needs: none; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
-- scope: `tests/contracts.rs`, `tests/contracts/proteus_range_edges.rs`, `src/coefficient/mass.rs`.
+- scope: `tests/diffusion_range_boundaries/proteus_range_edges.rs`, `src/coefficient/mass.rs`.
 - Outcome: v0.3.1 characterizes and v0.4.0 qualifies the edge policy. The real Proteus constitutive law supplies the smallest positive normal, the largest finite and a product-underflowing density; with extreme finite mass attenuations, `to_linear` returns the exactly rounded product or `TransportError::DerivedNonFinite` on overflow in each supported scalar, and the recovered effective attenuation feeds planar fluence at the same edges. Serves the second exit of M-git-consumer and carries the old requirement to exercise underflow and the positive-range boundaries with Proteus inputs; at the basis the files importing Proteus and the files testing underflow are disjoint.
 - Oracle: `cargo nextest run -p hyperion --locked --all-features -E 'test(=proteus_range_edges::extreme_densities_give_rounded_product_or_typed_overflow)'` passes, fails against a mutant that flushes a subnormal product to zero or clamps an overflow, and is absent at the basis. Expected values come from exact rational arithmetic in the test.
-- Next step: decide whether a positive product that underflows to zero is correct (`mass.rs:34-45` accepts zero); if it is not, file a `correctness` item before the test pins either answer.
+- Next step: use the documented native rounding policy in the minor-version consumer qualification. The Rust 1.95 source and registry rehearsals passed and both range mutants were rejected. [Evidence](gap_audit.md#law-validated-diffusion-v012)
 
 <a id="HYPERION-GIT-CONSUMER"></a>
 ## HYPERION-GIT-CONSUMER — Verify a pinned Git consumer against the NIST reference tables [minor] — todo

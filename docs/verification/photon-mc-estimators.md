@@ -1,0 +1,173 @@
+# Photon Monte Carlo estimator verification
+
+## Analytic and statistical cases
+
+The two-layer unit slab uses 1 and 2 m⁻¹ extinction, open boundaries, and
+one metre of path per layer. For pure absorption the ballistic escape
+probability is exp(−3). With exactly forward scattering and an absorption
+fraction of 0.25, the same deterministic path has absorption depth 0.75.
+Analog survival has expectation exp(−0.75). For the weighted estimator,
+the number of interactions before escape is Poisson with mean 3. Its
+post-collision weight multiplier is 0.75, so the Poisson generating function
+gives the same expectation. Absorbed weight has expectation one minus escape.
+
+Each estimator trial uses 131,072 histories. Seeds 431 and 432 select the pure
+absorber, 433 and 434 select the forward-scattering slab, and 435 and 436
+select the no-roulette reference and roulette trial. The finite limits are
+128 collisions and eight consecutive faces. Before sampling, the absolute
+tolerance for the bounded no-roulette observations is 0.01, which has a
+two-sided Hoeffding bound of 2 exp(−2 × 131072 × 0.01²) per mean.
+No-roulette histories must close their launched weight individually.
+An independent finite-budget case verifies a 0.25 deposit and 0.75
+residual in a truncated history.
+
+Roulette starts below weight 0.65 with survival probability 0.5.
+A survivor is weighted by 1/0.5, so its expectation equals the incoming
+weight. Escape is bounded by 1.3 and its absolute tolerance is 0.014.
+Each deposition is at most 0.325, and the number of deposits is bounded
+by the underlying Poisson(3) interaction process. Therefore the second
+moment of accumulated deposition is at most 0.325² × (3² + 3).
+The 0.033 deposition tolerance bounds the two-sided miss probability
+below 0.009 under Chebyshev's inequality. Compare with the no-roulette
+reference using the sum of the respective absolute tolerances. Report
+step-limit tails separately and require zero observed tails in the
+statistical cases. Truncated histories in the deterministic case are
+accounted for using the last incident weight minus the last deposit.
+As a negative control, suppressing the survivor weight correction in an
+isolated build produced mean absorption 0.43947 against the analytic
+0.52763 for seed 436. The roulette check rejected that build.
+
+The HG trials use 131,072 directions for each pair (seed, g) of
+(831, −0.8), (832, 0), (833, 0.8), and (834, 0.98). The mean cosine
+must differ from g by at most 0.018. Since cosines lie in [−1, 1],
+the two-sided Hoeffding bound is 2 exp(−131072 × 0.018² / 2) per trial.
+At the median quantile, the analytic cosine (3g − g³)/2 detects loss
+of small nonzero anisotropy directly.
+
+The Fresnel and Snell checks use independent 80-digit evaluations at
+normal and oblique incidence and immediately below and above the
+critical angle. The inputs are the exact binary64 values used by the
+test. The near-critical case uses absolute tolerances of 2 × 10⁻⁹
+for reflectance and 2 × 10⁻¹¹ for the transmitted cosine to allow for
+the square root close to zero. Tests also check invariance under common
+index scaling and exact grazing reflection for distinct indices.
+
+## Matched resource comparison
+
+Run the release-mode harness in a quiet environment from the repository root.
+
+```sh
+cargo +1.97.0 test --release --locked --test packet_resources -- --ignored --nocapture
+```
+
+For a baseline comparison, put the same test and root-only development
+dependencies on the v0.3.0 source tree. Use v0.3.0 as the path dependency
+requirement in that checkout and keep its packet sources and dependency versions. Build both test executables and run them in alternating order.
+Each executable measures 200,000 weighted histories per geometry after a
+warmup, with a fixed seed, identical launch, no roulette, and the same scored
+outputs. The heterogeneous checkerboard changes absorption, extinction, HG
+anisotropy and index. The harness checks total weight and zero step-limit
+tails. Mnemosyne counts allocations in the measuring thread. The expected
+delta is zero in both cases. Timings are comparative and host-specific.
+
+The baseline was Hyperion main at `71629e3bbfdb` (packet v0.3.0). The
+comparison used Rust 1.97.0 on macOS arm64 and seven interleaved runs per
+revision. Throughput is the median of each set.
+
+| Volume | v0.3.0 packets/s | v0.3.1 packets/s | Change | Allocations per history |
+| --- | ---: | ---: | ---: | ---: |
+| Homogeneous | 1,209,212 | 1,199,637 | −0.8% | 0 in both |
+| Heterogeneous | 806,460 | 769,978 | −4.5% | 0 in both |
+
+Escaped and absorbed weight, and weighted track length, matched at nine
+printed decimal places for each volume. The heterogeneous workload
+exercises the corrected dielectric calculation at material faces.
+
+## Packet traversal and dispatch in v0.3.2
+
+Repeat the same harness against the v0.3.1 candidate at
+`445378a8648658c69fdd88d0f78e23fe255f1fe6`, with Rust 1.97.0 on macOS arm64.
+Each median uses seven interleaved runs of 200,000 weighted histories per
+volume. These workloads disable roulette. The ordinary suite separately
+checks analog and roulette behavior.
+
+| Volume | v0.3.1 packets/s | v0.3.2 packets/s | Change | Allocations per history |
+| --- | ---: | ---: | ---: | ---: |
+| Homogeneous | 1,298,006 | 1,300,278 | +0.18% | 0 in both |
+| Heterogeneous | 790,287 | 789,667 | −0.08% | 0 in both |
+
+Total absorption, escape and weighted track length matched at nine printed
+decimal places. Both versions finished without any step-limit tails. The
+throughput changes were within the variation between runs. The allocation
+counter measures the tracing thread.
+
+The patch selects the collision estimator once per history and shares one
+statically dispatched loop. Grid validation supplies the rounded outer
+bounds to the launch locator. Within the loop, a crossing supplies the
+rounded face coordinate and reuses its optical thickness. Neighbor lookup
+starts only when the packet reaches a face. Both Fresnel entry points use
+the same index ratio and sampling logic. A seeded interface check exercises
+reflection, transmission and total internal reflection, including extreme
+index contrast, and checks that both paths advance the RNG by one sample.
+
+## Prepared grid in v0.4.0
+
+`Grid::prepare` checks the axis bounds once and stores the rounded outer
+faces inline in `PreparedGrid`. The one-shot entry point uses the same
+preparation and tracing implementation. Both paths validate each packet,
+estimator and material before use. The prepared call reuses the launch
+bounds across particles with the same grid.
+
+```sh
+cargo +1.97.0 test --release --locked --test packet_resources -- \
+  --ignored --exact packet_throughput_and_allocation --nocapture
+cargo +1.97.0 test --release --locked --test packet_resources -- \
+  --ignored --exact prepared_packet_throughput_and_allocation --nocapture
+```
+
+On macOS arm64 with Rust 1.97.0, alternate these commands with both test
+entry points from the same build. The table uses nine interleaved runs
+of 200,000 weighted histories per path and workload. The homogeneous and
+heterogeneous examples retain their prior geometry and material inputs.
+The ballistic case launches at x = 0.125 m in a single vacuum voxel with an
+outer face at x = 0.5 m and isolates the cost of the checked launch.
+
+| Volume | One-shot packets/s | Prepared packets/s | Median change |
+| --- | ---: | ---: | ---: |
+| Homogeneous | 1,321,093 | 1,341,129 | +1.52% |
+| Heterogeneous | 810,392 | 820,464 | +1.24% |
+| Ballistic | 29,202,230 | 35,651,946 | +22.09% |
+
+Both paths recorded zero allocations on the tracing thread and preserved
+the printed escape, absorption and weighted track totals. The two
+scattering workloads showed variation comparable to their median
+differences. The one-voxel case escaped every packet and scored exactly
+75,000 m of cumulative path length, as expected.
+
+## Scattering frame and vacuum launch in v0.4.1
+
+The frame uses a compile-time axis selection for the unit-axis cross
+product and reuses each azimuth coefficient across the rotation.
+An exact regression compares the specialized basis with the general
+cross product over 1,000 finite vectors, including signed zeros,
+subnormals and large values.
+
+A vacuum launch still draws its first uniform sample. The logarithm
+runs when the packet enters an attenuating cell, so a history that
+escapes through vacuum avoids that evaluation. Coverage includes
+signed-zero extinction, two initial vacuum cells, an absorbing
+third cell and the random draws required by both outcomes.
+
+Run the prepared-grid harness with the v0.4.0 and v0.4.1 packet builds.
+Two series of nine interleaved runs on macOS arm64 and Rust 1.97.0
+produced these median deltas.
+
+| Volume | First series | Second series |
+| --- | ---: | ---: |
+| Homogeneous | +2.85% | −0.56% |
+| Heterogeneous | +1.25% | −2.05% |
+| Ballistic | +0.03% | +0.16% |
+
+Machine load varied between runs. All paired runs produced matching
+absorption, escape and track totals at nine printed decimal places
+and recorded zero allocations on the tracing thread.
