@@ -172,3 +172,53 @@ The Git-first publish=false decision stays, and the registry name is not a
 publication target. No merge, release/tag, registry authentication, publication
 or service deployment is authorized by this draft. Proteus's reviewed head and
 all protected release/authentication/service holds remain unchanged.
+
+## Repeated queries on a validated pair
+
+The Git-source v0.1.2 constructor checks that the native transport sum
+is finite and positive. The private coefficient pair remains two
+scalars. Each query recomputes the same sum in the same precision
+without repeating the constructor's checks. The nonnegative reduced
+coefficient is at most the rounded sum, so their quotient lies in
+[0, 1]. The reciprocal, diffusion and effective-attenuation methods
+retain their derived-result checks.
+
+The Proteus test uses the real constant constitutive law for positive
+densities, including subnormal, minimum normal and largest finite
+inputs. It checks ties at the lower boundary, exact subnormal products,
+and typed overflow against the binary encodings. Zero density uses the
+Proteus density type directly. The checked thermophysical property
+bundle requires positive density. Native rounding to zero is a valid
+mass-attenuation outcome. The least subnormal absorption also feeds
+effective attenuation and planar fluence with the same dimensional types.
+
+The exact fixtures and the NIST assertions passed against the
+`hyperion-transport` 0.3.0 registry archive on Rust 1.95, in a fresh
+consumer with one Aequitas 0.5.0 identity. The immutable-pair
+optimization belongs to the Git-source v0.1.2 patch.
+
+Compare the v0.1.1 and v0.1.2 builds with the same harness. For v0.1.1,
+copy the harness in `tests/contracts/layout_and_allocation.rs` into an
+isolated checkout. Run the release binaries in alternating order.
+
+```sh
+cargo +1.97.0 test --locked --release --test contracts -- \
+  --ignored --exact layout_and_allocation::validated_diffusion_query_resources --nocapture
+```
+
+Each measurement uses 2,000,000 groups of transport coefficient,
+transport albedo and diffusion coefficient queries on four prevalidated
+pairs. The table gives medians from 15 interleaved comparisons,
+in nanoseconds per group on macOS arm64 using Rust 1.97.0.
+
+| Scalar | v0.1.1 | v0.1.2 | Time change |
+| --- | ---: | ---: | ---: |
+| f32 | 1.711 | 0.911 | −46.76% |
+| f64 | 1.684 | 0.905 | −46.26% |
+| Eunomia F32 | 1.702 | 0.903 | −46.94% |
+| Eunomia F64 | 1.685 | 0.908 | −46.11% |
+
+Both builds produced matching checksums and zero measuring-thread
+allocations. These measurements cover the prepared ordinary query
+path. The existing cross-platform and exceptional-range resource
+checklist remains open.

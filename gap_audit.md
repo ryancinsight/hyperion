@@ -1,5 +1,185 @@
 # Hyperion ownership gap audit
 
+## December 2026 sprint baseline
+
+The 2026-12-02 review uses [Hyperion default `584de5084193`](https://github.com/ryancinsight/hyperion/tree/584de5084193ab0901ad5d943b4bb54b2e3be711), also the [Atlas pin](https://github.com/ryancinsight/atlas/tree/74f75b73e4acca2d771bf80aef0a934dbb57ce21/repos). The board builds on draft [#134](https://github.com/ryancinsight/hyperion/pull/134). Draft [#130](https://github.com/ryancinsight/hyperion/pull/130) carries the overlapping scalar cleanup.
+
+| Source | Observed state | Planning implication |
+| --- | --- | --- |
+| Root workspace law manifest | `hyperion` 0.1.1, `publish = false`, Rust 1.95, no-std with defaults disabled | Qualify a fresh pinned Git caller and preserve its numeric, unit and feature contracts. The bare registry name belongs to another project. |
+| Released law manifest | [`hyperion-transport` 0.3.0](https://docs.rs/hyperion-transport/0.3.0/hyperion/) exports `hyperion`. The [`v0.3.0` tag](https://github.com/ryancinsight/hyperion/tree/v0.3.0) points to the release commit for the Aequitas 0.5 rollout, and [`v0.2.0`](https://github.com/ryancinsight/hyperion/tree/v0.2.0) is the earlier law release. | Use 0.3.0 as the planning floor for the law line. Scope the v0.3.1 maintenance patch against the released archive. Resolve the distribution discrepancy in ADR 0002 before changing the manifest identity. |
+| Photon Monte Carlo member | [`hyperion-photon-mc` 0.2.0](https://docs.rs/hyperion-photon-mc/0.2.0/hyperion_photon_mc/) is on crates.io and in the workspace. The repository's changelog still says Unreleased. Its Rust 1.95 manifest uses Aequitas 0.5 and rand 0.8. | Use the verified archive provenance below to reconcile the release record and qualify v0.2.1. |
+| Real consumer paths | [Kwavers `6e126dc57a7d`](https://github.com/ryancinsight/kwavers/blob/6e126dc57a7d6fb41ff42d6b5ea7ca7e1ecb79f4/Cargo.toml) uses registry laws and the pinned Git packet package. The [Atlas CT/MR runner](https://github.com/ryancinsight/atlas/blob/74f75b73e4acca2d771bf80aef0a934dbb57ce21/verification/ct-optical-transport/Cargo.toml) also uses the pinned Git packet package. | Repeat the real adapters without overlays, proving one Aequitas identity per graph. Carry study-specific labels and source geometry at the caller boundary. |
+
+- Cached archives match their sparse-index SHA-256 records. Law 0.3.0 records source [`7aff50b55e57`](https://github.com/ryancinsight/hyperion/commit/7aff50b55e57c0baff6e601d0f9a5314d56fcad2), checksum `e388fba851d5719c9acb7d78cf52b0781c58896292d6808ca5b51e543010d5a2`. Its two source differences from main are the native-scalar radicand refactor in [#129](https://github.com/ryancinsight/hyperion/pull/129). Packet 0.2.0 records source [`584de5084193`](https://github.com/ryancinsight/hyperion/commit/584de5084193ab0901ad5d943b4bb54b2e3be711), checksum `7c5a495ff92e796420c7cd79ff3b61d29cfc59e73e6443d05b88f54beae9c21a`. All six packet source files match main. A fresh offline Rust 1.95 consumer resolved both published packages against one Aequitas 0.5.0 and observed the same two packet results.
+- Existing suite on Apple AArch64, isolated and offline with Rust 1.97.0: `cargo nextest run --offline --workspace --locked --all-features` passed 49 of 49, including nine packet tests. Formatting, strict workspace Clippy and both doctests also passed. The default's [hosted CI](https://github.com/ryancinsight/hyperion/actions/runs/46573625632) reports lockfile, verification and supply-chain success.
+- On Rust 1.95.0, both `cargo check --offline --locked -p hyperion --lib --no-default-features` and `cargo check --offline --locked -p hyperion-photon-mc --lib` passed. The checks establish the current local MSRV library baseline. Candidate consumer, resource and architecture coverage remain open.
+- Reproduced a valid-ray traversal error with a scratch test at `584de5084193`. Choose position `[0.5, 0, 0.5]` m, direction `[1, 10⁻¹⁶, 0]` (unit norm at binary64 precision), spacing `[1, 10⁻¹⁷, 1]` m, shape `[2, 2, 1]` and initial cell `[0, 0, 0]`. The y face is 0.1 m away and the x face 0.5 m away. `next_face` returns the x face and 0.5 m because the y component is below the fixed `10⁻¹⁵` cutoff. Target v0.2.1.
+- A second scratch test showed that `Grid::locate` returns `Some([0, 0, 0])` for an origin launch with spacing `[0, 1, 1]` and shape `[1, 1, 1]`. The grid is outside the documented domain. Specify typed rejection before tally work in v0.3.0 alongside invalid packet, material and estimator inputs. Both findings require maintained regressions in their implementation sprints.
+- Diffusion range values and attainment already have landed evidence. The full no-std timing, peak stack, RSS and cross-ISA acceptance in [HYPERION-DIFFUSION-RANGE-RESOURCE](backlog.md#HYPERION-DIFFUSION-RANGE-RESOURCE) and the external Git/reference consumer remain open.
+
+<a id="packet-geometry-v021"></a>
+## Packet geometry v0.2.1
+
+HYPERION-PACKET-GEOMETRY landed in [#136](https://github.com/ryancinsight/hyperion/pull/136) at [`91a7146a0f76`](https://github.com/ryancinsight/hyperion/commit/91a7146a0f76c0b01d23100de2c89b48d19610a1). Three maintained cases failed on the 0.2.0 source and pass on the candidate. The public tracer now records two successive 0.1 m segments through the thin cells and exits at the positive y face with unit weight. The geometry tests also check the negative direction, the subnormal face start and the existing axis tie order.
+
+The exact candidate passed the [three required hosted jobs](https://github.com/ryancinsight/hyperion/actions/runs/46922500431). Locally 52 workspace tests and 2 doctests passed. Strict Clippy and warning-denied Rustdoc passed. Cargo SemVer checks against published 0.2.0 found no API incompatibility. The normalized 0.2.1 archive built on Rust 1.95 and its 12 tests and doctest passed outside the workspace. The registry receipt remains a release gate. The v0.3.0 sprint takes the invalid-grid finding and checked-input contract.
+
+<a id="packet-validation-v030"></a>
+## Packet validation v0.3.0
+
+HYPERION-PACKET-VALIDATION and milestone M-packet-contract landed in [#137](https://github.com/ryancinsight/hyperion/pull/137) at [`71629e3bbfdb`](https://github.com/ryancinsight/hyperion/commit/71629e3bbfdb599ab5a2dcc76aeeaf7c9c7525b8). `try_trace` checks the source and visited medium with typed errors, retains valid preceding tallies and distinguishes exterior launches and zero budgets. Geometry checks share rounded face coordinates. Existing valid callers retain the `trace` signature.
+
+All three required [hosted jobs](https://github.com/ryancinsight/hyperion/actions/runs/46925620569) passed on the final candidate. The local suite passed 60 workspace tests and two doctests. The normalized archive passed 20 packet tests and its doctest on Rust 1.95. Patch-level SemVer checks passed against both published v0.2.0 and the merged v0.2.1 source. Isolated `try_trace` migrations passed 14 Kwavers optics tests and all seven Atlas CT/MR tests, including the 100,000-packet absorber. The Atlas CT/MR fixture was tested at `e9b0cca63b8d`; the Kwavers optical adapter and dependency manifests match `6e126dc57a7d`. Performance and estimator comparison follow in v0.3.1, and consumer pin changes are in v0.4.0.
+
+<a id="packet-estimators-v031"></a>
+## Packet estimator qualification v0.3.1
+
+[PR #138](https://github.com/ryancinsight/hyperion/pull/138) records the Fresnel scale and small-anisotropy corrections, the analytic and statistical checks, and the resource measurements. A [fresh hosted run](https://github.com/ryancinsight/hyperion/actions/runs/47021167799) on the unchanged candidate passed all three jobs. The PR auto-merged at `9e119c5f7c3d`.
+
+Local qualification passed 67 workspace tests, two doctests, patch-level API checks against v0.3.0, and 27 packet tests plus one doctest from the Rust 1.95 archive. Isolated consumer runs passed all 14 Kwavers optics tests and seven Atlas CT/MR tests. The [numerical and resource evidence](https://github.com/ryancinsight/hyperion/blob/6a31dfa6f6db7221edbec3879e435be7da183096/docs/verification/photon-mc-estimators.md) includes seven paired arm64 measurements. Both revisions allocated zero times in each workload, and printed tally totals matched. The candidate lockfile selects unyanked pin-project-lite 0.2.19 and passed the full local lockfile check with the verified registry archive.
+
+<a id="packet-optimization-v032"></a>
+## Packet traversal and dispatch v0.3.2
+
+[PR #140](https://github.com/ryancinsight/hyperion/pull/140) merged at `57a076d11a33` after all three [hosted jobs](https://github.com/ryancinsight/hyperion/actions/runs/46943931092) passed. The candidate passed 68 workspace tests and two doctests, 223 applicable patch-level API checks, and 28 tests plus a doctest from its normalized Rust 1.95 archive. Local Kwavers and Atlas CT/MR rehearsals passed 14 and seven tests respectively. Consumer pin migration and end-to-end qualification remain in v0.4.0.
+
+Seven paired runs against v0.3.1 on macOS arm64 yielded median throughput changes of +0.18% on the homogeneous volume and −0.08% on the heterogeneous volume. Both changes were within run-to-run variation. Both revisions had zero tracing-thread allocations and matching absorption, escape and track totals at nine decimal places. [Measurement protocol and results](https://github.com/ryancinsight/hyperion/blob/28b7f791dee81edde9acb54af2c0f568c8b5f90f/docs/verification/photon-mc-estimators.md#packet-traversal-and-dispatch-in-v032)
+
+<a id="packet-prepared-grid-v040"></a>
+## Packet prepared grid v0.4.0
+
+[PR #142](https://github.com/ryancinsight/hyperion/pull/142) adds immutable
+geometry with cached outer faces. It merged at `38194e2f5322` after all three
+[hosted jobs](https://github.com/ryancinsight/hyperion/actions/runs/47022109747) passed. The candidate passed 69 workspace tests,
+two doctests, 196 applicable minor-version SemVer checks, and 29 tests and
+one doctest from the Rust 1.95 package. The paired release benchmark measured
++22.09% on the launch-heavy ballistic case. Median changes of +1.52%
+homogeneous and +1.24% heterogeneous were within run variation. Both paths
+reported zero tracing-thread allocations and matched all printed tallies.
+[Protocol and rates](https://github.com/ryancinsight/hyperion/blob/eb8ee3cc58c7791168b7697b68618f3412d720f0/docs/verification/photon-mc-estimators.md#prepared-grid-in-v040)
+
+The Kwavers adapter and dependency manifests match `6e126dc57a7d` before
+migration. The prepared adapter passed 15 tests, including a lossless
+two-layer test. At matched index, the upper layer scored
+`64 × 0.96 × 0.001 / 0.6` m of weighted track length. With indices 1.5 and
+1.0 and incident sine 0.8, total internal reflection gave zero upper-layer
+track. The registered Atlas runner at `e9b0cca63b8d` passed seven tests.
+Its independent three-layer MCML screen traced 1,003,200 histories.
+Reflectance, absorption and transmission differed from the fixed MCML
+reference by +0.0570, −0.0108 and −0.0462 percentage points, respectively,
+within the predeclared sampling allowance.
+
+Replay the registered case on an isolated input copy with
+`weberbrain-transport 78 12 2048 home`. Use the same labels, coefficient
+table, and contact list for both index configurations. The uniform index
+is 1.37. The heterogeneous indices in label order are 1.37, 1.43, 1.33,
+1.37, 1.38, and 1.46. Each configuration traces 1,867,776 histories per
+band. For each configuration, v0.3.2 one-shot and v0.4.0 prepared runs
+produced byte-identical JSON and track maps at all three wavelengths.
+Every history terminated in escape or absorption.
+
+The table reports heterogeneous minus uniform. Bounds are marginal
+two-sided 95% Student t intervals over 12 paired batch differences. The
+relative L1 map difference uses the sum of absolute bin changes divided
+by the uniform map sum. It includes sampling variation.
+
+| Wavelength | Absorbed change (pp) | Reached 20 mm change (pp) | Contour track change (mm/history) | Contour absorption change (per history) | Relative L1 map difference |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 680 nm | +0.749 ± 0.077 | −0.00284 ± 0.01095 | +6.05e−5 ± 1.35e−4 | +9.49e−7 ± 2.26e−6 | 8.06% |
+| 808 nm | +0.797 ± 0.110 | +0.00985 ± 0.00835 | −2.65e−4 ± 4.22e−4 | −3.26e−6 ± 5.42e−6 | 8.03% |
+| 1,064 nm | +0.834 ± 0.076 | −0.00605 ± 0.00889 | +6.74e−6 ± 1.07e−4 | +1.30e−7 ± 3.58e−6 | 7.06% |
+
+Escape changes are the corresponding negative absorption changes. All
+three contour-track and contour-absorption intervals include zero.
+These bounds describe Monte Carlo variation for the matched inputs in
+this registered case.
+
+Both rehearsals used direct locked Git dependencies on a local commit with
+the same tree as #142, outside the Atlas overlay. Kwavers and Atlas each
+resolved one registry Aequitas 0.5.0. The product PRs pin the corresponding
+GitHub provider commit. Both migrations merged after hosted checks. Registry
+delivery is open in the checklist. [Kwavers #1211](https://github.com/ryancinsight/kwavers/pull/1211) · [Atlas #886](https://github.com/ryancinsight/atlas/pull/886)
+
+<a id="law-validated-diffusion-v012"></a>
+## Validated diffusion queries and Proteus range policy
+
+[Hyperion #145](https://github.com/ryancinsight/hyperion/pull/145) merged at
+`47258de1295e` and advanced the Git-source law package to v0.1.2. Construction validates the sum once.
+The two-scalar pair reuses this invariant for its queries. Across 15
+interleaved comparisons on macOS arm64, median time per group of three
+ordinary queries fell by 46.11% to 46.94% for f32, f64, Eunomia F32 and
+Eunomia F64. Checksums matched and both revisions recorded zero allocations.
+[Measurement protocol](https://github.com/ryancinsight/hyperion/blob/7e8fb8c04a94fd3147d92d52f5fee428fe949237/docs/verification/diffusion-range.md#repeated-queries-on-a-validated-pair)
+
+The registry archive's source receipt and the v0.3.0 tag both point to
+`7aff50b55e57`. Two fresh locked Rust 1.95 consumers checked the archive
+and the same-tree Git dependency. Both passed 17 boundary and NIST tests
+with one Aequitas 0.5.0 identity each. The native product oracle rejected
+both a flushed-subnormal mutant and an overflow-to-finite mutant. The Git
+patch passed 73 workspace tests, two doctests and 223 applicable patch
+SemVer checks. The cross-platform diffusion resource requirement remains
+in the law checklist.
+
+<a id="packet-scattering-v041"></a>
+## Scattering frame and vacuum launch v0.4.1
+
+[Hyperion #144](https://github.com/ryancinsight/hyperion/pull/144) merged at
+`fdbbc82b8d0a` after the required hosted checks. It specializes
+the axis cross product and reuses the azimuth factors. It defers the
+vacuum launch logarithm without changing when the random draw occurs.
+The workspace passed 71 tests and two doctests, 223 applicable patch
+SemVer checks and the extracted Rust 1.95 archive's 31 tests and doctest.
+Locked consumer rehearsals passed 15 Kwavers tests and seven Atlas
+CT/MR tests.
+
+Two nine-pair release-mode runs recorded zero tracing-thread allocations
+and matching tally totals at nine printed decimals. Throughput depended
+on workload and run conditions. [Measurement protocol](https://github.com/ryancinsight/hyperion/blob/796e4a143e6b5c5509f95d7f669960ca99b13452/docs/verification/photon-mc-estimators.md#scattering-frame-and-vacuum-launch-in-v041)
+
+<a id="packet-gaia-v042"></a>
+## Gaia Cartesian geometry v0.4.2
+
+Gaia's existing structured-grid builders materialize mesh vertices, cells
+and faces for FEM and topology workflows. [Gaia #259](https://github.com/ryancinsight/gaia/pull/259)
+adds the separate origin-zero `gaia-cartesian` 0.1.0 leaf for implicit voxels.
+It builds on Rust 1.95 with no runtime dependencies. Gaia workspace
+verification passed 1,267 tests and 58 doctests. The extracted leaf archive
+passed all four grid cases.
+
+[Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143) moves
+rounded-face math to the leaf and retains the typed public voxel and trace
+entry points. The initial adoption trial on the v0.4.0 base used the identical Gaia tree and
+passed 69 workspace tests, two doctests, Rust 1.95 library compilation and
+223 applicable patch-level API checks. Prepared path measurements in nine
+interleaved runs gave +2.84% homogeneous, +0.60% heterogeneous and −0.87%
+ballistic on macOS arm64. The runs had zero tracing-thread allocations and
+matching aggregate tallies at the reported precision. A second series
+varied with system load. [Measurement protocol](https://github.com/ryancinsight/hyperion/blob/d8f383c9b3eedd31da7611832de1d310b380105a/docs/verification/photon-mc-estimators.md#shared-cartesian-geometry-in-v041)
+
+Gaia merged at `b9cbade9f87b`, the source revision of the published
+`gaia-cartesian` 0.1.0 archive. The cached registry index records its
+publication on 2026-12-03. The archive SHA-256 matches the locked
+`4d725e0a051eae7c07cc3e2afed510464bc0944eeb5b2b3533173e1350cb69a4`
+checksum. Its source, tests, and license match the verified Gaia tree.
+[Registry package](https://crates.io/crates/gaia-cartesian/0.1.0)
+
+The normalized Hyperion v0.4.2 archive resolved Gaia through the
+registry and passed 31 tests and one doctest on Rust 1.95. The combined
+workspace passed 73 tests, two doctests, denied-warning Clippy and
+Rustdoc, lockfile and supply-chain checks, and 223 applicable patch
+SemVer checks. Release publication and hosted checks are tracked in
+the checklist.
+
+The combined v0.4.2 candidate borrows the Gaia grid and inlines the
+prepared trace. It passed 71 workspace tests, both doctests, the
+Rust 1.95 library check and 223 patch-level API checks. In two
+nine-pair series against v0.4.1, the final candidate improved ballistic
+median throughput by 33.36% and 35.31%, homogeneous throughput by
+4.55% and 2.49%, and heterogeneous throughput by 1.36% and 0.86%.
+Both series maintained matching tallies and zero allocations on the
+tracing thread. [Protocol](https://github.com/ryancinsight/hyperion/blob/53673a3f26e6c64fc5113dbd34e02c9e5accedc9/docs/verification/photon-mc-estimators.md#shared-cartesian-geometry-for-v042)
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).
@@ -8,9 +188,15 @@ A new external Cargo project resolved the consuming package without a pre-existi
 
 Reviewed [hyperion 0.1.1](Cargo.toml) at [e4dbb88fef35](https://github.com/ryancinsight/hyperion/tree/e4dbb88fef35ab85eb71ccfdf7931465353c8cf0). The manifest disables Cargo publication. Verify the pinned Git distribution.
 
-The next [patch] checkpoint uses [tests](src/transport/diffusion/range/tests.rs). [Target version and acceptance criteria](backlog.md#hyperion-stable-qualification).
+The range repairs are checked by [tests](src/transport/diffusion/range/tests.rs). [Planned versions and exit checks](backlog/milestones.md).
 
-The Atlas board check reports 8 existing schema findings, including `HYPERION-007`. Verify each item against its delivery evidence, archive completed work and rerun the board check before the freeze.
+<a id="HYPERION-LEGACY-ITEMS"></a>
+### Archived board entries
+
+The eight historical items have left the active backlog. HYPERION-004
+through HYPERION-007 retain their detailed records below. HYPERION-002
+remains in the gap inventory as a release-lineage watchpoint.
+
 
 ## HYPERION-004 — Proteus constitutive consumer contract — closed 2026-08-16
 
@@ -190,3 +376,57 @@ audited revision. First-wave consumer migrations (Helios `105a093`, Kwavers
 ### Shared optical transport
 
 [arch] Add the separate hyperion-photon-mc workspace member at 0.1.0. Keep the root optical-law API and its no-std dependencies intact.
+
+## ATLAS-HYPERION-WORKFLOW-PIN-2026-08-20 — Refresh shared book workflow pin [patch] — done 2026-08-20
+
+- Owner: Atlas integration. Scope is the Pages caller and this PM/changelog
+  record; the Hyperion implementation and lockfile remain unchanged.
+- Acceptance: pin the caller to the current Atlas reusable workflow while
+  preserving the existing executable book-test inputs, then pass the exact
+  hosted source and Pages gates before advancing the Atlas gitlink.
+- Evidence: source `5e8d47008e01f401c8d1b464c30e2909ff1a56c8`, PR #19, and
+  merged default `719d84e80163b958cc5500b5fa44a5b01095d6d1`. Exact PR
+  `verify`, `supply-chain`, and Pages book-build checks pass; post-merge CI
+  `32341198738`, Deploy mdBook `32341199236`, and dynamic Pages `32341197889`
+  pass. Live Pages returns HTTP 200 with the expected Hyperion title.
+- Delivery: the Atlas gitlink records the merged default and this provider
+  item is closed.
+
+## HYPERION-001 — Photon and optical interaction Phase 0 [arch] [minor] — done 2026-07-22
+
+- Owner: Codex `/root`; completion evidence is maintained by the Atlas root
+  board and the registered provider revision.
+- Outcome: one allocation-free, `no_std` interaction-law provider replaces
+  duplicated attenuation, optical-depth, reduced-scattering, and diffusion
+  formulas in Helios, Kwavers, and CFDrs.
+- Scope: typed coefficients and quantities, Beer-Lambert composition, diffusion
+  coefficients, NIST mass-attenuation lookup, conformance tests, documentation,
+  CI, and direct first-wave consumer migrations.
+- Non-goals: material identity, tissue presets, chromophore spectra, CT/HU
+  calibration, geometry, solvers, dose deposition, GPU dispatch, Maxwell or
+  radiative-transfer solvers, and workflow policy.
+- Acceptance: **met**. Hyperion's provider gate is green; the public remote
+  default is anonymously fetchable; Atlas records provider `7b4561b` and the
+  first-wave deletion evidence for Helios `105a093`, Kwavers `5fc6f0419`, and
+  CFDrs merge `69323418`. The root `backlog.md` is the single source for those
+  cross-repository test, differential, residue, and registration results; this
+  file intentionally does not duplicate their detailed counts.
+- Follow-up: registry publication remains intentionally out of scope because
+  the occupied crates.io name requires `publish = false`; future consumer or
+  provider work must be recorded as a new item rather than reopening this
+  completed phase.
+- Last update: 2026-08-06.
+
+## HYPERION-003 — NIST interpolation contract [minor] — done 2026-08-14
+
+- Outcome: replace the self-referential geometric-midpoint check with the
+  native-`T` natural cubic spline described by the NIST XCOM interpolation
+  method and an independent off-knot regression fixture.
+- Evidence: ten liquid-water off-knot values were queried from XCOM
+  1.5 on 2026-08-14. The f32 and f64 contract test confirms the spline's
+  maximum relative residual is below the former log-linear method's residual
+  over the independent fixture set.
+- Boundary: XCOM states that its fourth displayed digit aids interpolation but
+  is not an accuracy claim. The sparse 28-knot provider therefore makes no
+  global interpolation-error claim; the fixture is method-regression evidence,
+  not a fabricated tolerance.

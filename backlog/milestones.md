@@ -1,7 +1,11 @@
 # Milestone ladder ([ADR 0002](../docs/adr/0002-release-scope-1-0.md))
-<a id="M-correctness"></a> **M-correctness** (0.1.2) needs: (none) — correctness repairs.
-- exit: `HYPERION-DIFFUSION-POSITIVE-RANGE` and `HYPERION-EFFECTIVE-UNDERFLOW` resolved with landed evidence on the default branch; `cargo fmt --all -- --check`, `cargo clippy --locked --all-targets --all-features -- -D warnings`, `cargo nextest run --locked --all-features`, `cargo test --locked --doc --all-features`, and `cargo doc --locked --no-deps --all-features` pass; no open correctness items on M-correctness.
-<a id="M-consumer-contract"></a> **M-consumer-contract** (0.2.0) needs: M-correctness — consumer contract coherence.
-- exit: constitutive/consumer contract tests (including Proteus contract coverage) pass on `cargo nextest run --locked --all-features`; provider dependency pins/lock are coherent with fetched stack defaults for in-scope providers; no open correctness items.
-<a id="M-1.0"></a> **M-1.0** (1.0.0) needs: M-consumer-contract — release-ready (authority-gated).
-- exit: README and rustdoc describe the public boundary and examples; `cargo clippy --locked --all-targets --all-features -- -D warnings`, `cargo nextest run --locked --all-features`, `cargo test --locked --doc --all-features`, and `cargo doc --locked --no-deps --all-features` pass; no open correctness items.
+Patch and prerelease checkpoints, prerequisite IDs and shared release gates live in the [checklist](../checklist.md).
+<a id="M-git-consumer"></a>
+## M-git-consumer (hyperion 0.4.0) — Qualify the law consumer against independent reference values.
+- exit: `python3 scripts/git_consumer.py` and `cargo nextest run -p hyperion --locked --all-features -E 'test(=proteus_range_edges::extreme_densities_give_rounded_product_or_typed_overflow)'`
+<a id="M-law-1.0"></a>
+## M-law-1.0 (hyperion 1.0.0) — Qualify local optical laws, reference data and deposition on the frozen API.
+- exit: `cargo nextest run -p hyperion --locked --all-features -E 'test(=effective_underflow_single) | test(=effective_underflow_double) | test(=diffusion_positive_single) | test(=diffusion_positive_double) | test(=transport_theorems::proteus_constitutive_material_composes_with_transport_for_supported_scalars)'` and `cargo run --locked --example book_diffusion_deposition`
+<a id="M-packet-1.0"></a>
+## M-packet-1.0 (hyperion-photon-mc 1.0.0) — Qualify spatial transport against analytical and downstream outputs.
+- exit: `cargo nextest run -p hyperion-photon-mc --locked -E 'test(=layered_analog_and_weighted_match_beer_lambert) | test(=roulette_preserves_ensemble_absorption_and_escape)'` and both [downstream consumer runs](../checklist.md#packet-consumers).

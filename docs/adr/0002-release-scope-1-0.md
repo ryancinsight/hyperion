@@ -6,38 +6,26 @@
 
 ## Context
 
-Hyperion (`version = "0.1.1"`, `publish = false`, git-first provider) owns validated
-photon/optical interaction coefficients and transport laws for the Atlas stack. The
-correctness repairs of PR #84 are landed (merge `57dc43348b7f`); the backlog
-carries their resource acceptance (`HYPERION-DIFFUSION-RANGE-RESOURCE`) and
-deferred release residuals (`HYPERION-002`). The stack requires a milestone
-ladder to 1.0 with runnable exit checks.
+The default workspace has two packages with independent manifests. The root law crate is Git-only `hyperion` 0.1.1. Its published law lineage, `hyperion-transport`, uses the same Rust import `hyperion` and has tags `v0.2.0` and `v0.3.0` on release branches. The workspace member `hyperion-photon-mc` is at 0.2.0 in the manifest and on crates.io. See the [sprint baseline](../../gap_audit.md#december-2026-sprint-baseline) for evidence and open provenance checks.
 
 ## Decision
 
-Adopt a three-milestone ladder to 1.0 recorded in `backlog/milestones.md`:
+Version the packages independently. The [capability ladder](../../backlog/milestones.md) provides runnable source exits. The [checklist](../../checklist.md) sequences compatible patch work, minor qualification, and independent 1.0.0-alpha, beta, RC and stable promotions. Keep existing tags intact. Plan future package-qualified tags `<package>-v<version>` and confirm exact release metadata with the owner.
 
-- **M-correctness** (0.1.2): land and verify the open correctness repairs with
-  value-semantic evidence and green provider gates.
-- **M-consumer-contract** (0.2.0): maintain verified constitutive/consumer
-  contracts and dependency coherence against current stack providers.
-- **M-1.0** (1.0.0): release-ready provider state (authority-gated): documented
-  public API, examples/doctests, and gates green with no open correctness items.
-  Publication remains git-first unless explicit release authority and package
-  identity decisions authorize crates.io distribution.
+The proposed law identity continues the `hyperion-transport` 0.3 line while preserving the Rust import path. Atlas [ADR 0032](https://github.com/ryancinsight/atlas/blob/74f75b73e4acca2d771bf80aef0a934dbb57ce21/docs/adr/0032-modality-transport-and-therapy-boundaries.md) records that lineage. Atlas [ADR 0037](https://github.com/ryancinsight/atlas/blob/74f75b73e4acca2d771bf80aef0a934dbb57ce21/docs/adr/0037-facade-crates-and-registry-naming.md) proposes `hyperion-photon` instead. Before law v0.4.0 changes distribution, release authority must resolve this discrepancy, document migration from every admitted law source and pick one maintained source. The planning floor of 0.3.0 reserves subsequent versions above the known law release history. If `publish = false` remains in force, qualify the Git delivery by its exact source and obtain an explicit Atlas registry-gate disposition. A registry delivery requires the package dry run and registry receipt.
 
-## Alternatives
-
-- Defer a ladder until PR #84 lands: rejected because the roadmap must exist now
-  to order work and make progress measurable.
-- Target immediate 1.0 without intermediate milestones: rejected because current
-  blocked correctness items and consumer-coherence obligations are unclosed.
+| Package | Supported 1.0 scope |
+| --- | --- |
+| Optical law | Typed interaction coefficients and optical depth, Beer–Lambert and local diffusion laws, OMLC chromophore spectra, bounded NIST lookup, Proteus density composition and local absorbed deposition. Keep the allocation-free no-std path. |
+| Photon Monte Carlo | CPU Cartesian voxel traversal, typed packets and materials, residual optical depth, optical Fresnel and Henyey–Greenstein behavior, analog and weighted estimators, roulette, caller-provided RNG and tallies. |
+| Caller-owned boundaries | Material identity and tissue presets, CT/HU and registration, source construction, scheduling, tally storage, therapy response and photoacoustic coupling. Ionizing cascades, dose transport, Maxwell solvers and GPU dispatch stay outside this release scope. |
 
 ## Consequences
 
-- Open backlog items carry `milestone:` assignments aligned to the ladder.
-- Milestone closure is evidenced by fetched-default commits satisfying each exit
-  check; release authority remains explicit for 1.0.
-- This ADR is rewritten in place as scope evidence changes.
+- Land capability evidence at reviewed revisions. Resolve correctness findings and complete numerical/resource acceptance before the respective beta freeze. Diffusion range resource acceptance enters the law v0.4.1 checkpoint and gates its stable promotion.
+- Keep release authority independent of engineering readiness. Each crate closes its own checklist at its exact release revision. Repository closure requires both stable receipts, the reviewed Atlas gitlink and applicable [Atlas qualification criteria](https://github.com/ryancinsight/atlas/blob/74f75b73e4acca2d771bf80aef0a934dbb57ce21/docs/parity/repositories.json).
+- Keep the accepted [ownership boundary](0001-photon-optical-interaction-boundary.md). Qualify Kwavers, Helios and CFDrs on the law paths they use. Qualify the packet boundary through Kwavers and the registered Atlas CT/MR runner.
 
-Revised 2026-11-13: Context states the board after PR #84 landed; the board and merge `57dc43348b7f` are the evidence.
+## Revision 2026-12-02
+
+The earlier source-capability ladder preserved the landed range repairs of [#84](https://github.com/ryancinsight/hyperion/pull/84) and added Proteus range and fresh Git consumer exits in [#134](https://github.com/ryancinsight/hyperion/pull/134). This revision assigns those exits to the law v0.4.0 capability milestone, adds packet geometry and release milestones, and puts distribution authorization in the release checklist. The authority decision precedes any registry transition.

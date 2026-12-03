@@ -239,7 +239,8 @@ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 [[package]]
 name = "gaia-cartesian"
 version = "0.1.0"
-source = "git+https://github.com/ryancinsight/gaia?rev=1023bf0f5e362c23d326f97d32c276feda13e9c0#1023bf0f5e362c23d326f97d32c276feda13e9c0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4d725e0a051eae7c07cc3e2afed510464bc0944eeb5b2b3533173e1350cb69a4"
 
 [[package]]
 name = "generator"
@@ -292,7 +293,7 @@ checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
 
 [[package]]
 name = "hyperion"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "aequitas",
  "eunomia",
