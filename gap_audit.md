@@ -184,7 +184,13 @@ Reviewed [hyperion 0.1.1](Cargo.toml) at [e4dbb88fef35](https://github.com/ryanc
 
 The range repairs are checked by [tests](src/transport/diffusion/range/tests.rs). [Planned versions and exit checks](backlog/milestones.md).
 
-The Atlas board check reports 8 existing schema findings, including `HYPERION-007`. Verify each item against its delivery evidence, archive completed work and rerun the board check before the freeze.
+<a id="HYPERION-LEGACY-ITEMS"></a>
+### Archived board entries
+
+The eight historical items have left the active backlog. HYPERION-004
+through HYPERION-007 retain their detailed records below. HYPERION-002
+remains in the gap inventory as a release-lineage watchpoint.
+
 
 ## HYPERION-004 — Proteus constitutive consumer contract — closed 2026-08-16
 
@@ -364,3 +370,57 @@ audited revision. First-wave consumer migrations (Helios `105a093`, Kwavers
 ### Shared optical transport
 
 [arch] Add the separate hyperion-photon-mc workspace member at 0.1.0. Keep the root optical-law API and its no-std dependencies intact.
+
+## ATLAS-HYPERION-WORKFLOW-PIN-2026-08-20 — Refresh shared book workflow pin [patch] — done 2026-08-20
+
+- Owner: Atlas integration. Scope is the Pages caller and this PM/changelog
+  record; the Hyperion implementation and lockfile remain unchanged.
+- Acceptance: pin the caller to the current Atlas reusable workflow while
+  preserving the existing executable book-test inputs, then pass the exact
+  hosted source and Pages gates before advancing the Atlas gitlink.
+- Evidence: source `5e8d47008e01f401c8d1b464c30e2909ff1a56c8`, PR #19, and
+  merged default `719d84e80163b958cc5500b5fa44a5b01095d6d1`. Exact PR
+  `verify`, `supply-chain`, and Pages book-build checks pass; post-merge CI
+  `32341198738`, Deploy mdBook `32341199236`, and dynamic Pages `32341197889`
+  pass. Live Pages returns HTTP 200 with the expected Hyperion title.
+- Delivery: the Atlas gitlink records the merged default and this provider
+  item is closed.
+
+## HYPERION-001 — Photon and optical interaction Phase 0 [arch] [minor] — done 2026-07-22
+
+- Owner: Codex `/root`; completion evidence is maintained by the Atlas root
+  board and the registered provider revision.
+- Outcome: one allocation-free, `no_std` interaction-law provider replaces
+  duplicated attenuation, optical-depth, reduced-scattering, and diffusion
+  formulas in Helios, Kwavers, and CFDrs.
+- Scope: typed coefficients and quantities, Beer-Lambert composition, diffusion
+  coefficients, NIST mass-attenuation lookup, conformance tests, documentation,
+  CI, and direct first-wave consumer migrations.
+- Non-goals: material identity, tissue presets, chromophore spectra, CT/HU
+  calibration, geometry, solvers, dose deposition, GPU dispatch, Maxwell or
+  radiative-transfer solvers, and workflow policy.
+- Acceptance: **met**. Hyperion's provider gate is green; the public remote
+  default is anonymously fetchable; Atlas records provider `7b4561b` and the
+  first-wave deletion evidence for Helios `105a093`, Kwavers `5fc6f0419`, and
+  CFDrs merge `69323418`. The root `backlog.md` is the single source for those
+  cross-repository test, differential, residue, and registration results; this
+  file intentionally does not duplicate their detailed counts.
+- Follow-up: registry publication remains intentionally out of scope because
+  the occupied crates.io name requires `publish = false`; future consumer or
+  provider work must be recorded as a new item rather than reopening this
+  completed phase.
+- Last update: 2026-08-06.
+
+## HYPERION-003 — NIST interpolation contract [minor] — done 2026-08-14
+
+- Outcome: replace the self-referential geometric-midpoint check with the
+  native-`T` natural cubic spline described by the NIST XCOM interpolation
+  method and an independent off-knot regression fixture.
+- Evidence: ten liquid-water off-knot values were queried from XCOM
+  1.5 on 2026-08-14. The f32 and f64 contract test confirms the spline's
+  maximum relative residual is below the former log-linear method's residual
+  over the independent fixture set.
+- Boundary: XCOM states that its fourth displayed digit aids interpolation but
+  is not an accuracy claim. The sparse 28-knot provider therefore makes no
+  global interpolation-error claim; the fixture is method-regression evidence,
+  not a fabricated tolerance.

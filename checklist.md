@@ -33,7 +33,9 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 ### v0.5.0 — qualify the public numerical contract
 
 - [ ] [minor] Establish the supported modules, typed value and error semantics, scalar and feature matrix, and reference-data provenance. Close value-semantic receipts for Beer–Lambert composition, diffusion, NIST range and interpolation, OMLC units and concentration, and absorbed deposition. Keep interpolation residual limits tied to the independent fixture evidence.
-- [ ] [minor] Run pinned and registry consumers as applicable, with the documented support and migration rules. Measure zero allocation for the law path. Re-run the actual Kwavers, Helios and CFDrs contract checks where the candidate changes their inputs, feature unification or package identity. Archive the completed board entries tracked by [HYPERION-LEGACY-ITEMS](backlog.md#HYPERION-LEGACY-ITEMS) before freeze.
+- [ ] [minor] Run pinned and registry consumers as applicable, with the documented support and migration rules. Measure zero allocation for the law path. Re-run the actual Kwavers, Helios and CFDrs contract checks where the candidate changes their inputs, feature unification or package identity.
+
+- [x] [patch] Archive the eight legacy board entries and preserve their delivery and distribution records. [Audit](gap_audit.md#HYPERION-LEGACY-ITEMS)
 
 ## Photon Monte Carlo — patch, minor and integration sprints
 
