@@ -143,3 +143,31 @@ the printed escape, absorption and weighted track totals. The two
 scattering workloads showed variation comparable to their median
 differences. The one-voxel case escaped every packet and scored exactly
 75,000 m of cumulative path length, as expected.
+
+## Scattering frame and vacuum launch in v0.4.1
+
+The frame uses a compile-time axis selection for the unit-axis cross
+product and reuses each azimuth coefficient across the rotation.
+An exact regression compares the specialized basis with the general
+cross product over 1,000 finite vectors, including signed zeros,
+subnormals and large values.
+
+A vacuum launch still draws its first uniform sample. The logarithm
+runs when the packet enters an attenuating cell, so a history that
+escapes through vacuum avoids that evaluation. Coverage includes
+signed-zero extinction, two initial vacuum cells, an absorbing
+third cell and the random draws required by both outcomes.
+
+Run the prepared-grid harness with the v0.4.0 and v0.4.1 packet builds.
+Two series of nine interleaved runs on macOS arm64 and Rust 1.97.0
+produced these median deltas.
+
+| Volume | First series | Second series |
+| --- | ---: | ---: |
+| Homogeneous | +2.85% | −0.56% |
+| Heterogeneous | +1.25% | −2.05% |
+| Ballistic | +0.03% | +0.16% |
+
+Machine load varied between runs. All paired runs produced matching
+absorption, escape and track totals at nine printed decimal places
+and recorded zero allocations on the tracing thread.

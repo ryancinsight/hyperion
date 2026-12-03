@@ -12,9 +12,11 @@ use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength}
 use rand::Rng;
 
 mod estimation;
+mod flight;
 mod geometry;
 mod validation;
 use estimation::CollisionEstimator;
+use flight::FlightDepth;
 pub use geometry::{Cell, Grid, PreparedGrid};
 pub use validation::TraceError;
 
@@ -212,13 +214,13 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
 ) -> Result<End, TraceError> {
     let mut collisions = 0;
     let mut faces = 0;
-    let mut tau = Dimensionless::from_base(-(-rng.gen::<f64>()).ln_1p());
+    let mut depth = FlightDepth::launch(rng, mat.extinction);
     while collisions < limits[0] && faces < limits[1] {
         let hit = first_crossing(ray.position, ray.direction, cell, grid.spacing);
         let face_depth = mat.extinction * hit.distance;
-        let collision = tau < face_depth;
+        let collision = depth.remaining < face_depth;
         let length = if collision {
-            tau / mat.extinction
+            depth.remaining / mat.extinction
         } else {
             hit.distance
         };
@@ -242,12 +244,12 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
                 return Ok(end);
             }
             scatter_photon(&mut ray, mat.anisotropy, rng);
-            tau = Dimensionless::from_base(-(-rng.gen::<f64>()).ln_1p());
+            depth.scatter(rng);
             collisions += 1;
             faces = 0;
         } else {
             faces += 1;
-            tau = Dimensionless::from_base((tau - face_depth).into_base().max(0.));
+            depth.cross_face(face_depth);
             let axis = hit.axis;
             let positive = ray.direction[axis].into_base() > 0.;
             let next = adjacent(cell, grid.shape, axis, positive);
@@ -270,6 +272,7 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
                         continue;
                     }
                 }
+                depth.enter(other.extinction);
                 mat = other;
                 cell = adj;
             } else {

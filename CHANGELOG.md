@@ -2,6 +2,16 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.4.1 — Unreleased
+
+### Changed
+
+- Build the scattering frame with a statically selected basis axis and
+  reuse the azimuth coefficients across its three components.
+- Defer converting a vacuum launch's initial random draw into optical
+  depth until the packet enters a material with positive extinction.
+  Sampling order and tallies stay the same.
+
 ## hyperion-photon-mc 0.4.0 — Unreleased
 
 ### Added

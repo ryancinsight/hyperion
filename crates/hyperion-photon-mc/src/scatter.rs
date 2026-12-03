@@ -33,12 +33,24 @@ pub fn get_perpendicular(v: [f64; 3]) -> [f64; 3] {
     let abs_z = v[2].abs();
 
     if abs_x < abs_y && abs_x < abs_z {
-        normalize(cross(v, [1.0, 0.0, 0.0]))
+        perpendicular_to_axis::<0, 1, 2>(v)
     } else if abs_y < abs_z {
-        normalize(cross(v, [0.0, 1.0, 0.0]))
+        perpendicular_to_axis::<1, 2, 0>(v)
     } else {
-        normalize(cross(v, [0.0, 0.0, 1.0]))
+        perpendicular_to_axis::<2, 0, 1>(v)
     }
+}
+
+// A, B, C are cyclic axis indices. Products by 1.0 are exact. Keep the
+// signed-zero terms so axis-aligned inputs follow the general cross product.
+#[inline]
+fn perpendicular_to_axis<const A: usize, const B: usize, const C: usize>(v: [f64; 3]) -> [f64; 3] {
+    let axis_zero = v[A] * 0.0;
+    let mut perpendicular = [0.0; 3];
+    perpendicular[A] = v[B].mul_add(0.0, -(v[C] * 0.0));
+    perpendicular[B] = v[C] - axis_zero;
+    perpendicular[C] = axis_zero - v[B];
+    normalize(perpendicular)
 }
 
 /// Sample isotropic direction
@@ -85,15 +97,11 @@ pub fn scatter_photon<R: Rng>(photon: &mut Photon, anisotropy: Dimensionless, rn
     let perp1 = get_perpendicular(old_dir);
     let perp2 = cross(old_dir, perp1);
 
-    // New direction in local coordinates
-    let new_dir = [
-        (sin_theta * phi.cos()).mul_add(perp1[0], sin_theta * phi.sin() * perp2[0])
-            + cos_theta * old_dir[0],
-        (sin_theta * phi.cos()).mul_add(perp1[1], sin_theta * phi.sin() * perp2[1])
-            + cos_theta * old_dir[1],
-        (sin_theta * phi.cos()).mul_add(perp1[2], sin_theta * phi.sin() * perp2[2])
-            + cos_theta * old_dir[2],
-    ];
+    // Rotate the same sampled azimuth into all three components.
+    let azimuth = [sin_theta * phi.cos(), sin_theta * phi.sin()];
+    let new_dir = std::array::from_fn(|axis| {
+        azimuth[0].mul_add(perp1[axis], azimuth[1] * perp2[axis]) + cos_theta * old_dir[axis]
+    });
 
     photon.direction = normalize(new_dir).map(Dimensionless::from_base);
 }
@@ -107,4 +115,44 @@ fn near_isotropic_cosine(a: f64, g: f64) -> f64 {
     let a2 = a * a;
     let numerator = a + 0.5 * g * (3.0 + a2) + g2 * a + 0.5 * g * g2 * (a2 - 1.0);
     numerator / g.mul_add(a, 1.0).powi(2)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{cross, get_perpendicular, normalize};
+
+    #[test]
+    fn perpendicular_matches_general_cross_product_bits() {
+        let samples = [
+            -f64::MAX,
+            -1.0,
+            -0.25,
+            -f64::MIN_POSITIVE,
+            -0.0,
+            0.0,
+            f64::from_bits(1),
+            0.25,
+            1.0,
+            f64::MAX,
+        ];
+        for x in samples {
+            for y in samples {
+                for z in samples {
+                    let v = [x, y, z];
+                    let axis = if x.abs() < y.abs() && x.abs() < z.abs() {
+                        [1.0, 0.0, 0.0]
+                    } else if y.abs() < z.abs() {
+                        [0.0, 1.0, 0.0]
+                    } else {
+                        [0.0, 0.0, 1.0]
+                    };
+                    assert_eq!(
+                        get_perpendicular(v).map(f64::to_bits),
+                        normalize(cross(v, axis)).map(f64::to_bits),
+                        "{v:?}"
+                    );
+                }
+            }
+        }
+    }
 }

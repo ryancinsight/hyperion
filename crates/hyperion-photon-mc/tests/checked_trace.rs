@@ -266,6 +266,62 @@ fn residual_depth_crosses_a_vacuum_and_absorbs_in_the_third_cell() {
 }
 
 #[test]
+fn vacuum_launch_preserves_the_first_depth_draw() {
+    let (grid, ray) = packet_and_grid();
+    let vacuum = material(0.0, -0.0, 0.0, 1.0);
+    let first = 1_u64 << 63;
+    let stride = 1_u64 << 59;
+    for terminal_material in [vacuum, material(2.0, 2.0, 0.0, 1.0)] {
+        let medium = Slab {
+            cells: [Some(vacuum), Some(vacuum), Some(terminal_material)],
+            boundary: Boundary::Open,
+        };
+        let mut tally = Tallies::default();
+        let mut rng = StepRng::new(first, stride);
+        let end = try_trace(
+            grid,
+            ray.clone(),
+            &medium,
+            &mut tally,
+            Estimator::Analog,
+            [1, 3],
+            &mut rng,
+        )
+        .expect("valid history");
+        assert_eq!(
+            tally.segments[0],
+            ([0, 0, 0], Length::from_base(0.5), ray.weight)
+        );
+        assert_eq!(
+            tally.segments[1],
+            ([1, 0, 0], Length::from_base(1.0), ray.weight)
+        );
+        if terminal_material.extinction.into_base() > 0.0 {
+            assert_eq!(end, End::Absorbed);
+            let expected = std::f64::consts::LN_2 / 2.0;
+            assert!((tally.segments[2].1.into_base() - expected).abs() <= f64::EPSILON);
+            assert_eq!(tally.absorbed, vec![([2, 0, 0], ray.weight)]);
+            assert_eq!(rng.next_u64(), first + 2 * stride);
+        } else {
+            assert_eq!(
+                end,
+                End::Escaped {
+                    axis: 0,
+                    positive: true,
+                    weight: ray.weight
+                }
+            );
+            assert_eq!(
+                tally.segments[2],
+                ([2, 0, 0], Length::from_base(1.0), ray.weight)
+            );
+            assert!(tally.absorbed.is_empty());
+            assert_eq!(rng.next_u64(), first + stride);
+        }
+    }
+}
+
+#[test]
 fn exterior_open_mirror_and_dielectric_keep_incident_tallies() {
     let (mut grid, ray) = packet_and_grid();
     grid.shape[0] = 1;
