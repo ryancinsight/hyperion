@@ -260,3 +260,33 @@ Individual pairs varied substantially, so these timings describe this
 host and workload. All runs preserved the printed tallies, completed
 without step-limit tails, and recorded zero tracing-thread allocations.
 Both release test binaries occupied 771,360 bytes.
+
+## Normal incidence in v0.4.5
+
+At normal incidence a single polarization power is sufficient. The tracer
+leaves an exactly axial transmitted direction in place, avoiding tangent
+storage and reconstruction. Near-axis transmission still uses the
+specialized two-component calculation from v0.4.4.
+
+The prepared-trace harness adds an axial launch through the same lossless
+checkerboard as the oblique case. Both builds use the same workloads and
+seed. The table gives the median per-pair throughput change from v0.4.4
+on macOS arm64 with Rust 1.97.0.
+
+| Workload | 11 candidate pairs | 13 final pairs |
+| --- | ---: | ---: |
+| Homogeneous | −0.10% | −1.32% |
+| Heterogeneous | +1.98% | +1.75% |
+| Ballistic | +0.10% | +0.18% |
+| Oblique refracting | −0.07% | −0.21% |
+| Axial refracting | +73.84% | +75.11% |
+
+The axial workload improved in every pair in both series. The second
+series had substantial run-to-run variation. All printed tallies matched,
+every trial escaped or absorbed its full weight without step-limit tails,
+and tracing allocated zero times in both builds.
+
+Two scattering experiments were excluded. Specializing its orthogonal
+basis normalization slowed homogeneous and heterogeneous tracing by
+2.80% and 2.84%. Moving azimuth evaluation ahead of the basis slowed them
+by 5.17% and 4.27%. The measurements use the same fixed-seed prepared tracer.

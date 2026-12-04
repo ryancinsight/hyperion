@@ -120,28 +120,31 @@ impl RefractivePair {
         if cti == 0.0 {
             return 1.0;
         }
+        // At normal incidence the two polarizations have identical power.
+        // Handle it before using the Snell ratio, which can overflow.
+        if cti == 1.0 {
+            let [n1, n2] = self.scaled_indices();
+            return polarization_power(n1, n2);
+        }
         let incident_sine_squared = (1.0 - cti) * (1.0 + cti);
-        let transmitted_sine_squared = if incident_sine_squared == 0.0 {
-            // Normal incidence remains normal even when the ratio overflows.
-            0.0
-        } else {
-            self.ratio * self.ratio * incident_sine_squared
-        };
+        let transmitted_sine_squared = self.ratio * self.ratio * incident_sine_squared;
         if transmitted_sine_squared >= 1.0 {
             return 1.0;
         }
         let ctt = (1.0 - transmitted_sine_squared).sqrt();
 
+        let [n1, n2] = self.scaled_indices();
+        0.5 * (polarization_power(n1 * cti, n2 * ctt) + polarization_power(n1 * ctt, n2 * cti))
+    }
+
+    #[inline]
+    fn scaled_indices(self) -> [f64; 2] {
         // Scale both admittances by the larger index before their sum.
-        let (n1, n2) = if self.incident < self.transmitted {
-            (self.ratio, 1.0)
+        if self.incident < self.transmitted {
+            [self.ratio, 1.0]
         } else {
-            (1.0, self.transmitted / self.incident)
-        };
-        let power = |incident: f64, transmitted: f64| {
-            ((incident - transmitted) / (incident + transmitted)).powi(2)
-        };
-        0.5 * (power(n1 * cti, n2 * ctt) + power(n1 * ctt, n2 * cti))
+            [1.0, self.transmitted / self.incident]
+        }
     }
 
     #[inline]
@@ -172,6 +175,11 @@ impl RefractivePair {
         let reflectance = self.reflectance(cos_i);
         rng.gen::<f64>() >= reflectance
     }
+}
+
+#[inline]
+fn polarization_power(incident: f64, transmitted: f64) -> f64 {
+    ((incident - transmitted) / (incident + transmitted)).powi(2)
 }
 
 /// Reflect a photon direction about a surface normal.
@@ -271,6 +279,10 @@ pub fn apply_fresnel<R: Rng>(
 
 // Cartesian voxel faces need only a signed normal component. Use the same
 // reflectance and tangential Snell calculation as the arbitrary-normal API.
+#[expect(
+    clippy::float_cmp,
+    reason = "Only an exact axis direction skips reconstruction."
+)]
 pub(crate) fn apply_axis_fresnel<R: Rng>(
     direction: &mut [f64; 3],
     axis: usize,
@@ -281,6 +293,14 @@ pub(crate) fn apply_axis_fresnel<R: Rng>(
     let normal = direction[axis];
     let pair = RefractivePair::new(n1, n2);
     if pair.samples_transmission(normal.abs(), rng) {
+        // An exactly axial ray keeps its direction on transmission. Test
+        // both tangents because a near-axis ray can round its normal to one.
+        if normal.abs() == 1.0
+            && direction[(axis + 1) % 3] == 0.0
+            && direction[(axis + 2) % 3] == 0.0
+        {
+            return InterfaceOutcome::Transmitted;
+        }
         let transmitted = match axis {
             0 => transmit_axis::<0, 2, 1>(pair, direction, normal),
             1 => transmit_axis::<1, 2, 0>(pair, direction, normal),
@@ -370,10 +390,11 @@ mod tests {
 
         for axis in 0..3 {
             for sign in [-1.0, 1.0] {
-                // Normal incidence, oblique incidence with two nonzero
+                // Include an exact axis, a rounded unit normal with nonzero
                 // tangents, and a ray near the critical angle for n1/n2=1.5.
                 for [normal, tangent_a, tangent_b] in [
                     [1.0, -0.0, 0.0],
+                    [1.0, f64::EPSILON, -f64::EPSILON],
                     [0.8, -0.36, 0.48],
                     [(5.0_f64 / 9.0).sqrt(), 0.4, -(8.0 / 15.0)],
                 ] {
@@ -433,6 +454,22 @@ mod tests {
             (r - expected).abs() < 1e-10,
             "R₀ = {r:.6}, expected {expected:.6}"
         );
+    }
+
+    #[test]
+    fn normal_incidence_matches_both_polarizations_at_index_extremes() {
+        let indices = [f64::from_bits(1), 1.0, 1.0 + f64::EPSILON, 1.5, f64::MAX];
+        for incident in indices {
+            for transmitted in indices {
+                let ratio = incident.min(transmitted) / incident.max(transmitted);
+                let power = ((1.0 - ratio) / (1.0 + ratio)).powi(2);
+                let expected = 0.5 * (power + power);
+                assert_eq!(
+                    fresnel_reflectance(incident, transmitted, 1.0).to_bits(),
+                    expected.to_bits()
+                );
+            }
+        }
     }
 
     /// At grazing incidence (cos θᵢ → 0) reflectance → 1 for any interface.

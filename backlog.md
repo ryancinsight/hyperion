@@ -66,7 +66,15 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: Cartesian Fresnel interactions, shared Snell scaling and the prepared-trace resource benchmark.
 - Outcome: v0.4.4 scales and reduces a two-component tangent for each axis using the same interface sampling and scaling as the arbitrary-normal path.
 - Oracle: match direction bits and RNG advancement against the full Cartesian calculation, including signed-zero tangents, critical incidence and extreme index ratios. Compare throughput and tallies in a lossless refracting grid and the three existing workloads.
-- Next step: record hosted and delivery evidence in the [v0.4.4 checklist](checklist.md#packet-cartesian-refraction-v044).
+- Next step: record delivery evidence in the [v0.4.4 checklist](checklist.md#packet-cartesian-refraction-v044). Source merged at `150300edc3112`. [Hyperion #147](https://github.com/ryancinsight/hyperion/pull/147)
+
+<a id="HYPERION-PACKET-NORMAL-INCIDENCE"></a>
+## HYPERION-PACKET-NORMAL-INCIDENCE — Specialize axial interface interactions [patch] — todo
+- priority: tightening; milestone: M-packet-1.0; needs: HYPERION-PACKET-CARTESIAN-REFRACTION; basis: 150300edc3112b26e718091387c257c6925f2e99.
+- scope: polarization power, exact axial transmission, and the normal-incidence resource fixture.
+- Outcome: v0.4.5 uses a single polarization power at normal incidence and resolves axial transmission without building a tangent.
+- Oracle: preserve bitwise Fresnel, direction and RNG results, including near-axis rays that still require tangent scaling. Retain seeded tallies, zero tracing allocations, patch compatibility and the MSRV archive.
+- Next step: record hosted and delivery evidence in the [v0.4.5 checklist](checklist.md#packet-normal-incidence-v045).
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo

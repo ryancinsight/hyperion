@@ -116,6 +116,7 @@ fn prepared_packet_throughput_and_allocation() {
 fn report<const PREPARED: bool>() {
     let first = material(0.15, 1.20, 0.7, 1.33);
     let axial = [1.0, 0.0, 0.0];
+    let lossless_layers = [material(0.0, 0.0, 0.0, 1.33), material(0.0, 0.0, 0.0, 1.48)];
     let scenarios = [
         (
             "homogeneous",
@@ -140,10 +141,17 @@ fn report<const PREPARED: bool>() {
         ),
         (
             "refracting",
-            Volume([material(0.0, 0.0, 0.0, 1.33), material(0.0, 0.0, 0.0, 1.48)]),
+            Volume(lossless_layers),
             [32, 16, 1],
             [0.125, 2.0, 0.125],
             [0.8, 0.6, 0.0],
+        ),
+        (
+            "normal_refracting",
+            Volume(lossless_layers),
+            [32, 16, 1],
+            [0.125, 2.0, 0.125],
+            axial,
         ),
     ];
     for (name, volume, shape, position, direction) in scenarios {

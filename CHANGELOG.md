@@ -2,6 +2,14 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.4.5 — Unreleased
+
+### Changed
+
+- Evaluate one polarization at normal incidence and reuse the scaled
+  Fresnel calculation at oblique interfaces. Exactly axial rays keep
+  their direction on transmission without constructing a tangent.
+
 ## hyperion-photon-mc 0.4.4 — Unreleased
 
 ### Changed

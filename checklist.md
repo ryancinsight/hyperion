@@ -1,4 +1,4 @@
-# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.4
+# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.5
 
 The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -109,8 +109,16 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 - [x] [patch] Share Snell scaling and Fresnel sampling and specialize the Cartesian tangent for each axis. Check direction bits, reflection/transmission outcomes, and RNG advancement against the full calculation.
 - [x] [patch] Compare paired release-mode throughput, tallies and allocations in four workloads. Pass 223 patch compatibility checks and 33 tests plus one doctest from the Rust 1.95 archive. [Sprint evidence](gap_audit.md#packet-cartesian-refraction-v044)
 - [x] [patch] Rehearse direct locked pins in Kwavers and the Atlas CT/MR transport runner. Pass both local consumer checks.
-- [ ] [patch] Pass hosted checks and merge.
+- [x] [patch] Pass all three [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47204262695) and merge at `150300edc3112`. [Hyperion #147](https://github.com/ryancinsight/hyperion/pull/147)
 - [ ] [patch] Record registry delivery and actual downstream pins.
+
+<a id="packet-normal-incidence-v045"></a>
+### v0.4.5 — specialize normal-incidence interfaces
+
+- [x] [patch] Share scaled Fresnel power and skip tangent reconstruction for exact axial transmission. Compare both polarizations and exercise signed-zero tangents, near-axis rays and extreme indices.
+- [x] [patch] Compare five seeded workloads and pass 223 patch compatibility checks, 34 tests and one doctest from the Rust 1.95 archive, and both local locked consumer checks. [Sprint evidence](gap_audit.md#packet-normal-incidence-v045)
+- [ ] [patch] Pass hosted checks and merge.
+- [ ] [patch] Record registry delivery and downstream pins.
 
 <a id="major-version-sprints"></a>
 ## Major-version sprints — independent promotions
