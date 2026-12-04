@@ -169,9 +169,9 @@ const T_CHAIN_ROUNDINGS: f64 = 7.0;
 /// Rounding of one extinction conversion; it drops out of the chain when both
 /// extinctions convert exactly to `T`, as at 532 nm in `f32`.
 const EXTINCTION_CONVERSION_ROUNDINGS: f64 = 1.0;
-/// Rounding steps of the `f64` reference on the same chain: two products' worth
-/// of multiplication and the sum (2), the ln 10 product (3) and the per-metre
-/// scaling (4); its inputs are the exact `f64` values the `T` path converts.
+/// Rounding steps of the `f64` reference on the longest chain: a product (1)
+/// and the sum (2), the ln 10 product (3) and the per-metre scaling (4); its
+/// inputs are the exact `f64` values the `T` path converts.
 const REFERENCE_CHAIN_ROUNDINGS: f64 = 4.0;
 /// Unit roundoff `u` is half the machine epsilon (round to nearest).
 const UNIT_ROUNDOFF_PER_EPSILON: f64 = 0.5;
