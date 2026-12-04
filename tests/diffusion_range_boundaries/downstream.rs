@@ -18,7 +18,7 @@ use hyperion::{
 /// the product with the expected length at the assertion site rounds once
 /// more.
 fn gamma<T: Native>(operations: usize) -> T {
-    let n_u = T::from_count(operations) * (T::EPSILON / (T::ONE + T::ONE));
+    let n_u = T::from_count(operations) * (T::EPSILON / T::from_count(2));
     n_u / (T::ONE - n_u)
 }
 /// One unit in the last place of the binade `[1/4, 1/2)`, `EPSILON / 4`.
@@ -27,6 +27,11 @@ fn gamma<T: Native>(operations: usize) -> T {
 /// all lie in that binade.
 fn exp_binade_ulp<T: Native>() -> T {
     T::EPSILON / T::from_count(4)
+}
+/// `e^-d - 1` to second order, `d^2 / 2 - d`, the expansion [`exp_error`] applies
+/// to `d = y - 1`.
+fn exp_neg_second_order<T: Native>(d: T) -> T {
+    d * d / T::from_count(2) - d
 }
 /// `|exp(-y) - e^-y|` for the scalar's `exp`, with `e^-y` evaluated beyond `T`.
 ///
@@ -42,23 +47,28 @@ fn exp_binade_ulp<T: Native>() -> T {
 /// charges as `ulp / 2^15`.
 fn exp_error<T: Native>(y: T) -> T {
     let (hi, lo) = T::exp_neg_one_split();
-    let two = T::ONE + T::ONE;
     let d = y - T::ONE;
-    let s = d * d / two - d;
+    let s = exp_neg_second_order(d);
     let got = (-y).exp();
     (got - hi - hi * s - lo - lo * s).abs()
 }
-/// Largest [`exp_error`] over every value `y` of `T` with `|y - 1| <= 2
+/// Half-width of the interval around 1 swept by [`worst_exp_error`], `2
 /// gamma_7`.
 ///
 /// `|y - 1| <= gamma_7` is the domain of the planar fluence exponent (see
 /// [`planar_fluence_tolerance`]). Twice that radius covers it with room for
-/// the one rounding in the computed `gamma_7`. The sweep visits each encoding
-/// of `T` in the interval, so the maximum is exact for the domain rather than
-/// sampled.
+/// the one rounding in the computed `gamma_7`.
+fn sweep_radius<T: Native>() -> T {
+    gamma::<T>(7) * T::from_count(2)
+}
+/// Largest [`exp_error`] over every value `y` of `T` with `|y - 1| <=`
+/// [`sweep_radius`].
+///
+/// The sweep visits each encoding of `T` in the interval, so the maximum is
+/// exact for the domain rather than sampled.
 fn worst_exp_error<T: Native>() -> T {
     let one = T::ONE;
-    let radius = gamma::<T>(7) * (one + one);
+    let radius = sweep_radius::<T>();
     let below = (1..)
         .map(|step| T::from_raw_bits(one.bits() - step))
         .take_while(|y| one - *y <= radius);
@@ -111,7 +121,7 @@ fn worst_exp_error<T: Native>() -> T {
 /// `F(z) = F_0 exp(-mu_eff z)` (`docs/book/beer_lambert.md:22-23`), which at
 /// `z = 1 / mu_eff` is `F_0 / e` (`docs/adr/0001-photon-optical-interaction-boundary.md:146`).
 fn planar_fluence_tolerance<T: Native>(want: T) -> T {
-    want * gamma::<T>(7) + exp_binade_ulp::<T>() * (T::ONE + T::ONE)
+    want * gamma::<T>(7) + exp_binade_ulp::<T>() * T::from_count(2)
 }
 /// Amount by which [`planar_fluence_tolerance`] can fall below its exact
 /// expression `e^-1 (e^gamma_7 - 1) + 2 E`, at most `6 EPSILON^2`.
@@ -125,12 +135,17 @@ fn planar_fluence_tolerance<T: Native>(want: T) -> T {
 fn tolerance_shortfall<T: Native>() -> T {
     T::from_count(6) * T::EPSILON * T::EPSILON
 }
+/// The share of [`tolerance_shortfall`] that each of the two `E` terms of
+/// [`planar_fluence_tolerance`] absorbs.
+fn half_shortfall<T: Native>() -> T {
+    tolerance_shortfall::<T>() / T::from_count(2)
+}
 /// Feed `a` through `effective_attenuation`, the reciprocal path and the real
 /// planar consumer, returning whether the computed attenuation differs from
 /// `expected = fl(fl(sqrt(3)) a)`.
 fn downstream<T: Native>(a: T) -> bool {
     let state = pair(a, T::ZERO);
-    let expected = (T::ONE + T::ONE + T::ONE).sqrt() * a;
+    let expected = T::from_count(3).sqrt() * a;
     let attenuation = state
         .effective_attenuation()
         .expect("finite positive effective attenuation");
@@ -197,13 +212,12 @@ fn exp_error_over_planar_interval() {
         // `exp_error` evaluates below `2e-5` unit (below `ulp / 2^15`), and
         // the tolerance needs half of its shortfall from each `E` term.
         let measurement = ulp / T::from_count(1 << 15);
-        let half_shortfall = tolerance_shortfall::<T>() / (T::ONE + T::ONE);
         assert!(
             worst > T::ZERO,
             "the sweep measures a nonzero rounding error"
         );
         assert!(
-            worst + measurement + half_shortfall <= ulp,
+            worst + measurement + half_shortfall::<T>() <= ulp,
             "exp error leaves no margin under one unit"
         );
     }
@@ -211,4 +225,47 @@ fn exp_error_over_planar_interval() {
     within_one_unit::<f64>();
     within_one_unit::<F32>();
     within_one_unit::<F64>();
+}
+#[test]
+fn tolerance_counts_match_independent_sums() {
+    // Each expected value is a sum or a closed form with no `from_count`, so
+    // a wrong count in a helper changes one side of the comparison. Doubling
+    // and halving by 2 are exact in binary floating point, so every
+    // equality below holds bit for bit.
+    fn helpers_equal_sums<T: Native>() {
+        let ulp = exp_binade_ulp::<T>();
+        assert!(ulp + ulp + ulp + ulp == T::EPSILON, "ulp is EPSILON / 4");
+        // `gamma_2`: `n u = EPSILON` and `gamma_2 = EPSILON / (1 - EPSILON)`.
+        assert!(
+            gamma::<T>(2) == T::EPSILON / (T::ONE - T::EPSILON),
+            "gamma uses u = EPSILON / 2"
+        );
+        let radius = sweep_radius::<T>();
+        assert!(
+            radius == gamma::<T>(7) + gamma::<T>(7),
+            "the sweep radius is twice gamma_7"
+        );
+        let half = half_shortfall::<T>();
+        assert!(
+            half + half == tolerance_shortfall::<T>(),
+            "two halves make the shortfall"
+        );
+        // `d = 2^-10`: `d^2 / 2` and `d^2 / 2 - d` are exact, so the series
+        // term plus `d` is `d^2 / 2`, which doubled is `d^2`.
+        let d = T::from_count(1 << 10).recip();
+        let half_square = exp_neg_second_order(d) + d;
+        assert!(
+            half_square + half_square == d * d,
+            "the second-order term is d^2 / 2"
+        );
+        let want = T::ONE;
+        assert!(
+            planar_fluence_tolerance(want) == want * gamma::<T>(7) + (ulp + ulp),
+            "the tolerance carries two E terms"
+        );
+    }
+    helpers_equal_sums::<f32>();
+    helpers_equal_sums::<f64>();
+    helpers_equal_sums::<F32>();
+    helpers_equal_sums::<F64>();
 }
