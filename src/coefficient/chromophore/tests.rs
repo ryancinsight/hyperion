@@ -156,21 +156,41 @@ fn absorption_follows_beer_lambert_at_an_isosbestic_point() {
     );
 }
 
-/// Rounding steps on each side of the unit-conversion comparison below.
+/// Rounding steps on the longest chain from an input to the result in `T`.
 ///
-/// The `T` path rounds five inputs (two concentrations, two table extinctions,
-/// ln 10) and performs five operations (two products, one sum, the ln 10
-/// product and the per-metre scaling), all on positive operands. The `f64`
-/// reference evaluates the same expression with the same ten steps.
-const ROUNDING_STEPS_PER_SIDE: f64 = 10.0;
-/// Both the `T` path and the `f64` reference contribute their steps.
-const COMPARED_SIDES: f64 = 2.0;
-/// For `n` roundings of unit roundoff `u` on positive operands the relative
-/// error is at most `(1 + u)^n - 1`, which is below `1.05 n u` for `n u < 0.1`.
-const COMPOUNDING_MARGIN: f64 = 1.05;
+/// For positive operands the relative error of a sum is that of its worse
+/// branch plus one rounding, and the relative errors of the factors of a
+/// product add, plus one rounding. A product term converts its extinction and
+/// its concentration and multiplies (3); the sum adds one (4); the product
+/// with the converted ln 10 adds that conversion and the multiplication (6);
+/// the per-metre scaling by 100, exact in every format, adds one multiplication
+/// (7). Extinctions that are exact in `T`, as at 532 nm in `f32`, make it 6.
+const T_CHAIN_ROUNDINGS: f64 = 7.0;
+/// Rounding steps of the `f64` reference on the same chain: two products' worth
+/// of multiplication and the sum (2), the ln 10 product (3) and the per-metre
+/// scaling (4); its inputs are the exact `f64` values the `T` path converts.
+const REFERENCE_CHAIN_ROUNDINGS: f64 = 4.0;
 /// Unit roundoff `u` is half the machine epsilon (round to nearest).
 const UNIT_ROUNDOFF_PER_EPSILON: f64 = 0.5;
 
+/// Bound on `|prod(1 + d_i) - 1|` for `n` roundings with `|d_i| <= u`.
+///
+/// `(1 + u)^n <= exp(n u) <= 1 / (1 - n u)` for `n u < 1`, and
+/// `(1 - u)^n >= 1 - n u`, so the product lies within `n u / (1 - n u)` of 1.
+fn rounding_growth(roundings: f64, unit_roundoff: f64) -> f64 {
+    roundings * unit_roundoff / (1.0 - roundings * unit_roundoff)
+}
+
+/// Compares `hemoglobin_absorption` with the `f64` evaluation of
+/// `mu_a [m^-1] = ln(10) * (eps_HbO2 c_HbO2 + eps_Hb c_Hb) * 100`, in the
+/// operation order of the implementation (`(ln 10 * sum) * 100`).
+///
+/// A `T` with the precision of `f64` performs the same IEEE operations on the
+/// same operands, so the results are bit-identical and any other association
+/// of the 100 factor fails. Otherwise, with `|theta_T| <= growth(7, u_T)` and
+/// `|theta_ref| <= growth(4, u_f64)` the two results are `x (1 + theta)`, and
+/// their relative difference is at most
+/// `(growth_T + growth_ref) / (1 - growth_ref)`.
 fn assert_absorption_scales_by_ln10_and_centimetres<T: RealField + UnitScalar>() {
     let (wavelength, oxy_extinction, deoxy_extinction) = PRAHL_OMLC_SOURCE_SAMPLES[4];
     let (oxy_molar, deoxy_molar) = (1.0e-4_f64, 2.0e-4_f64);
@@ -188,7 +208,18 @@ fn assert_absorption_scales_by_ln10_and_centimetres<T: RealField + UnitScalar>()
         * (oxy_extinction * oxy_molar + deoxy_extinction * deoxy_molar)
         * 100.0;
     let unit_roundoff = T::EPSILON.to_f64() * UNIT_ROUNDOFF_PER_EPSILON;
-    let bound = COMPOUNDING_MARGIN * COMPARED_SIDES * ROUNDING_STEPS_PER_SIDE * unit_roundoff;
+    let reference_roundoff = f64::EPSILON * UNIT_ROUNDOFF_PER_EPSILON;
+    if unit_roundoff.to_bits() == reference_roundoff.to_bits() {
+        assert_eq!(
+            got.to_bits(),
+            expected.to_bits(),
+            "mu_a {got} differs from the same-order reference {expected}"
+        );
+        return;
+    }
+    let growth_t = rounding_growth(T_CHAIN_ROUNDINGS, unit_roundoff);
+    let growth_reference = rounding_growth(REFERENCE_CHAIN_ROUNDINGS, reference_roundoff);
+    let bound = (growth_t + growth_reference) / (1.0 - growth_reference);
     let relative = ((got - expected) / expected).abs();
     assert!(
         relative <= bound,

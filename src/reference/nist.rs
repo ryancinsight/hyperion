@@ -308,25 +308,107 @@ mod tests {
 
     /// Interval of the liquid-water table whose end curvatures are both large.
     const CURVED_INTERVAL: usize = 1;
-    /// Rounding steps in the spline evaluation other than the query logarithm:
-    /// the weights, two knot logarithms, the cubic corrections, their sum and
-    /// the exponential.
-    const EVALUATION_ROUNDINGS: f64 = 16.0;
-    /// Roundings of the query energy before its logarithm: unit scaling,
-    /// base-unit conversion and the logarithm itself.
-    const ENERGY_ROUNDINGS: f64 = 3.0;
-    /// Magnitude bound on every `ln(mu/rho)` in the table (the largest
-    /// coefficient is 5.12 cm^2/g), the scale of the evaluation's sum terms.
-    const LOG_COEFFICIENT_BOUND: f64 = 4.0;
-    /// Terms of the evaluation sum, each carrying `EVALUATION_ROUNDINGS`.
-    const EVALUATION_TERMS: f64 = 4.0;
-    /// Rounding of the coefficient before the test takes its logarithm.
-    const OUTPUT_ROUNDINGS: f64 = 1.0;
+
+    // Rounding counts of one query, each rounding of relative size at most the
+    // unit roundoff `u` (round to nearest, ln and exp correctly rounded).
+    /// `T` path: the MeV-to-joule factor conversion and the product.
+    const T_ENERGY_ROUNDINGS: f64 = 2.0;
+    /// Reference: the MeV-to-joule product.
+    const REFERENCE_ENERGY_ROUNDINGS: f64 = 1.0;
+    /// Each of the two weights is one rounded division (reference: the second
+    /// is `1 - w`).
+    const WEIGHT_ROUNDINGS: f64 = 1.0;
+    /// The two coefficient conversions, weighted by `w_lo + w_hi = 1`.
+    const COEFFICIENT_CONVERSION_WEIGHT: f64 = 1.0;
+    /// One logarithm and one product per weighted knot term, both on terms of
+    /// size at most `|y|`.
+    const SUM_TERM_ROUNDINGS: f64 = 2.0;
+    /// The two additions of the evaluation sum.
+    const SUM_ADDITIONS: f64 = 2.0;
+    /// `T` path curvature: 2 curvature conversions, 4 products and 2
+    /// subtractions in the cubes, 2 products with the curvatures, 1 sum, 2
+    /// products with the span and 1 division by 6.
+    const T_CURVATURE_ROUNDINGS: f64 = 14.0;
+    /// Reference curvature: the same without the 2 conversions.
+    const REFERENCE_CURVATURE_ROUNDINGS: f64 = 12.0;
+    /// The exponential of the `T` path.
+    const EXPONENTIAL_ROUNDINGS: f64 = 1.0;
+    /// The `T` result is multiplied by the cm^2/g factor and divided by it
+    /// again by `in_unit`; the factor's conversion error cancels.
+    const T_OUTPUT_ROUNDINGS: f64 = 2.0;
+    /// The test's own logarithm of the result, in `f64`.
+    const RESULT_LOGARITHM_ROUNDINGS: f64 = 1.0;
     /// Unit roundoff `u` is half the machine epsilon (round to nearest).
     const UNIT_ROUNDOFF_PER_EPSILON: f64 = 0.5;
-    /// The curvature part of the slope bound: `|3A^2 - 1| / 6 <= 1/3` for
-    /// `A` in `[0, 1]`.
-    const CURVATURE_SLOPE_FACTOR: f64 = 1.0 / 3.0;
+    /// Maximum of `|3A^2 - 1| / 6` over `A` in `[0, 1]` (at `A` = 0 and 1 the
+    /// value is 2 / 6), the curvature part of the slope in the query.
+    const QUERY_CURVATURE_FACTOR: f64 = 1.0 / 3.0;
+
+    /// Bound on `|ln mu_T - ln mu_reference|` in `ln(cm^2/g)` for the
+    /// interval under test, from first-order propagation of every rounding.
+    ///
+    /// Notation: `h` is the span of the interval in log-energy, `y_lo, y_hi`
+    /// the table log-coefficients, `M_lo, M_hi` the curvatures, `|x|` the
+    /// largest magnitude of the two knot log-energies (also bounding the
+    /// query's), `S` the spline, `A, B` the weights.
+    ///
+    /// Sensitivities, from `S = A y_lo + B y_hi + ((A^3 - A) M_lo + (B^3 - B)
+    /// M_hi) h^2 / 6`:
+    /// - query: `|S'| <= |dy| / h + h (|M_lo| + |M_hi|) / 3`;
+    /// - knots: `dS/dx_lo + dS/dx_hi` carries the weights `A + B = 1` on
+    ///   `|dy| / h`, and each curvature part is at most `h (|M_lo| + |M_hi|) /
+    ///   2`, so together `|dy| / h + h (|M_lo| + |M_hi|)` times `|x| u`;
+    /// - weights: `A` and `B` each rounded once perturb `A y_lo + B y_hi` by
+    ///   at most `|y| u` and the cubic part by `h^2 (|M_lo| + |M_hi|) u / 3`.
+    ///
+    /// `T` path, in `u_T`: the query logarithm (`|x|`) and the energy
+    /// conversions; the two knot conversions (`|x| u` each); weights; the
+    /// weighted coefficient conversions, logarithms, products and additions;
+    /// the curvature roundings, each on partial sums of size at most
+    /// `h^2 (|M_lo| + |M_hi|) / 3`; the exponential; the two output scalings.
+    /// Reference, in `u_f64`: the same without the knot, coefficient and
+    /// curvature conversions and the exponential, plus the logarithm of the
+    /// result, with `|y_lo|, |y_hi|` of the table logarithms.
+    /// `|S| <= |y| + |cubic|` bounds every partial sum, `|cubic| <=
+    /// 2 / (3 sqrt(3)) h^2 (|M_lo| + |M_hi|) / 6`. Terms of second order in
+    /// the perturbations, of size about `max|M| (3 |x| u)^2 / 2` (3e-11 for
+    /// `f32`, 2.5e-6 of that bound), are not carried.
+    fn spline_error_bound<T: RealField>() -> f64 {
+        let table = &LIQUID_WATER_TABLE;
+        let (lower, upper) = (CURVED_INTERVAL, CURVED_INTERVAL + 1);
+        let span = table.ln_knots[upper] - table.ln_knots[lower];
+        let curvature_sum =
+            table.second_derivatives[lower].abs() + table.second_derivatives[upper].abs();
+        let step = (table.coefficients[upper].ln() - table.coefficients[lower].ln()).abs() / span;
+        let query_slope = step + span * curvature_sum * QUERY_CURVATURE_FACTOR;
+        let knot_slope = step + span * curvature_sum;
+        let ln_energy = table.ln_knots[lower].abs().max(table.ln_knots[upper].abs());
+        let y_magnitude = table.coefficients[lower]
+            .ln()
+            .abs()
+            .max(table.coefficients[upper].ln().abs());
+        let cubic_scale = span * span * curvature_sum / 3.0;
+        let cubic_maximum = 2.0 / (3.0 * 3.0_f64.sqrt()) * cubic_scale / 2.0;
+        let sum_magnitude = y_magnitude + cubic_maximum;
+        let weights = WEIGHT_ROUNDINGS * (y_magnitude + cubic_scale);
+        let knot_sum = SUM_TERM_ROUNDINGS * y_magnitude + SUM_ADDITIONS * sum_magnitude;
+
+        let t_terms = query_slope * (ln_energy + T_ENERGY_ROUNDINGS)
+            + knot_slope * ln_energy
+            + weights
+            + COEFFICIENT_CONVERSION_WEIGHT
+            + knot_sum
+            + T_CURVATURE_ROUNDINGS * cubic_scale
+            + EXPONENTIAL_ROUNDINGS
+            + T_OUTPUT_ROUNDINGS;
+        let reference_terms = query_slope * (ln_energy + REFERENCE_ENERGY_ROUNDINGS)
+            + weights
+            + knot_sum
+            + REFERENCE_CURVATURE_ROUNDINGS * cubic_scale
+            + RESULT_LOGARITHM_ROUNDINGS * sum_magnitude;
+        t_terms * T::EPSILON.to_f64() * UNIT_ROUNDOFF_PER_EPSILON
+            + reference_terms * f64::EPSILON * UNIT_ROUNDOFF_PER_EPSILON
+    }
 
     /// Compares the query with the cubic whose second derivative is linear
     /// between the stored end curvatures and which interpolates both knots.
@@ -334,15 +416,8 @@ mod tests {
     /// With `A = (x_hi - x) / h` and `B = 1 - A`, that cubic is
     /// `A y_lo + B y_hi + ((A^3 - A) M_lo + (B^3 - B) M_hi) h^2 / 6`: its
     /// second derivative is `A M_lo + B M_hi` and the correction vanishes at
-    /// both knots. The reference evaluates it in `f64` from the table.
-    ///
-    /// The query rounds `ln E` (magnitude `|ln E|`, energies near 1e-15 J) to
-    /// relative `u`, which moves `ln mu` by at most
-    /// `|S'| (|ln E| + ENERGY_ROUNDINGS) u`, with
-    /// `|S'| <= |dy| / h + h (|M_lo| + |M_hi|) / 3`; the remaining steps add
-    /// `EVALUATION_ROUNDINGS u` on each of `EVALUATION_TERMS` terms of size
-    /// `LOG_COEFFICIENT_BOUND`, and the test's own logarithm one more
-    /// rounding.
+    /// both knots. The reference evaluates it in `f64` from the table, in the
+    /// joule frame of the knots.
     fn assert_spline_matches_the_cubic_through_the_stored_curvatures<T: RealField + UnitScalar>() {
         let table = &LIQUID_WATER_TABLE;
         let (lower, upper) = (CURVED_INTERVAL, CURVED_INTERVAL + 1);
@@ -353,20 +428,15 @@ mod tests {
         );
         let y_lower = table.coefficients[lower].ln();
         let y_upper = table.coefficients[upper].ln();
-        let slope_bound = (y_upper - y_lower).abs() / span
-            + span * (m_lower.abs() + m_upper.abs()) * CURVATURE_SLOPE_FACTOR;
-        let ln_energy_bound = table.ln_knots[lower].abs();
-        let unit_roundoff = T::EPSILON.to_f64() * UNIT_ROUNDOFF_PER_EPSILON;
-        let bound = (slope_bound * (ln_energy_bound + ENERGY_ROUNDINGS)
-            + LOG_COEFFICIENT_BOUND * EVALUATION_TERMS * EVALUATION_ROUNDINGS
-            + OUTPUT_ROUNDINGS)
-            * unit_roundoff;
+        let joule_per_mev = Energy::from_unit::<MegaElectronVolt>(1.0_f64).into_base();
+        let bound = spline_error_bound::<T>();
         let ln_mev_lower = PHOTON_ENERGY_MEV[lower].ln();
         let ln_mev_upper = PHOTON_ENERGY_MEV[upper].ln();
         for fraction in [0.25_f64, 0.5, 0.75] {
             let energy_mev = (ln_mev_lower + fraction * (ln_mev_upper - ln_mev_lower)).exp();
             let energy = T::from_f64(energy_mev);
-            let weight_lower = (ln_mev_upper - energy.to_f64().ln()) / span;
+            let ln_energy = (energy.to_f64() * joule_per_mev).ln();
+            let weight_lower = (table.ln_knots[upper] - ln_energy) / span;
             let weight_upper = 1.0 - weight_lower;
             let expected = weight_lower * y_lower
                 + weight_upper * y_upper
