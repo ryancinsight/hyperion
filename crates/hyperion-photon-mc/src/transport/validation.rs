@@ -50,7 +50,9 @@ impl core::fmt::Display for TraceError {
 
 impl std::error::Error for TraceError {}
 
+#[inline]
 pub(super) fn launch(ray: &Photon, estimator: Estimator) -> Result<(), TraceError> {
+    const UNIT_TOLERANCE: f64 = 8.0 * f64::EPSILON;
     if !ray
         .position
         .iter()
@@ -60,7 +62,7 @@ pub(super) fn launch(ray: &Photon, estimator: Estimator) -> Result<(), TraceErro
     }
     let [x, y, z] = ray.direction.map(Dimensionless::into_base);
     let norm_squared = x.mul_add(x, y.mul_add(y, z * z));
-    if !((norm_squared - 1.0).abs() <= 8.0 * f64::EPSILON && norm_squared.is_finite()) {
+    if !(1.0 - UNIT_TOLERANCE..=1.0 + UNIT_TOLERANCE).contains(&norm_squared) {
         return Err(TraceError::Direction);
     }
     if !nonnegative_finite(ray.weight.into_base()) {
