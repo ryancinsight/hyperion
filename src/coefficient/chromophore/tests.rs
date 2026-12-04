@@ -9,6 +9,7 @@
 
 use super::{DEOXYHEMOGLOBIN, OXYHEMOGLOBIN, hemoglobin_absorption};
 use crate::TransportError;
+use eunomia::{F32, F64, RealField, UnitScalar};
 
 /// (wavelength nm, `HbO2` epsilon, Hb epsilon) from independently reread OMLC rows.
 const PRAHL_OMLC_SOURCE_SAMPLES: &[(u16, f64, f64)] = &[
@@ -153,4 +154,95 @@ fn absorption_follows_beer_lambert_at_an_isosbestic_point() {
         mixed_value >= lower && mixed_value <= upper,
         "mixed {mixed_value} outside [{lower}, {upper}]"
     );
+}
+
+/// Rounding steps on the longest chain from an input to the result in `T`.
+///
+/// For positive operands the relative error of a sum is that of its worse
+/// branch plus one rounding, and the relative errors of the factors of a
+/// product add, plus one rounding. A product term converts its extinction and
+/// its concentration and multiplies (3); the sum adds one (4); the product
+/// with the converted ln 10 adds that conversion and the multiplication (6);
+/// the per-metre scaling by 100, exact in every format, adds one multiplication
+/// (7).
+const T_CHAIN_ROUNDINGS: f64 = 7.0;
+/// Rounding of one extinction conversion; it drops out of the chain when both
+/// extinctions convert exactly to `T`, as at 532 nm in `f32`.
+const EXTINCTION_CONVERSION_ROUNDINGS: f64 = 1.0;
+/// Rounding steps of the `f64` reference on the longest chain: a product (1)
+/// and the sum (2), the ln 10 product (3) and the per-metre scaling (4); its
+/// inputs are the exact `f64` values the `T` path converts.
+const REFERENCE_CHAIN_ROUNDINGS: f64 = 4.0;
+/// Unit roundoff `u` is half the machine epsilon (round to nearest).
+const UNIT_ROUNDOFF_PER_EPSILON: f64 = 0.5;
+
+/// Bound on `|prod(1 + d_i) - 1|` for `n` roundings with `|d_i| <= u`.
+///
+/// `(1 + u)^n <= exp(n u) <= 1 / (1 - n u)` for `n u < 1`, and
+/// `(1 - u)^n >= 1 - n u`, so the product lies within `n u / (1 - n u)` of 1.
+fn rounding_growth(roundings: f64, unit_roundoff: f64) -> f64 {
+    roundings * unit_roundoff / (1.0 - roundings * unit_roundoff)
+}
+
+/// Compares `hemoglobin_absorption` with the `f64` evaluation of
+/// `mu_a [m^-1] = ln(10) * (eps_HbO2 c_HbO2 + eps_Hb c_Hb) * 100`, in the
+/// operation order of the implementation (`(ln 10 * sum) * 100`).
+///
+/// A `T` with the precision of `f64` performs the same IEEE operations on the
+/// same operands, so the results are bit-identical and any other association
+/// of the 100 factor fails. Otherwise, with `|theta_T| <= growth(n_T, u_T)` and
+/// `|theta_ref| <= growth(4, u_f64)` the two results are `x (1 + theta)`, and
+/// their relative difference is at most
+/// `(growth_T + growth_ref) / (1 - growth_ref)`, where `n_T` is 7, or 6 when
+/// both extinctions are exact in `T`.
+fn assert_absorption_scales_by_ln10_and_centimetres<T: RealField + UnitScalar>() {
+    let (wavelength, oxy_extinction, deoxy_extinction) = PRAHL_OMLC_SOURCE_SAMPLES[4];
+    let (oxy_molar, deoxy_molar) = (1.0e-4_f64, 2.0e-4_f64);
+    let got = hemoglobin_absorption(
+        T::from_f64(f64::from(wavelength)),
+        T::from_f64(oxy_molar),
+        T::from_f64(deoxy_molar),
+    )
+    .expect("tabulated wavelength and finite concentrations")
+    .quantity()
+    .into_base()
+    .to_f64();
+    // mu_a [m^-1] = ln(10) * (eps_HbO2 c_HbO2 + eps_Hb c_Hb) * 100 cm/m.
+    let expected = core::f64::consts::LN_10
+        * (oxy_extinction * oxy_molar + deoxy_extinction * deoxy_molar)
+        * 100.0;
+    let unit_roundoff = T::EPSILON.to_f64() * UNIT_ROUNDOFF_PER_EPSILON;
+    let reference_roundoff = f64::EPSILON * UNIT_ROUNDOFF_PER_EPSILON;
+    if unit_roundoff.to_bits() == reference_roundoff.to_bits() {
+        assert_eq!(
+            got.to_bits(),
+            expected.to_bits(),
+            "mu_a {got} differs from the same-order reference {expected}"
+        );
+        return;
+    }
+    let extinctions_exact = [oxy_extinction, deoxy_extinction]
+        .into_iter()
+        .all(|extinction| T::from_f64(extinction).to_f64().to_bits() == extinction.to_bits());
+    let chain_roundings = if extinctions_exact {
+        T_CHAIN_ROUNDINGS - EXTINCTION_CONVERSION_ROUNDINGS
+    } else {
+        T_CHAIN_ROUNDINGS
+    };
+    let growth_t = rounding_growth(chain_roundings, unit_roundoff);
+    let growth_reference = rounding_growth(REFERENCE_CHAIN_ROUNDINGS, reference_roundoff);
+    let bound = (growth_t + growth_reference) / (1.0 - growth_reference);
+    let relative = ((got - expected) / expected).abs();
+    assert!(
+        relative <= bound,
+        "mu_a {got} differs from {expected} by relative {relative}, bound {bound}"
+    );
+}
+
+#[test]
+fn absorption_scales_tetramer_molar_extinction_to_per_metre() {
+    assert_absorption_scales_by_ln10_and_centimetres::<f32>();
+    assert_absorption_scales_by_ln10_and_centimetres::<f64>();
+    assert_absorption_scales_by_ln10_and_centimetres::<F32>();
+    assert_absorption_scales_by_ln10_and_centimetres::<F64>();
 }
