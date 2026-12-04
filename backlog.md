@@ -142,13 +142,21 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - Next step: qualify the packet candidate. The repository closes after both stable receipts and the Atlas cohort check.
 
 <a id="HYPERION-SMALL-INTEGER-BUILDERS"></a>
-## HYPERION-SMALL-INTEGER-BUILDERS — One builder for small integers in T [patch] — todo
-- priority: tightening; milestone: M-git-consumer; needs: none; basis: ef8cb4ecf49f8c23f3b717278e5f5088e8d40acc.
-- scope: `src/transport/diffusion/range.rs`, `src/reference/nist.rs`, and the home of the shared builder.
-- Outcome: `T::ONE + T::ONE + T::ONE` is defined twice: `pub(super) fn three` (`range.rs:5`, body at `range.rs:6`) and the inline `let three` in `interpolate` (`nist.rs:136`). One builder named `three`, called as `three::<T>()` as `range.rs` does, takes both callers, placed at the deepest common ancestor of `transport::diffusion` and `reference::nist`. If eunomia's `RealField` gains a small-integer constant, this item is rewritten around it before work starts (search first).
-- Oracle: at the delivering revision `git grep -nE "T::ONE \+ T::ONE \+ T::ONE" -- src` prints exactly one line, `git grep -nE "fn three\b" -- src` prints exactly one line, `git grep -nE "\bthree(::<T>)?\(\)" -- src/reference/nist.rs` prints at least one line (rc 0), and `cargo nextest run -p hyperion --all-features` passes. At the basis the first prints two lines (`range.rs:6`, `nist.rs:136`) and the third prints nothing (rc 1).
-- Next step: add a crate-internal leaf holding the builder and call it from both sites.
-- Source: hyperion#130 judge verdict 1 finding F4 (https://github.com/ryancinsight/hyperion/pull/130#issuecomment-7336568512).
+## HYPERION-SMALL-INTEGER-BUILDERS — Build small integers in T with eunomia's from_count [patch] — todo
+- priority: tightening; milestone: M-git-consumer; needs: none; basis: 1dc6eb890b820d8a9952caeb2eafbf1e425af94e.
+- scope: `src/transport/diffusion/range.rs`, `src/transport/diffusion.rs`, `src/reference/nist.rs`.
+- Outcome: small integers in `T` come from `T::from_count(n)`, `FloatElement::from_count` of the locked eunomia 0.12.1 (`src/traits/float.rs:52`; exact for n <= 2^p, p = 53 for f64/F64 and 24 for f32/F32), not from a local builder or a sum of ones. These convert: `pub(super) fn three` (`range.rs:5`) with its callers (`range.rs:14`, `:25`, `:68`; `diffusion.rs:154`), the inline `let three` (`nist.rs:136`), and the sums of ones at `range.rs:34` and `:70`. No `as`, no `to_f64`/`from_f64` round trip and no new helper enter.
+- Oracle: at the delivering revision (1) `git grep -nE "T::ONE \+ T::ONE|fn three\b|\bthree(::<[A-Za-z]+>)?\(" -- src` prints nothing (rc 1; 9 lines at the basis); (2) `git grep -nE "from_count\(" -- <file>` prints at least one line (rc 0) for each file in scope (rc 1 for each at the basis); (3) `git grep -nE "from_f(32|64)\(-?[0-9]|\bas (f32|f64)\b" -- src/transport src/reference` stays empty; (4) `cargo nextest run -p hyperion --all-features` passes.
+- Rejects: a renamed local builder (`fn triple<T>() -> T { T::ONE + T::ONE + T::ONE }`) fails (1); `T::from_f64(3.0)` at every site fails (2) and (3).
+- Next step: apply the replacements, delete this block, and compare results bit for bit with the basis in f32, f64, F32 and F64 over `diffusion_coefficient`, `effective_attenuation` and `NistMassAttenuationTable::at`.
+
+<a id="HYPERION-SMALL-INTEGER-TESTS"></a>
+## HYPERION-SMALL-INTEGER-TESTS — Build the tests' small integers with from_count [patch] — todo
+- priority: tightening; milestone: M-git-consumer; needs: HYPERION-SMALL-INTEGER-BUILDERS; basis: 1dc6eb890b820d8a9952caeb2eafbf1e425af94e.
+- scope: `tests/diffusion_range_regressions.rs`, `tests/diffusion_range_boundaries/downstream.rs`.
+- Outcome: the test-local `fn three` (`diffusion_range_regressions.rs:19`) and the sums of ones in `downstream.rs` (`:21`, `:45`, `:114`, `:133`, `:200`) become `T::from_count(n)`, the form `proteus_range_edges.rs:35` in the same directory already uses. Expected values and `assert_eq!` comparisons stay unchanged.
+- Oracle: at the delivering revision `git grep -nE "T::ONE \+ T::ONE|fn three\b|\bthree(::<[A-Za-z]+>)?\(" -- tests` prints nothing (rc 1; 13 lines at the basis) and `cargo nextest run -p hyperion --all-features` passes with the same test names listed by `cargo nextest list`.
+- Next step: apply after HYPERION-SMALL-INTEGER-BUILDERS lands, then delete this block.
 
 <a id="HYPERION-LN10-CONSTANT"></a>
 ## HYPERION-LN10-CONSTANT — Take ln 10 from the scalar trait [patch] — blocked
