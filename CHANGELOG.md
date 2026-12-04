@@ -122,6 +122,13 @@ Packet positions, lattice spacings, and observed distances now use Aequitas `Len
 
 - [arch] Add the separate hyperion-photon-mc workspace member at 0.1.0. Keep the root optical-law API and its no-std dependencies intact.
 
+## 0.1.3 — Unreleased
+
+### Changed
+
+- Store one wavelength grid for the hemoglobin spectra. Binary search the
+  grid and reuse the interpolation bracket for mixed absorption.
+
 ## 0.1.2 — Unreleased
 
 ### Changed

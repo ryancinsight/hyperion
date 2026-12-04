@@ -5,14 +5,24 @@
 //! chromophore revision).
 //!
 //! Spectra are tabulated, not analytic: each is a `&'static` table of
-//! (wavelength, molar extinction) samples, read without allocating, which is
+//! molar extinction samples on a shared wavelength grid, read without allocating, which is
 //! what lets this compile under `no_std`.
+
+use core::fmt;
 
 use aequitas::systems::si::{quantities::ReciprocalLength, units::PerCentimeter};
 use eunomia::{RealField, UnitScalar};
 
 use super::{Absorption, InteractionCoefficient};
 use crate::{TransportError, ValueKind, validation};
+
+const WAVELENGTHS_NM: [u16; 24] = [
+    450, 474, 500, 524, 532, 550, 574, 600, 624, 650, 674, 700, 724, 750, 774, 800, 824, 850, 874,
+    900, 924, 950, 974, 1000,
+];
+const WAVELENGTH_BOUNDS_NM: (u16, u16) =
+    (WAVELENGTHS_NM[0], WAVELENGTHS_NM[WAVELENGTHS_NM.len() - 1]);
+type SpectrumValues = [f64; WAVELENGTHS_NM.len()];
 
 /// Oxyhemoglobin (`HbO₂`) molar extinction, M⁻¹·cm⁻¹ per hemoglobin molecule.
 ///
@@ -24,87 +34,61 @@ use crate::{TransportError, ValueKind, validation};
 /// The page was retrieved on 2026-08-20.
 ///
 /// [prahl]: https://omlc.org/spectra/hemoglobin/summary.html
-const OXYHEMOGLOBIN_SAMPLES: &[(u16, f64)] = &[
-    (450, 62_816.0),
-    (474, 30_113.6),
-    (500, 20_932.8),
-    (524, 29_269.2),
-    (532, 43_876.0),
-    (550, 43_016.0),
-    (574, 53_308.0),
-    (600, 3_200.0),
-    (624, 774.0),
-    (650, 368.0),
-    (674, 285.6),
-    (700, 290.0),
-    (724, 364.0),
-    (750, 518.0),
-    (774, 677.2),
-    (800, 816.0),
-    (824, 944.8),
-    (850, 1_058.0),
-    (874, 1_137.6),
-    (900, 1_198.0),
-    (924, 1_227.2),
-    (950, 1_204.0),
-    (974, 1_150.8),
-    (1000, 1_024.0),
+const OXYHEMOGLOBIN_VALUES: SpectrumValues = [
+    62_816.0, 30_113.6, 20_932.8, 29_269.2, 43_876.0, 43_016.0, 53_308.0, 3_200.0, 774.0, 368.0,
+    285.6, 290.0, 364.0, 518.0, 677.2, 816.0, 944.8, 1_058.0, 1_137.6, 1_198.0, 1_227.2, 1_204.0,
+    1_150.8, 1_024.0,
 ];
 
 /// Deoxyhemoglobin (Hb) molar extinction, M⁻¹·cm⁻¹ per hemoglobin molecule.
 /// These values are transcribed from the source table's `lambda`/`Hb` columns;
 /// the source and molecular/tetramer normalization are those of
-/// [`OXYHEMOGLOBIN_SAMPLES`].
-const DEOXYHEMOGLOBIN_SAMPLES: &[(u16, f64)] = &[
-    (450, 103_292.0),
-    (474, 15_048.4),
-    (500, 20_862.0),
-    (524, 34_397.6),
-    (532, 40_584.0),
-    (550, 53_412.0),
-    (574, 41_716.0),
-    (600, 14_677.2),
-    (624, 5_906.8),
-    (650, 3_750.12),
-    (674, 2_627.64),
-    (700, 1_794.28),
-    (724, 1_244.44),
-    (750, 1_405.24),
-    (774, 1_213.0),
-    (800, 761.72),
-    (824, 693.48),
-    (850, 691.32),
-    (874, 714.08),
-    (900, 761.84),
-    (924, 776.64),
-    (950, 602.24),
-    (974, 402.28),
-    (1000, 206.784),
+/// [`OXYHEMOGLOBIN_VALUES`].
+const DEOXYHEMOGLOBIN_VALUES: SpectrumValues = [
+    103_292.0, 15_048.4, 20_862.0, 34_397.6, 40_584.0, 53_412.0, 41_716.0, 14_677.2, 5_906.8,
+    3_750.12, 2_627.64, 1_794.28, 1_244.44, 1_405.24, 1_213.0, 761.72, 693.48, 691.32, 714.08,
+    761.84, 776.64, 602.24, 402.28, 206.784,
 ];
 
 /// A tabulated molar-extinction spectrum, sampled in ascending wavelength.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct ExtinctionSpectrum {
-    samples: &'static [(u16, f64)],
+    values: &'static SpectrumValues,
+}
+
+impl fmt::Debug for ExtinctionSpectrum {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let samples = fmt::from_fn(|f| {
+            f.debug_list()
+                .entries(
+                    WAVELENGTHS_NM
+                        .iter()
+                        .copied()
+                        .zip(self.values.iter().copied()),
+                )
+                .finish()
+        });
+        f.debug_struct("ExtinctionSpectrum")
+            .field("samples", &samples)
+            .finish()
+    }
 }
 
 /// Oxyhemoglobin spectrum.
 pub const OXYHEMOGLOBIN: ExtinctionSpectrum = ExtinctionSpectrum {
-    samples: OXYHEMOGLOBIN_SAMPLES,
+    values: &OXYHEMOGLOBIN_VALUES,
 };
 
 /// Deoxyhemoglobin spectrum.
 pub const DEOXYHEMOGLOBIN: ExtinctionSpectrum = ExtinctionSpectrum {
-    samples: DEOXYHEMOGLOBIN_SAMPLES,
+    values: &DEOXYHEMOGLOBIN_VALUES,
 };
 
 impl ExtinctionSpectrum {
     /// Inclusive wavelength bounds of the table, in nanometres.
     #[must_use]
     pub const fn wavelength_bounds_nm(&self) -> (u16, u16) {
-        // Both tables are non-empty consts; indexing is in bounds by
-        // construction, and the samples are ascending.
-        (self.samples[0].0, self.samples[self.samples.len() - 1].0)
+        WAVELENGTH_BOUNDS_NM
     }
 
     /// Molar extinction at `wavelength_nm`, linearly interpolated between the
@@ -123,7 +107,18 @@ impl ExtinctionSpectrum {
     /// past them would return a number the source data does not support, so
     /// this rejects instead of clamping.
     pub fn molar_extinction<T: RealField>(&self, wavelength_nm: T) -> Result<T, TransportError<T>> {
-        let (low, high) = self.wavelength_bounds_nm();
+        Ok(WavelengthBracket::new(wavelength_nm)?.evaluate(self.values))
+    }
+}
+
+enum WavelengthBracket<T> {
+    Knot(usize),
+    Between { upper: usize, fraction: T },
+}
+
+impl<T: RealField> WavelengthBracket<T> {
+    fn new(wavelength_nm: T) -> Result<Self, TransportError<T>> {
+        let (low, high) = WAVELENGTH_BOUNDS_NM;
         let minimum = T::from_f64(f64::from(low));
         let maximum = T::from_f64(f64::from(high));
         if !(wavelength_nm >= minimum && wavelength_nm <= maximum) {
@@ -134,24 +129,28 @@ impl ExtinctionSpectrum {
             });
         }
 
-        let mut previous = self.samples[0];
-        for &(sample_nm, epsilon) in self.samples {
-            let sample = T::from_f64(f64::from(sample_nm));
-            if sample == wavelength_nm {
-                return Ok(T::from_f64(epsilon));
-            }
-            if sample > wavelength_nm {
-                let (lower_nm, lower_eps) = previous;
-                let lower = T::from_f64(f64::from(lower_nm));
-                let span = sample - lower;
-                let t = (wavelength_nm - lower) / span;
-                let lower_eps = T::from_f64(lower_eps);
-                return Ok(lower_eps + t * (T::from_f64(epsilon) - lower_eps));
-            }
-            previous = (sample_nm, epsilon);
+        let upper =
+            WAVELENGTHS_NM.partition_point(|&nm| T::from_f64(f64::from(nm)) < wavelength_nm);
+        let sample = T::from_f64(f64::from(WAVELENGTHS_NM[upper]));
+        if sample == wavelength_nm {
+            return Ok(Self::Knot(upper));
         }
-        // The bounds check above guarantees a bracketing sample was found.
-        Ok(T::from_f64(self.samples[self.samples.len() - 1].1))
+        // The bounded query either matched the first knot or has a lower neighbor.
+        let lower = T::from_f64(f64::from(WAVELENGTHS_NM[upper - 1]));
+        Ok(Self::Between {
+            upper,
+            fraction: (wavelength_nm - lower) / (sample - lower),
+        })
+    }
+
+    fn evaluate(&self, values: &SpectrumValues) -> T {
+        match *self {
+            Self::Knot(index) => T::from_f64(values[index]),
+            Self::Between { upper, fraction } => {
+                let lower = T::from_f64(values[upper - 1]);
+                lower + fraction * (T::from_f64(values[upper]) - lower)
+            }
+        }
     }
 }
 
@@ -179,8 +178,9 @@ pub fn hemoglobin_absorption<T: RealField + UnitScalar>(
         validation::finite_non_negative(ValueKind::ChromophoreConcentration, oxy_molar)?;
     let deoxy_molar =
         validation::finite_non_negative(ValueKind::ChromophoreConcentration, deoxy_molar)?;
-    let oxy_epsilon = OXYHEMOGLOBIN.molar_extinction(wavelength_nm)?;
-    let deoxy_epsilon = DEOXYHEMOGLOBIN.molar_extinction(wavelength_nm)?;
+    let bracket = WavelengthBracket::new(wavelength_nm)?;
+    let oxy_epsilon = bracket.evaluate(OXYHEMOGLOBIN.values);
+    let deoxy_epsilon = bracket.evaluate(DEOXYHEMOGLOBIN.values);
     let per_centimetre = oxy_epsilon * oxy_molar + deoxy_epsilon * deoxy_molar;
     let ln10 = T::from_f64(core::f64::consts::LN_10);
     InteractionCoefficient::new(ReciprocalLength::from_unit::<PerCentimeter>(

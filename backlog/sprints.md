@@ -1,4 +1,4 @@
-# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.7
+# Active development targets — Git law v0.1.3 and photon Monte Carlo v0.4.7
 
 The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -11,6 +11,13 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 - [x] [patch] Mark photon 0.2.0 as released in the changelog using the verified archive provenance. [Patch #136](https://github.com/ryancinsight/hyperion/pull/136)
 
 ## Optical laws — patch, minor and integration sprints
+
+<a id="law-chromophore-lookup-v013"></a>
+### Git-source v0.1.3 — share hemoglobin lookup
+
+- [x] [patch] Store one wavelength grid. Look up the interpolation bracket once for mixed absorption and preserve exact knots and sub-knot arithmetic across four scalar types.
+- [x] [patch] Compare paired timings and allocations. Pass 223 patch compatibility checks, 18 Rust 1.95 law tests with default features disabled, and 18 pinned consumer tests. [Sprint evidence](../gap_audit.md#law-chromophore-lookup-v013)
+- [ ] [patch] Pass hosted checks and merge the Git-source patch. The registry law line retains its separate maintenance checklist below.
 
 ### v0.3.1 — compatible maintenance of the published law line
 
@@ -134,7 +141,8 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 
 - [x] [patch] Inline movement, snapping and finiteness checks. Share the position predicate with launching and verify that snap order preserves a valid face crossing after an intermediate overflow.
 - [x] [patch] Compare the five prepared workloads. Pass 223 patch compatibility checks, 35 tests and one doctest from the Rust 1.95 archive, and both local locked consumer checks. [Sprint evidence](../gap_audit.md#packet-checked-movement-v047)
-- [ ] [patch] Pass hosted checks and merge. Record registry delivery.
+- [x] [patch] Pass all three [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47391261180) and merge at `9f6137115652`. [Hyperion #159](https://github.com/ryancinsight/hyperion/pull/159)
+- [ ] [patch] Record registry delivery.
 
 <a id="major-version-sprints"></a>
 ## Major-version sprints — independent promotions

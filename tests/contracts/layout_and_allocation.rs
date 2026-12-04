@@ -30,6 +30,10 @@ static ALLOCATOR: CountingAllocator<System> = CountingAllocator::new(System);
 fn transparent_domain_types_preserve_quantity_layout() {
     assert_eq!(size_of::<Absorption>(), 0);
     assert_eq!(
+        size_of::<hyperion::coefficient::ExtinctionSpectrum>(),
+        size_of::<&f64>()
+    );
+    assert_eq!(
         size_of::<InteractionCoefficient<f64, Absorption>>(),
         size_of::<ReciprocalLength<f64>>()
     );
@@ -161,4 +165,57 @@ fn validated_diffusion_query_resources() {
     measure_queries::<f64>();
     measure_queries::<F32>();
     measure_queries::<F64>();
+}
+
+#[test]
+#[ignore = "run in release mode for matched chromophore query measurements"]
+#[expect(
+    clippy::print_stdout,
+    reason = "the benchmark reports timing and checksums"
+)]
+fn chromophore_query_resources() {
+    use eunomia::{F32, F64, RealField, UnitScalar};
+    use hyperion::coefficient::{OXYHEMOGLOBIN, hemoglobin_absorption};
+    use std::{hint::black_box, time::Instant};
+
+    fn queries<T: RealField + UnitScalar>(name: &str, query: impl Fn(T) -> T) {
+        const QUERIES: u32 = 500_000;
+        let wavelengths =
+            [450.0, 474.25, 532.0, 605.5, 702.75, 812.0, 961.5, 1000.0].map(T::from_f64);
+        let ((sum, elapsed), allocations) = measure(|| {
+            let start = Instant::now();
+            let mut sum = T::ZERO;
+            for (_, wavelength) in (0..QUERIES).zip(wavelengths.iter().cycle()) {
+                sum += black_box(query(black_box(*wavelength)));
+            }
+            (black_box(sum), start.elapsed().as_secs_f64())
+        });
+        assert!(sum.is_finite());
+        assert_eq!(allocations, AllocationDelta::default());
+        println!(
+            "{name} {} ns/query={:.3} checksum={sum:?} allocations=0",
+            core::any::type_name::<T>(),
+            1e9 * elapsed / f64::from(QUERIES)
+        );
+    }
+
+    fn measure_scalar<T: RealField + UnitScalar>() {
+        queries::<T>("single", |wavelength| {
+            OXYHEMOGLOBIN
+                .molar_extinction(wavelength)
+                .expect("wavelength in range")
+        });
+        let [oxy, deoxy] = [1e-4, 2e-4].map(T::from_f64);
+        queries::<T>("mixed", |wavelength| {
+            hemoglobin_absorption(wavelength, black_box(oxy), black_box(deoxy))
+                .expect("valid absorption")
+                .quantity()
+                .into_base()
+        });
+    }
+
+    measure_scalar::<f32>();
+    measure_scalar::<f64>();
+    measure_scalar::<F32>();
+    measure_scalar::<F64>();
 }

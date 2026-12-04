@@ -90,7 +90,15 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - scope: inlined packet advancement, rounded face snapping, and the launch and transport position predicate.
 - Outcome: v0.4.7 keeps movement and its validation together and reuses one typed position check.
 - Oracle: the snapped coordinate replaces the computed coordinate before the finite-position test. Invalid paths retain their typed errors, and the prepared tracer preserves tallies and its allocation count.
-- Next step: record hosted and registry evidence in the [v0.4.7 checklist](backlog/sprints.md#packet-checked-movement-v047).
+- Next step: record registry evidence in the [v0.4.7 checklist](backlog/sprints.md#packet-checked-movement-v047). Source merged at `9f6137115652`. [Hyperion #159](https://github.com/ryancinsight/hyperion/pull/159)
+
+<a id="HYPERION-LAW-CHROMOPHORE-LOOKUP"></a>
+## HYPERION-LAW-CHROMOPHORE-LOOKUP — Share the hemoglobin wavelength grid [patch] — todo
+- priority: tightening; milestone: M-law-1.0; needs: none; basis: 9f61371156529064a48b1b114f578360730788ec.
+- scope: spectral storage, wavelength search and mixed absorption.
+- Outcome: Git-source v0.1.3 stores one grid and uses one interpolation bracket for both spectra.
+- Oracle: all knots and sub-knot samples preserve results in four scalar types. Check the typed mixed coefficient, allocations, patch compatibility, and a pinned Rust 1.95 consumer.
+- Next step: record the hosted checks and source merge in the [v0.1.3 checklist](backlog/sprints.md#law-chromophore-lookup-v013).
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo
