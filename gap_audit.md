@@ -267,6 +267,30 @@ passed 34 tests and one doctest. Local locked candidate rehearsals passed
 106 Kwavers optics-related tests and seven Atlas CT/MR tests.
 [Paired measurements](docs/verification/photon-mc-estimators.md#launch-validation-in-v046)
 
+[Hyperion #150](https://github.com/ryancinsight/hyperion/pull/150) merged
+at `541ec4b0f87b` after the required checks passed. The earlier v0.4.5
+consumer rollout merged in [Kwavers #1218](https://github.com/ryancinsight/kwavers/pull/1218)
+and [Atlas #909](https://github.com/ryancinsight/atlas/pull/909). The
+current Kwavers lock has since advanced to a v0.4.6 Git revision.
+
+<a id="packet-checked-movement-v047"></a>
+## Checked packet movement v0.4.7
+
+The monomorphized transporter inlines checked movement. A nonfinite
+length returns before the packet position changes. On a face crossing the
+rounded face coordinate overrides the computed position on that axis
+before the finite-position test. Launch and advancement use the same
+predicate. The regression exercises intermediate overflow corrected by
+snapping, overflow on an unsnapped axis, and a nonfinite path length.
+
+The workspace passed 80 tests, two doctests, strict Clippy and Rustdoc,
+lockfile and supply-chain checks, and three examples. The Rust 1.95
+archive passed 35 tests and one doctest. All 223 patch compatibility
+checks passed against the current v0.4.6 source. Locked local consumer
+rehearsals passed 106 Kwavers optics-related tests and seven Atlas CT/MR
+transport tests.
+[Paired measurements](docs/verification/photon-mc-estimators.md#checked-movement-in-v047)
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).

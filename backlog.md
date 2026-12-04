@@ -82,7 +82,15 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - scope: launch validation for typed packet traces and the boundaries of the unit-direction check.
 - Outcome: v0.4.6 uses one inline gate and rejects invalid direction norms with the same inclusive bounds.
 - Oracle: both norm boundaries pass, adjacent rejected directions and NaN retain the typed error, and an invalid launch still leaves the RNG and tallies untouched. Compare five fixed-seed workloads in both prepared and one-shot traces.
-- Next step: record source merge and registry evidence in the [v0.4.6 checklist](backlog/sprints.md#packet-launch-validation-v046).
+- Next step: record registry evidence in the [v0.4.6 checklist](backlog/sprints.md#packet-launch-validation-v046). Source merged at `541ec4b0f87b`. [Hyperion #150](https://github.com/ryancinsight/hyperion/pull/150)
+
+<a id="HYPERION-PACKET-CHECKED-MOVEMENT"></a>
+## HYPERION-PACKET-CHECKED-MOVEMENT — Share checked packet movement [patch] — todo
+- priority: tightening; milestone: M-packet-1.0; needs: HYPERION-PACKET-LAUNCH-VALIDATION; basis: b535781c3bcd9a650ef9b87c323308ff43ac5d8e.
+- scope: inlined packet advancement, rounded face snapping, and the launch and transport position predicate.
+- Outcome: v0.4.7 keeps movement and its validation together and reuses one typed position check.
+- Oracle: the snapped coordinate replaces the computed coordinate before the finite-position test. Invalid paths retain their typed errors, and the prepared tracer preserves tallies and its allocation count.
+- Next step: record hosted and registry evidence in the [v0.4.7 checklist](backlog/sprints.md#packet-checked-movement-v047).
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo

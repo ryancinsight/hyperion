@@ -2,6 +2,13 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.4.7 — Unreleased
+
+### Changed
+
+- Inline checked packet movement, including face snapping, and share its
+  finite-position predicate with launch validation.
+
 ## hyperion-photon-mc 0.4.6 — Unreleased
 
 ### Changed

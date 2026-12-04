@@ -1,7 +1,7 @@
 //! Validation at the checked tracing boundary.
 use super::{Cell, Estimator, Material};
 use crate::photon::Photon;
-use aequitas::systems::si::quantities::{Dimensionless, Length};
+use aequitas::systems::si::quantities::Dimensionless;
 
 /// Invalid input or an unrepresentable state encountered during transport.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,11 +53,7 @@ impl std::error::Error for TraceError {}
 #[inline]
 pub(super) fn launch(ray: &Photon, estimator: Estimator) -> Result<(), TraceError> {
     const UNIT_TOLERANCE: f64 = 8.0 * f64::EPSILON;
-    if !ray
-        .position
-        .iter()
-        .all(|p: &Length| p.into_base().is_finite())
-    {
+    if !ray.has_finite_position() {
         return Err(TraceError::Position);
     }
     let [x, y, z] = ray.direction.map(Dimensionless::into_base);
