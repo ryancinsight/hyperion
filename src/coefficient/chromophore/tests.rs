@@ -164,8 +164,11 @@ fn absorption_follows_beer_lambert_at_an_isosbestic_point() {
 /// its concentration and multiplies (3); the sum adds one (4); the product
 /// with the converted ln 10 adds that conversion and the multiplication (6);
 /// the per-metre scaling by 100, exact in every format, adds one multiplication
-/// (7). Extinctions that are exact in `T`, as at 532 nm in `f32`, make it 6.
+/// (7).
 const T_CHAIN_ROUNDINGS: f64 = 7.0;
+/// Rounding of one extinction conversion; it drops out of the chain when both
+/// extinctions convert exactly to `T`, as at 532 nm in `f32`.
+const EXTINCTION_CONVERSION_ROUNDINGS: f64 = 1.0;
 /// Rounding steps of the `f64` reference on the same chain: two products' worth
 /// of multiplication and the sum (2), the ln 10 product (3) and the per-metre
 /// scaling (4); its inputs are the exact `f64` values the `T` path converts.
@@ -187,10 +190,11 @@ fn rounding_growth(roundings: f64, unit_roundoff: f64) -> f64 {
 ///
 /// A `T` with the precision of `f64` performs the same IEEE operations on the
 /// same operands, so the results are bit-identical and any other association
-/// of the 100 factor fails. Otherwise, with `|theta_T| <= growth(7, u_T)` and
+/// of the 100 factor fails. Otherwise, with `|theta_T| <= growth(n_T, u_T)` and
 /// `|theta_ref| <= growth(4, u_f64)` the two results are `x (1 + theta)`, and
 /// their relative difference is at most
-/// `(growth_T + growth_ref) / (1 - growth_ref)`.
+/// `(growth_T + growth_ref) / (1 - growth_ref)`, where `n_T` is 7, or 6 when
+/// both extinctions are exact in `T`.
 fn assert_absorption_scales_by_ln10_and_centimetres<T: RealField + UnitScalar>() {
     let (wavelength, oxy_extinction, deoxy_extinction) = PRAHL_OMLC_SOURCE_SAMPLES[4];
     let (oxy_molar, deoxy_molar) = (1.0e-4_f64, 2.0e-4_f64);
@@ -217,7 +221,15 @@ fn assert_absorption_scales_by_ln10_and_centimetres<T: RealField + UnitScalar>()
         );
         return;
     }
-    let growth_t = rounding_growth(T_CHAIN_ROUNDINGS, unit_roundoff);
+    let extinctions_exact = [oxy_extinction, deoxy_extinction]
+        .into_iter()
+        .all(|extinction| T::from_f64(extinction).to_f64().to_bits() == extinction.to_bits());
+    let chain_roundings = if extinctions_exact {
+        T_CHAIN_ROUNDINGS - EXTINCTION_CONVERSION_ROUNDINGS
+    } else {
+        T_CHAIN_ROUNDINGS
+    };
+    let growth_t = rounding_growth(chain_roundings, unit_roundoff);
     let growth_reference = rounding_growth(REFERENCE_CHAIN_ROUNDINGS, reference_roundoff);
     let bound = (growth_t + growth_reference) / (1.0 - growth_reference);
     let relative = ((got - expected) / expected).abs();
