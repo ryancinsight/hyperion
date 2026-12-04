@@ -1,17 +1,12 @@
 //! Native evaluation of the finite diffusion range identities.
 use eunomia::RealField;
 
-#[inline]
-pub(super) fn three<T: RealField>() -> T {
-    T::ONE + T::ONE + T::ONE
-}
-
 /// When 3s overflows, 1/s is a positive subnormal and dividing it by 3
 /// cannot underflow to zero for the provider's binary32/64 formats. Keep
 /// 1/(3s) otherwise: taking 1/s first can overflow for small admitted s.
 #[inline]
 pub(super) fn diffusion<T: RealField>(transport: T) -> T {
-    let denominator = three::<T>() * transport;
+    let denominator = T::from_count(3) * transport;
     if denominator.is_finite() {
         denominator.recip()
     } else {
@@ -22,7 +17,7 @@ pub(super) fn diffusion<T: RealField>(transport: T) -> T {
 #[cold]
 #[inline(never)]
 fn large_diffusion<T: RealField>(transport: T) -> T {
-    transport.recip() / three::<T>()
+    transport.recip() / T::from_count(3)
 }
 
 /// In the provider's IEEE binary encodings, one and one-half have zero
@@ -31,7 +26,7 @@ fn large_diffusion<T: RealField>(transport: T) -> T {
 /// the minimum normal value. No scaling call or scalar widening is needed.
 #[inline]
 fn minimum_normal<T: RealField>() -> T {
-    T::ONE.bitxor(T::ONE / (T::ONE + T::ONE))
+    T::ONE.bitxor(T::ONE / T::from_count(2))
 }
 
 /// The caller retains the documented nonfinite-radicand rejection first.
@@ -65,9 +60,9 @@ fn small_effective<T: RealField>(absorption: T, transport: T) -> T {
     let exponent = a_exponent + t_exponent;
     // a,t are exact in [1,2). The product is in [3,12); an odd exponent
     // contributes another 2, giving [6,24). All root intermediates are normal.
-    let mut product = three::<T>() * a * t;
+    let mut product = T::from_count(3) * a * t;
     if exponent & 1 != 0 {
-        product *= T::ONE + T::ONE;
+        product *= T::from_count(2);
     }
     // Euclidean division also handles odd negative exponents correctly.
     product.sqrt().scale_binary(exponent.div_euclid(2))
