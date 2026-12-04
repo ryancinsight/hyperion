@@ -229,18 +229,10 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
         let face_depth = mat.extinction * distance;
         let collision = depth.collision_distance(mat.extinction, face_depth);
         let length = collision.unwrap_or(distance);
-        if !length.into_base().is_finite() {
-            return Err(TraceError::Numerical(cell));
-        }
-        ray.advance(length);
-        if collision.is_none() {
-            ray.position[hit.axis] = Length::from_base(hit.coordinate);
-        }
-        if !ray
-            .position
-            .iter()
-            .all(|point| point.into_base().is_finite())
-        {
+        let face = collision
+            .is_none()
+            .then_some((hit.axis, Length::from_base(hit.coordinate)));
+        if !ray.advance_checked(length, face) {
             return Err(TraceError::Numerical(cell));
         }
         observer.segment(cell, mat, length, ray.weight);

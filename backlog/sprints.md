@@ -1,4 +1,4 @@
-# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.6
+# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.7
 
 The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -92,7 +92,7 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 - [x] [patch] Remove the initial ballistic regression by borrowing the Gaia grid and inlining the prepared trace. Two paired series measured +33.36% and +35.31% on the one-voxel benchmark with matching tallies and zero allocations.
 - [x] [patch] Verify the Gaia v0.1.0 registry checksum and source revision, pin the registry provider, and pass 31 tests and one doctest from the normalized Hyperion archive on Rust 1.95. [Registry package](https://crates.io/crates/gaia-cartesian/0.1.0)
 - [x] [patch] Pass all three [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47147328732) and merge the registry-backed packet crate at `c60ed9d1c891`. [Hyperion #143](https://github.com/ryancinsight/hyperion/pull/143)
-- [ ] [patch] Refresh the Kwavers and Atlas CT/MR pins.
+- [x] [patch] Refresh the Kwavers and Atlas CT/MR pins through the [v0.4.5 rollout](#packet-normal-incidence-v045).
 - [ ] [patch] Record the v0.4.2 registry release receipt.
 
 <a id="packet-flight-state-v043"></a>
@@ -118,7 +118,7 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 - [x] [patch] Share scaled Fresnel power and skip tangent reconstruction for exact axial transmission. Compare both polarizations and exercise signed-zero tangents, near-axis rays and extreme indices.
 - [x] [patch] Compare five seeded workloads and pass 223 patch compatibility checks, 34 tests and one doctest from the Rust 1.95 archive, and both local locked consumer checks. [Sprint evidence](../gap_audit.md#packet-normal-incidence-v045)
 - [x] [patch] Pass hosted checks and merge at `0aaa3732539b`. [Hyperion #148](https://github.com/ryancinsight/hyperion/pull/148) · [CI](https://github.com/ryancinsight/hyperion/actions/runs/47240733343)
-- [ ] [patch] Merge [Kwavers #1218](https://github.com/ryancinsight/kwavers/pull/1218) and [Atlas #909](https://github.com/ryancinsight/atlas/pull/909), which advance the production pins to v0.4.5.
+- [x] [patch] Merge [Kwavers #1218](https://github.com/ryancinsight/kwavers/pull/1218) and [Atlas #909](https://github.com/ryancinsight/atlas/pull/909), which advanced the consumers to v0.4.5.
 - [ ] [patch] Record registry delivery.
 
 <a id="packet-launch-validation-v046"></a>
@@ -126,6 +126,14 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 
 - [x] [patch] Inline the common launch gate and use one inclusive unit-direction interval. Cover both interval boundaries, overflow, infinity and NaN before any tally or RNG use.
 - [x] [patch] Compare five prepared and one-shot workloads. Pass 223 patch compatibility checks, 34 tests and one doctest from the Rust 1.95 archive, and both local locked consumer checks. [Sprint evidence](../gap_audit.md#packet-launch-validation-v046)
+- [x] [patch] Pass all three [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47245357405) and merge at `541ec4b0f87b`. [Hyperion #150](https://github.com/ryancinsight/hyperion/pull/150)
+- [ ] [patch] Record registry delivery.
+
+<a id="packet-checked-movement-v047"></a>
+### v0.4.7 — share checked packet movement
+
+- [x] [patch] Inline movement, snapping and finiteness checks. Share the position predicate with launching and verify that snap order preserves a valid face crossing after an intermediate overflow.
+- [x] [patch] Compare the five prepared workloads. Pass 223 patch compatibility checks, 35 tests and one doctest from the Rust 1.95 archive, and both local locked consumer checks. [Sprint evidence](../gap_audit.md#packet-checked-movement-v047)
 - [ ] [patch] Pass hosted checks and merge. Record registry delivery.
 
 <a id="major-version-sprints"></a>

@@ -316,3 +316,26 @@ was +1.20%. All printed tallies matched, and tracing allocated zero times
 in both builds. Two loop experiments were excluded. The no-roulette
 specialization slowed ballistic tracing by 12.79%, and the countdown
 budget substitution showed no consistent gain.
+
+## Checked movement in v0.4.7
+
+The tracer inlines checked movement and snaps the selected face before
+checking the final coordinates. Launch shares the same finite-position
+check. Both revisions store the same packet fields and allocated zero
+times on the tracing thread.
+
+On macOS arm64 with Rust 1.97.0, the fixed-seed prepared comparison gave
+the following median per-pair throughput changes against v0.4.6.
+
+| Workload | Trial, 9 pairs | Final, 11 pairs |
+| --- | ---: | ---: |
+| Homogeneous | +0.27% | −0.15% |
+| Heterogeneous | +1.46% | +1.61% |
+| Ballistic | −1.12% | −0.79% |
+| Oblique refracting | +6.85% | +6.37% |
+| Axial refracting | +0.99% | +1.03% |
+
+The oblique final medians were 1.41 million packets per second on the
+baseline and 1.50 million on the candidate. Absorption, escape, and
+weighted track matched at the reported precision in both series.
+Ballistic and homogeneous differences were within run-to-run variation.
