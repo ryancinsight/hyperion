@@ -133,6 +133,32 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - Oracle: the packet capability exit, SemVer and normalized package checks, archive receipt, and clean resolution by both real callers pass.
 - Next step: qualify the packet candidate. The repository closes after both stable receipts and the Atlas cohort check.
 
+<a id="HYPERION-LITERAL-LET-BOUND"></a>
+## HYPERION-LITERAL-LET-BOUND — Detect a let-bound literal that reaches from_f64 [patch] — todo
+- priority: verification; milestone: M-git-consumer; needs: none; basis: 3c6978c32cd512e2e959ab6a12108891b3462186.
+- scope: `src/coefficient`, `src/reference`; the detector belongs to the stack-owned conformance scan.
+- Outcome: the form `let x = <float literal>; ... T::from_f64(x)` is rejected by a committed
+  check, closing the limit the literal-conversion oracle states (a literal under an allow-listed
+  name or on the next line passes the line-based grep).
+- Oracle: `rg -nU --pcre2 -o "let (mut )?(\w+)(: f64)? = -?[0-9][0-9_.eE+-]*(_f64)?;[^;]*?from_f64\(\2\)" src crates`
+  prints nothing at the basis (rc 1) and prints the two lines of a scratch fixture
+  `let epsilon = 100.0;` / `T::from_f64(epsilon)` (rc 0); `git grep` cannot run it, being line-based.
+- Next step: add the pattern as a class with that fixture to the scan's detector table and baseline row.
+- Source: hyperion#130 judge verdict 1 (F1).
+
+<a id="HYPERION-SMALL-INTEGER-BUILDERS"></a>
+## HYPERION-SMALL-INTEGER-BUILDERS — One builder for small integers in T [patch] — todo
+- priority: tightening; milestone: M-git-consumer; needs: none; basis: 3c6978c32cd512e2e959ab6a12108891b3462186.
+- scope: `src/transport/diffusion/range.rs`, `src/reference/nist.rs`.
+- Outcome: `T::ONE + T::ONE + T::ONE` has one definition. It is `pub(super) fn three` at
+  `range.rs:5` and inline at `nist.rs:136`; the shared home is the deepest common ancestor of
+  `transport::diffusion` and `reference::nist`, or an upstream eunomia constant if its
+  `RealField` gains one (search first).
+- Oracle: `git grep -nE "T::ONE \+ T::ONE \+ T::ONE" -- src` prints exactly one line (two at the
+  basis); `cargo nextest run -p hyperion --all-features` passes.
+- Next step: search eunomia for a small-integer constant, otherwise add a crate-internal leaf and call it from both sites.
+- Source: hyperion#130 judge verdict 1 (F4).
+
 <a id="HYPERION-LN10-CONSTANT"></a>
 ## HYPERION-LN10-CONSTANT — Take ln 10 from the scalar trait [patch] — blocked
 - priority: tightening; milestone: M-git-consumer; needs: none; basis: b840f71cabb398bd43c8ab5e93e5646380f3c065.
