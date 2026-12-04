@@ -135,8 +135,8 @@ fn validated_diffusion_query_resources() {
         let ((sum, elapsed), allocations) = measure(|| {
             let begin = Instant::now();
             let mut sum = T::ZERO;
-            for i in 0..QUERIES {
-                let pair = black_box(&pairs[i as usize % pairs.len()]);
+            for (_, pair) in (0..QUERIES).zip(pairs.iter().cycle()) {
+                let pair = black_box(pair);
                 let transport = pair.transport_coefficient().expect("finite transport");
                 let albedo = pair.transport_albedo().expect("defined albedo");
                 let diffusion = pair.diffusion_coefficient().expect("finite diffusion");
