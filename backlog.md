@@ -2,7 +2,7 @@
 
 [Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
 
-The [sprint checklist](checklist.md) sequences the law and packet release lines. The [milestone ladder](backlog/milestones.md) binds capability exits to their workspace packages. The [audit](gap_audit.md#december-2026-sprint-baseline) records the starting evidence.
+The [sprint checklist](backlog/sprints.md) sequences the law and packet release lines. The [milestone ladder](backlog/milestones.md) binds capability exits to their workspace packages. The [audit](gap_audit.md#december-2026-sprint-baseline) records the starting evidence.
 
 <a id="HYPERION-LAW-LINEAGE"></a>
 ## HYPERION-LAW-LINEAGE — Reconcile Git and published law sources [minor] — todo
@@ -26,7 +26,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: grid traversal, Fresnel sampling, estimator dispatch and paired resource verification.
 - Outcome: v0.3.2 reuses checked bounds and crossing geometry, shares Fresnel sampling, and dispatches the concrete estimator once per packet.
 - Oracle: the fixed-seed harness preserves absorption, escape and track totals at the reported precision with zero tracing-thread allocations. The analytic suite, Rust 1.95 archive, patch API comparison and both isolated consumer checks pass.
-- Next step: record release approval and fresh registry verification in the [v0.3.2 checklist](checklist.md#packet-hot-path-v032). [#140](https://github.com/ryancinsight/hyperion/pull/140) merged after hosted checks.
+- Next step: record release approval and fresh registry verification in the [v0.3.2 checklist](backlog/sprints.md#packet-hot-path-v032). [#140](https://github.com/ryancinsight/hyperion/pull/140) merged after hosted checks.
 
 <a id="HYPERION-PACKET-CONSUMERS"></a>
 ## HYPERION-PACKET-CONSUMERS — Verify Kwavers and registered CT/MR transport [minor] — todo
@@ -58,7 +58,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: deferred vacuum sampling, residual optical depth and validation at launch and neighboring voxels.
 - Outcome: v0.4.3 stores the flight state in one scalar and uses one inline material predicate inside the specialized packet loops.
 - Oracle: the signed-zero and full-precision draw cases preserve deferred depth and RNG order, the optical and transport checks pass, and paired measurements preserve tallies and zero tracing allocations.
-- Next step: record registry delivery in the [v0.4.3 checklist](checklist.md#packet-flight-state-v043). Source merged at `443c2342f752`. [Hyperion #146](https://github.com/ryancinsight/hyperion/pull/146)
+- Next step: record registry delivery in the [v0.4.3 checklist](backlog/sprints.md#packet-flight-state-v043). Source merged at `443c2342f752`. [Hyperion #146](https://github.com/ryancinsight/hyperion/pull/146)
 
 <a id="HYPERION-PACKET-CARTESIAN-REFRACTION"></a>
 ## HYPERION-PACKET-CARTESIAN-REFRACTION — Specialize voxel-face refraction [patch] — todo
@@ -66,7 +66,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: Cartesian Fresnel interactions, shared Snell scaling and the prepared-trace resource benchmark.
 - Outcome: v0.4.4 scales and reduces a two-component tangent for each axis using the same interface sampling and scaling as the arbitrary-normal path.
 - Oracle: match direction bits and RNG advancement against the full Cartesian calculation, including signed-zero tangents, critical incidence and extreme index ratios. Compare throughput and tallies in a lossless refracting grid and the three existing workloads.
-- Next step: record delivery evidence in the [v0.4.4 checklist](checklist.md#packet-cartesian-refraction-v044). Source merged at `150300edc3112`. [Hyperion #147](https://github.com/ryancinsight/hyperion/pull/147)
+- Next step: record delivery evidence in the [v0.4.4 checklist](backlog/sprints.md#packet-cartesian-refraction-v044). Source merged at `150300edc3112`. [Hyperion #147](https://github.com/ryancinsight/hyperion/pull/147)
 
 <a id="HYPERION-PACKET-NORMAL-INCIDENCE"></a>
 ## HYPERION-PACKET-NORMAL-INCIDENCE — Specialize axial interface interactions [patch] — todo
@@ -74,7 +74,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: polarization power, exact axial transmission, and the normal-incidence resource fixture.
 - Outcome: v0.4.5 uses a single polarization power at normal incidence and resolves axial transmission without building a tangent.
 - Oracle: preserve bitwise Fresnel, direction and RNG results, including near-axis rays that still require tangent scaling. Retain seeded tallies, zero tracing allocations, patch compatibility and the MSRV archive.
-- Next step: record registry delivery in the [v0.4.5 checklist](checklist.md#packet-normal-incidence-v045). Source merged at `0aaa3732539b`. The downstream pin changes are in [Kwavers #1218](https://github.com/ryancinsight/kwavers/pull/1218) and [Atlas #909](https://github.com/ryancinsight/atlas/pull/909).
+- Next step: record registry delivery in the [v0.4.5 checklist](backlog/sprints.md#packet-normal-incidence-v045). Source merged at `0aaa3732539b`. The downstream pin changes are in [Kwavers #1218](https://github.com/ryancinsight/kwavers/pull/1218) and [Atlas #909](https://github.com/ryancinsight/atlas/pull/909).
 
 <a id="HYPERION-PACKET-LAUNCH-VALIDATION"></a>
 ## HYPERION-PACKET-LAUNCH-VALIDATION — Inline the shared packet launch gate [patch] — todo
@@ -82,7 +82,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: launch validation for typed packet traces and the boundaries of the unit-direction check.
 - Outcome: v0.4.6 uses one inline gate and rejects invalid direction norms with the same inclusive bounds.
 - Oracle: both norm boundaries pass, adjacent rejected directions and NaN retain the typed error, and an invalid launch still leaves the RNG and tallies untouched. Compare five fixed-seed workloads in both prepared and one-shot traces.
-- Next step: record source merge and registry evidence in the [v0.4.6 checklist](checklist.md#packet-launch-validation-v046).
+- Next step: record source merge and registry evidence in the [v0.4.6 checklist](backlog/sprints.md#packet-launch-validation-v046).
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo
@@ -128,7 +128,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 <a id="HYPERION-RELEASE"></a>
 ## HYPERION-RELEASE — Promote the optical-law package to 1.0.0 [major] — blocked
 - priority: feature; milestone: M-law-1.0; needs: HYPERION-LAW-LINEAGE, HYPERION-GIT-CONSUMER, HYPERION-PROTEUS-RANGE-EDGES, HYPERION-DIFFUSION-RANGE-RESOURCE; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
-- Blocker: stable release authority and law capability gates. Re-open when its exact candidate passes the [major-version checklist](checklist.md#major-version-sprints) and the owner authorizes delivery.
+- Blocker: stable release authority and law capability gates. Re-open when its exact candidate passes the [major-version checklist](backlog/sprints.md#major-version-sprints) and the owner authorizes delivery.
 - Outcome: the law v0.5.0 numerical contract enters alpha and promotes through beta, RC and stable.
 - Oracle: the law capability exit, independent SemVer and source/package evidence, and a clean fresh consumer pass. Record the Atlas registry-gate disposition for Git-only law delivery.
 - Next step: build law capability evidence while release approval remains open.
@@ -136,7 +136,7 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 <a id="HYPERION-PACKET-RELEASE"></a>
 ## HYPERION-PACKET-RELEASE — Promote photon Monte Carlo to 1.0.0 [major] — blocked
 - priority: feature; milestone: M-packet-1.0; needs: HYPERION-PACKET-CONSUMERS; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
-- Blocker: stable release authority and packet capability gates. Re-open when its exact candidate passes the [major-version checklist](checklist.md#major-version-sprints) and the owner authorizes delivery.
+- Blocker: stable release authority and packet capability gates. Re-open when its exact candidate passes the [major-version checklist](backlog/sprints.md#major-version-sprints) and the owner authorizes delivery.
 - Outcome: the packet v0.4.0 consumer contract enters alpha and promotes through beta, RC and stable.
 - Oracle: the packet capability exit, SemVer and normalized package checks, archive receipt, and clean resolution by both real callers pass.
 - Next step: qualify the packet candidate. The repository closes after both stable receipts and the Atlas cohort check.
