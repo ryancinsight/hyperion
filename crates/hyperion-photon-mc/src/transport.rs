@@ -3,38 +3,23 @@
 //! reflected packet remains in the incident cell. An observer sees each
 //! travelled segment exactly once, independently of the absorption estimator.
 use crate::{
-    grid::next_face,
-    interfaces::{apply_fresnel, fresnel_reflectance, InterfaceOutcome},
+    interfaces::{apply_axis_fresnel, fresnel_reflectance, InterfaceOutcome},
     photon::Photon,
     scatter::scatter_photon,
 };
 use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
+use gaia_cartesian::CartesianGrid;
 use rand::Rng;
-/// Voxel coordinates in x, y, z order.
-pub type Cell = [usize; 3];
-#[derive(Clone, Copy, Debug)]
-/// Axis-aligned grid with its origin at the lower corner of cell zero.
-pub struct Grid {
-    /// Number of cells on each axis.
-    pub shape: Cell,
-    /// Physical voxel width on each axis.
-    pub spacing: [Length; 3],
-}
-impl Grid {
-    /// Return the containing cell on the half-open grid, or None outside.
-    #[must_use]
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "Floor selects the containing cell; the checks reject negative coordinates and out-of-grid indices."
-    )]
-    pub fn locate(self, p: [Length; 3]) -> Option<Cell> {
-        let q = std::array::from_fn(|a| (p[a] / self.spacing[a]).into_base().floor() as usize);
-        (0..3)
-            .all(|a| p[a].into_base().is_finite() && p[a].into_base() >= 0. && q[a] < self.shape[a])
-            .then_some(q)
-    }
-}
+
+mod estimation;
+mod flight;
+mod geometry;
+mod validation;
+use estimation::CollisionEstimator;
+use flight::FlightDepth;
+pub use geometry::{Cell, Grid, PreparedGrid};
+pub use validation::TraceError;
+
 #[derive(Clone, Copy)]
 /// Optical parameters uniform over one voxel.
 pub struct Material {
@@ -105,91 +90,196 @@ pub enum End {
     /// The launch position lies outside the participating medium.
     Outside,
 }
-/// Track one packet with an externally supplied RNG. The collision limit is
-/// applied after scattering. The optional face limit bounds closed, lossless
-/// domains (e.g. a perfectly reflecting empty box).
+/// Track a packet whose inputs meet the transport contract.
+///
+/// # Panics
+///
+/// Panics on invalid inputs or an unrepresentable transport state. Use
+/// [`try_trace`] to handle errors without panicking.
 pub fn trace<R: Rng, M: Medium, O: Observer>(
     grid: Grid,
-    mut ray: Photon,
+    ray: Photon,
     medium: &M,
     observer: &mut O,
     estimator: Estimator,
     limits: [usize; 2],
     rng: &mut R,
 ) -> End {
-    let Some(mut cell) = grid.locate(ray.position) else {
-        return End::Outside;
-    };
-    let Some(mut mat) = medium.material(cell) else {
-        return End::Outside;
-    };
-    let mut collisions = 0;
-    let mut faces = 0;
-    let mut tau = Dimensionless::from_base(-(-rng.gen::<f64>()).ln_1p());
-    while collisions < limits[0] && faces < limits[1] {
-        let (face, axis, next) =
-            next_face(ray.position, ray.direction, cell, grid.spacing, grid.shape);
-        let collision = tau < mat.extinction * face;
-        let length = if collision {
-            tau / mat.extinction
-        } else {
-            face
+    try_trace(grid, ray, medium, observer, estimator, limits, rng)
+        .unwrap_or_else(|error| panic!("{error}"))
+}
+
+/// Track one packet and return a typed error if transport cannot continue.
+///
+/// `limits` gives the collision and consecutive-face budgets. A zero budget
+/// returns [`End::StepLimit`] for a valid occupied launch without sampling or
+/// scoring. An unoccupied or exterior launch returns [`End::Outside`].
+/// Scattering resets the face count. When the sampled optical depth equals
+/// the optical depth to the next face, resolve the crossing first.
+///
+/// # Errors
+///
+/// Invalid launch inputs and initial material are rejected before sampling
+/// or scoring. Later material, boundary or numerical errors leave preceding
+/// incident-cell tallies intact.
+pub fn try_trace<R: Rng, M: Medium, O: Observer>(
+    grid: Grid,
+    ray: Photon,
+    medium: &M,
+    observer: &mut O,
+    estimator: Estimator,
+    limits: [usize; 2],
+    rng: &mut R,
+) -> Result<End, TraceError> {
+    grid.prepare()?
+        .try_trace(ray, medium, observer, estimator, limits, rng)
+}
+
+impl PreparedGrid {
+    /// Track a packet using the validated geometry of this grid.
+    ///
+    /// Reuse the grid for repeated launches. Each call still checks the
+    /// packet, estimator and material. Face and collision budgets and
+    /// observer ordering are the same as in [`try_trace`].
+    ///
+    /// # Errors
+    ///
+    /// See [`try_trace`] for packet, estimator, material, boundary and
+    /// numerical errors. [`Grid::prepare`] checks the geometry independently.
+    #[inline]
+    pub fn try_trace<R: Rng, M: Medium, O: Observer>(
+        &self,
+        ray: Photon,
+        medium: &M,
+        observer: &mut O,
+        estimator: Estimator,
+        limits: [usize; 2],
+        rng: &mut R,
+    ) -> Result<End, TraceError> {
+        validation::launch(&ray, estimator)?;
+        let Some(cell) = self.locate(ray.position) else {
+            return Ok(End::Outside);
         };
-        observer.segment(cell, mat, length, ray.weight);
-        ray.advance(length);
-        if collision {
-            match estimator {
-                Estimator::Analog => {
-                    if Dimensionless::from_base(rng.gen::<f64>()) * mat.extinction < mat.absorption
-                    {
-                        observer.absorb(cell, ray.weight);
-                        return End::Absorbed;
-                    }
-                }
-                Estimator::Weighted {
+        let Some(material) = medium.material(cell) else {
+            return Ok(End::Outside);
+        };
+        if !validation::valid_material(&material) {
+            return Err(TraceError::Material(cell));
+        }
+        if limits.contains(&0) {
+            return Ok(End::StepLimit);
+        }
+
+        match estimator {
+            Estimator::Analog => integrate(
+                &self.grid,
+                ray,
+                medium,
+                observer,
+                &estimation::Analog,
+                limits,
+                rng,
+                (cell, material),
+            ),
+            Estimator::Weighted {
+                threshold,
+                survival,
+            } => integrate(
+                &self.grid,
+                ray,
+                medium,
+                observer,
+                &estimation::Weighted {
                     threshold,
                     survival,
-                } => {
-                    let loss = ray.weight * (mat.absorption / mat.extinction);
-                    ray.weight -= loss;
-                    observer.absorb(cell, loss);
-                    if ray.weight.into_base() == 0. {
-                        return End::Absorbed;
-                    }
-                    if ray.weight < threshold {
-                        if rng.gen::<f64>() >= survival.into_base() {
-                            return End::Roulette;
-                        }
-                        ray.weight = ray.weight / survival;
-                    }
-                }
+                },
+                limits,
+                rng,
+                (cell, material),
+            ),
+        }
+    }
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Trace inputs and the validated launch interact in one packet loop."
+)]
+#[inline]
+fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
+    grid: &CartesianGrid,
+    mut ray: Photon,
+    medium: &M,
+    observer: &mut O,
+    estimator: &E,
+    limits: [usize; 2],
+    rng: &mut R,
+    (mut cell, mut mat): (Cell, Material),
+) -> Result<End, TraceError> {
+    let mut collisions = 0;
+    let mut faces = 0;
+    let mut depth = FlightDepth::launch(rng, mat.extinction);
+    while collisions < limits[0] && faces < limits[1] {
+        let hit = grid.crossing(
+            ray.position.map(Length::into_base),
+            ray.direction.map(Dimensionless::into_base),
+            cell,
+        );
+        let distance = Length::from_base(hit.distance);
+        let face_depth = mat.extinction * distance;
+        let collision = depth.collision_distance(mat.extinction, face_depth);
+        let length = collision.unwrap_or(distance);
+        if !length.into_base().is_finite() {
+            return Err(TraceError::Numerical(cell));
+        }
+        ray.advance(length);
+        if collision.is_none() {
+            ray.position[hit.axis] = Length::from_base(hit.coordinate);
+        }
+        if !ray
+            .position
+            .iter()
+            .all(|point| point.into_base().is_finite())
+        {
+            return Err(TraceError::Numerical(cell));
+        }
+        observer.segment(cell, mat, length, ray.weight);
+        if collision.is_some() {
+            if let Some(end) = estimator.collide(&mut ray, cell, mat, observer, rng)? {
+                return Ok(end);
             }
             scatter_photon(&mut ray, mat.anisotropy, rng);
-            tau = Dimensionless::from_base(-(-rng.gen::<f64>()).ln_1p());
+            depth.scatter(rng);
             collisions += 1;
             faces = 0;
         } else {
             faces += 1;
-            tau = Dimensionless::from_base((tau - mat.extinction * face).into_base().max(0.));
+            depth.cross_face(face_depth);
+            let axis = hit.axis;
             let positive = ray.direction[axis].into_base() > 0.;
-            let next = next.map(|(i, j, k)| [i, j, k]);
+            let next = grid.adjacent(cell, axis, positive);
             if let Some((adj, other)) = next.and_then(|v| medium.material(v).map(|m| (v, m))) {
+                if !validation::valid_material(&other) {
+                    return Err(TraceError::Material(adj));
+                }
                 if other.index != mat.index {
-                    let mut normal = [0.; 3];
-                    normal[axis] = if positive { -1. } else { 1. };
                     let mut direction = ray.direction.map(Dimensionless::into_base);
-                    let outcome = apply_fresnel(
+                    let outcome = apply_axis_fresnel(
                         &mut direction,
-                        normal,
+                        axis,
                         mat.index.into_base(),
                         other.index.into_base(),
                         rng,
                     );
+                    if direction.iter().any(|component| !component.is_finite()) {
+                        return Err(TraceError::Numerical(cell));
+                    }
                     ray.direction = direction.map(Dimensionless::from_base);
                     if matches!(outcome, InterfaceOutcome::Reflected) {
                         continue;
                     }
                 }
+                depth.enter(other.extinction);
                 mat = other;
                 cell = adj;
             } else {
@@ -197,24 +287,30 @@ pub fn trace<R: Rng, M: Medium, O: Observer>(
                     Boundary::Open => false,
                     Boundary::Mirror => true,
                     Boundary::Dielectric(n) => {
-                        rng.gen::<f64>()
-                            < fresnel_reflectance(
-                                mat.index.into_base(),
-                                n.into_base(),
-                                ray.direction[axis].into_base().abs(),
-                            )
+                        if !validation::positive_finite(n.into_base()) {
+                            return Err(TraceError::Boundary { cell, axis });
+                        }
+                        let reflectance = fresnel_reflectance(
+                            mat.index.into_base(),
+                            n.into_base(),
+                            ray.direction[axis].into_base().abs(),
+                        );
+                        if !reflectance.is_finite() {
+                            return Err(TraceError::Numerical(cell));
+                        }
+                        rng.gen::<f64>() < reflectance
                     }
                 };
                 if !reflect {
-                    return End::Escaped {
+                    return Ok(End::Escaped {
                         axis,
                         positive,
                         weight: ray.weight,
-                    };
+                    });
                 }
                 ray.direction[axis] = -ray.direction[axis];
             }
         }
     }
-    End::StepLimit
+    Ok(End::StepLimit)
 }

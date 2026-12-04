@@ -4,7 +4,7 @@ resolver = "3"
 
 [package]
 name = "hyperion"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.95"
 authors = ["Ryan Clanton <ryanclanton@outlook.com>"]
@@ -22,6 +22,8 @@ eunomia = { version = "0.12.1", default-features = false }
 proteus = { package = "proteus-mat", version = "0.3.0", default-features = false }
 
 [dev-dependencies]
+hyperion-photon-mc = { path = "crates/hyperion-photon-mc", version = "0.4.5" }
+rand = "0.8"
 mnemosyne = { package = "mnemosyne-memory", version = "0.10.0", git = "https://github.com/ryancinsight/Mnemosyne", default-features = false }
 proptest = "1.11.0"
 

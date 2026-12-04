@@ -77,8 +77,8 @@ pub enum InterfaceOutcome {
 /// with refractive index `n2`.
 ///
 /// # Arguments
-/// * `n1`        — Refractive index of the incident medium (dimensionless, ≥ 1)
-/// * `n2`        — Refractive index of the transmitted medium (dimensionless, ≥ 1)
+/// * `n1`        — Refractive index of the incident medium (positive and finite)
+/// * `n2`        — Refractive index of the transmitted medium (positive and finite)
 /// * `cos_theta_i` — cos θᵢ, where θᵢ is the angle of incidence measured from
 ///   the inward surface normal; must be in [0, 1]
 ///
@@ -86,38 +86,100 @@ pub enum InterfaceOutcome {
 /// Power reflectance R ∈ [0, 1].  Returns 1.0 for total internal reflection.
 #[must_use]
 pub fn fresnel_reflectance(n1: f64, n2: f64, cos_theta_i: f64) -> f64 {
-    // Clamp cos_theta_i to [0, 1] (numerical safety)
-    let cti = cos_theta_i.clamp(0.0, 1.0);
+    RefractivePair::new(n1, n2).reflectance(cos_theta_i)
+}
 
-    if (n1 - n2).abs() < 1e-12 {
-        return 0.0; // Identical media — no reflection
-    }
+#[derive(Clone, Copy)]
+struct RefractivePair {
+    incident: f64,
+    transmitted: f64,
+    ratio: f64,
+}
 
-    // Snell's law: sin²θₜ = (n₁/n₂)² sin²θᵢ = (n₁/n₂)² (1 - cos²θᵢ)
-    let ratio = n1 / n2;
-    let sin2_theta_i = 1.0 - cti * cti;
-    let sin2_theta_t = ratio * ratio * sin2_theta_i;
-
-    if sin2_theta_t >= 1.0 {
-        return 1.0; // Total internal reflection
-    }
-
-    let cos_theta_t = (1.0 - sin2_theta_t).sqrt();
-
-    // Each polarization contributes the square of its amplitude coefficient.
-    let reflectance = |incident: f64, transmitted: f64| {
-        let sum = incident + transmitted;
-        if sum.abs() < 1e-30 {
-            1.0
-        } else {
-            ((incident - transmitted) / sum).powi(2)
+impl RefractivePair {
+    #[inline]
+    fn new(incident: f64, transmitted: f64) -> Self {
+        Self {
+            incident,
+            transmitted,
+            ratio: incident / transmitted,
         }
-    };
-    let r_s = reflectance(n1 * cti, n2 * cos_theta_t);
-    let r_p = reflectance(n1 * cos_theta_t, n2 * cti);
+    }
 
-    // Unpolarised average
-    0.5 * (r_s + r_p)
+    #[inline]
+    #[expect(
+        clippy::float_cmp,
+        reason = "Only identical indices remove the interface at every angle."
+    )]
+    fn reflectance(self, cos_theta_i: f64) -> f64 {
+        if self.incident == self.transmitted {
+            return 0.0;
+        }
+
+        let cti = cos_theta_i.clamp(0.0, 1.0);
+        if cti == 0.0 {
+            return 1.0;
+        }
+        // At normal incidence the two polarizations have identical power.
+        // Handle it before using the Snell ratio, which can overflow.
+        if cti == 1.0 {
+            let [n1, n2] = self.scaled_indices();
+            return polarization_power(n1, n2);
+        }
+        let incident_sine_squared = (1.0 - cti) * (1.0 + cti);
+        let transmitted_sine_squared = self.ratio * self.ratio * incident_sine_squared;
+        if transmitted_sine_squared >= 1.0 {
+            return 1.0;
+        }
+        let ctt = (1.0 - transmitted_sine_squared).sqrt();
+
+        let [n1, n2] = self.scaled_indices();
+        0.5 * (polarization_power(n1 * cti, n2 * ctt) + polarization_power(n1 * ctt, n2 * cti))
+    }
+
+    #[inline]
+    fn scaled_indices(self) -> [f64; 2] {
+        // Scale both admittances by the larger index before their sum.
+        if self.incident < self.transmitted {
+            [self.ratio, 1.0]
+        } else {
+            [1.0, self.transmitted / self.incident]
+        }
+    }
+
+    #[inline]
+    fn transmit<const N: usize>(
+        self,
+        tangent: [f64; N],
+        squared_norm: impl FnOnce([f64; N]) -> f64,
+    ) -> Option<([f64; N], f64)> {
+        let tangent = if self.ratio.is_finite() {
+            tangent.map(|component| component * self.ratio)
+        } else {
+            let inverse = self.transmitted / self.incident;
+            tangent.map(|component| {
+                if component == 0.0 {
+                    component
+                } else {
+                    component / inverse
+                }
+            })
+        };
+
+        let sine_squared = squared_norm(tangent);
+        (sine_squared < 1.0).then(|| (tangent, (1.0 - sine_squared).sqrt()))
+    }
+
+    #[inline]
+    fn samples_transmission<R: Rng>(self, cos_i: f64, rng: &mut R) -> bool {
+        let reflectance = self.reflectance(cos_i);
+        rng.gen::<f64>() >= reflectance
+    }
+}
+
+#[inline]
+fn polarization_power(incident: f64, transmitted: f64) -> f64 {
+    ((incident - transmitted) / (incident + transmitted)).powi(2)
 }
 
 /// Reflect a photon direction about a surface normal.
@@ -126,13 +188,22 @@ pub fn fresnel_reflectance(n1: f64, n2: f64, cos_theta_i: f64) -> f64 {
 /// Returns the reflected direction (unit vector).
 #[must_use]
 pub fn reflect_direction(dir: [f64; 3], n_hat: [f64; 3]) -> [f64; 3] {
-    // r = d − 2(d·n)n
-    let dot = dir[2].mul_add(n_hat[2], dir[0].mul_add(n_hat[0], dir[1] * n_hat[1]));
-    [
-        (2.0 * dot).mul_add(-n_hat[0], dir[0]),
-        (2.0 * dot).mul_add(-n_hat[1], dir[1]),
-        (2.0 * dot).mul_add(-n_hat[2], dir[2]),
-    ]
+    reflected(dir, n_hat, dot(dir, n_hat))
+}
+
+#[inline]
+fn dot(left: [f64; 3], right: [f64; 3]) -> f64 {
+    left[2].mul_add(right[2], left[0].mul_add(right[0], left[1] * right[1]))
+}
+
+#[inline]
+fn squared_norm(vector: [f64; 3]) -> f64 {
+    dot(vector, vector)
+}
+
+#[inline]
+fn reflected(dir: [f64; 3], normal: [f64; 3], projection: f64) -> [f64; 3] {
+    std::array::from_fn(|axis| (2.0 * projection).mul_add(-normal[axis], dir[axis]))
 }
 
 /// Refract a photon direction by Snell's law.
@@ -157,23 +228,19 @@ pub fn reflect_direction(dir: [f64; 3], n_hat: [f64; 3]) -> [f64; 3] {
 /// `None` if total internal reflection occurs; `Some(refracted_dir)` otherwise.
 #[must_use]
 pub fn refract_direction(dir: [f64; 3], n_hat: [f64; 3], n1: f64, n2: f64) -> Option<[f64; 3]> {
-    let eta = n1 / n2;
-    // cos θᵢ = −dir·n̂  (dir points toward surface, n̂ points away from surface)
-    let cos_i = -dir[2].mul_add(n_hat[2], dir[0].mul_add(n_hat[0], dir[1] * n_hat[1]));
-    let cos_i = cos_i.max(0.0);
+    let tangent = projected_tangent(dir, n_hat, dot(dir, n_hat));
+    let (tangent, cos_t) = RefractivePair::new(n1, n2).transmit(tangent, squared_norm)?;
+    Some(transmitted(tangent, n_hat, cos_t))
+}
 
-    let sin2_t = eta * eta * (1.0 - cos_i * cos_i);
-    if sin2_t >= 1.0 {
-        return None; // Total internal reflection
-    }
+#[inline]
+fn projected_tangent(dir: [f64; 3], normal: [f64; 3], projection: f64) -> [f64; 3] {
+    std::array::from_fn(|axis| (-projection).mul_add(normal[axis], dir[axis]))
+}
 
-    let cos_t = (1.0 - sin2_t).sqrt();
-    let scale = eta.mul_add(cos_i, -cos_t);
-    Some([
-        eta.mul_add(dir[0], scale * n_hat[0]),
-        eta.mul_add(dir[1], scale * n_hat[1]),
-        eta.mul_add(dir[2], scale * n_hat[2]),
-    ])
+#[inline]
+fn transmitted(tangent: [f64; 3], normal: [f64; 3], cos_t: f64) -> [f64; 3] {
+    std::array::from_fn(|axis| (-cos_t).mul_add(normal[axis], tangent[axis]))
 }
 
 /// Apply Fresnel reflection or transmission at an optical interface.
@@ -197,34 +264,73 @@ pub fn apply_fresnel<R: Rng>(
     n2: f64,
     rng: &mut R,
 ) -> InterfaceOutcome {
-    // cos θᵢ from the *outward* convention used for the incident side
-    let cos_theta_i = {
-        let d = *direction;
-        let dot = d[2].mul_add(n_hat[2], d[0].mul_add(n_hat[0], d[1] * n_hat[1]));
-        // n_hat points INTO the incident medium; cos θᵢ = -d·n̂ when d
-        // points toward the surface
-        (-dot).clamp(0.0, 1.0)
-    };
-
-    let r = fresnel_reflectance(n1, n2, cos_theta_i);
-
-    if rng.gen::<f64>() < r {
-        // Reflect
-        let reflected = reflect_direction(*direction, n_hat);
-        *direction = reflected;
-        InterfaceOutcome::Reflected
-    } else {
-        // Transmit (refract)
-        if let Some(refracted) = refract_direction(*direction, n_hat, n1, n2) {
-            *direction = refracted;
-            InterfaceOutcome::Transmitted
-        } else {
-            // Numerical TIR fallback — reflect
-            let reflected = reflect_direction(*direction, n_hat);
-            *direction = reflected;
-            InterfaceOutcome::Reflected
+    let projection = dot(*direction, n_hat);
+    let pair = RefractivePair::new(n1, n2);
+    if pair.samples_transmission(-projection, rng) {
+        let tangent = projected_tangent(*direction, n_hat, projection);
+        if let Some((tangent, cos_t)) = pair.transmit(tangent, squared_norm) {
+            *direction = transmitted(tangent, n_hat, cos_t);
+            return InterfaceOutcome::Transmitted;
         }
     }
+    *direction = reflected(*direction, n_hat, projection);
+    InterfaceOutcome::Reflected
+}
+
+// Cartesian voxel faces need only a signed normal component. Use the same
+// reflectance and tangential Snell calculation as the arbitrary-normal API.
+#[expect(
+    clippy::float_cmp,
+    reason = "Only an exact axis direction skips reconstruction."
+)]
+pub(crate) fn apply_axis_fresnel<R: Rng>(
+    direction: &mut [f64; 3],
+    axis: usize,
+    n1: f64,
+    n2: f64,
+    rng: &mut R,
+) -> InterfaceOutcome {
+    let normal = direction[axis];
+    let pair = RefractivePair::new(n1, n2);
+    if pair.samples_transmission(normal.abs(), rng) {
+        // An exactly axial ray keeps its direction on transmission. Test
+        // both tangents because a near-axis ray can round its normal to one.
+        if normal.abs() == 1.0
+            && direction[(axis + 1) % 3] == 0.0
+            && direction[(axis + 2) % 3] == 0.0
+        {
+            return InterfaceOutcome::Transmitted;
+        }
+        let transmitted = match axis {
+            0 => transmit_axis::<0, 2, 1>(pair, direction, normal),
+            1 => transmit_axis::<1, 2, 0>(pair, direction, normal),
+            _ => transmit_axis::<2, 0, 1>(pair, direction, normal),
+        };
+        if transmitted {
+            return InterfaceOutcome::Transmitted;
+        }
+    }
+    direction[axis] = -normal;
+    InterfaceOutcome::Reflected
+}
+
+#[inline]
+fn transmit_axis<const AXIS: usize, const FUSED: usize, const OTHER: usize>(
+    pair: RefractivePair,
+    direction: &mut [f64; 3],
+    normal: f64,
+) -> bool {
+    // Preserve the Cartesian reduction order of the full three-component dot.
+    let tangent = [direction[FUSED], direction[OTHER]];
+    let Some(([fused, other], cos_t)) = pair.transmit(tangent, |[fused, other]| {
+        fused.mul_add(fused, other * other)
+    }) else {
+        return false;
+    };
+    direction[FUSED] = fused;
+    direction[OTHER] = other;
+    direction[AXIS] = cos_t.copysign(normal);
+    true
 }
 
 // ── Unit tests ──────────────────────────────────────────────────────────────
@@ -232,6 +338,107 @@ pub fn apply_fresnel<R: Rng>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn axis_and_arbitrary_faces_share_the_sampled_outcome() {
+        use rand::{rngs::mock::StepRng, RngCore};
+
+        for axis in 0..3 {
+            for sign in [-1.0, 1.0] {
+                let mut normal = [0.0; 3];
+                normal[axis] = -sign;
+                let mut direction = [0.0; 3];
+                direction[axis] = 0.8 * sign;
+                direction[(axis + 1) % 3] = 0.6;
+                for (incident, transmitted) in [(1.0, 1.5), (1.7, 1.0), (1e300, 1e-300)] {
+                    for sample in [0, 1 << 63] {
+                        let mut general_ray = direction;
+                        let mut axis_ray = direction;
+                        let mut general_rng = StepRng::new(sample, 7);
+                        let mut axis_rng = StepRng::new(sample, 7);
+                        assert_eq!(
+                            apply_fresnel(
+                                &mut general_ray,
+                                normal,
+                                incident,
+                                transmitted,
+                                &mut general_rng
+                            ),
+                            apply_axis_fresnel(
+                                &mut axis_ray,
+                                axis,
+                                incident,
+                                transmitted,
+                                &mut axis_rng
+                            ),
+                        );
+                        assert!(general_ray
+                            .into_iter()
+                            .zip(axis_ray)
+                            .all(|(general, axial)| (general - axial).abs() <= f64::EPSILON));
+                        assert_eq!(general_rng.next_u64(), sample + 7);
+                        assert_eq!(axis_rng.next_u64(), sample + 7);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn cartesian_tangent_reduction_matches_the_full_projection_bits() {
+        use rand::{rngs::mock::StepRng, RngCore};
+
+        for axis in 0..3 {
+            for sign in [-1.0, 1.0] {
+                // Include an exact axis, a rounded unit normal with nonzero
+                // tangents, and a ray near the critical angle for n1/n2=1.5.
+                for [normal, tangent_a, tangent_b] in [
+                    [1.0, -0.0, 0.0],
+                    [1.0, f64::EPSILON, -f64::EPSILON],
+                    [0.8, -0.36, 0.48],
+                    [(5.0_f64 / 9.0).sqrt(), 0.4, -(8.0 / 15.0)],
+                ] {
+                    let mut direction = [0.0; 3];
+                    direction[axis] = sign * normal;
+                    direction[(axis + 1) % 3] = tangent_a;
+                    direction[(axis + 2) % 3] = tangent_b;
+                    for (n1, n2) in [(1.0, 1.5), (1.5, 1.0), (1e300, 1e-300), (1e-300, 1e300)] {
+                        let pair = RefractivePair::new(n1, n2);
+                        for draw in [0, 1 << 63, u64::MAX - 7] {
+                            let mut actual_rng = StepRng::new(draw, 7);
+                            let mut reference_rng = StepRng::new(draw, 7);
+                            let mut actual = direction;
+                            let mut tangent = direction;
+                            tangent[axis] = 0.0;
+                            let (expected, outcome) =
+                                if reference_rng.gen::<f64>() >= pair.reflectance(normal) {
+                                    pair.transmit(tangent, squared_norm)
+                                } else {
+                                    None
+                                }
+                                .map_or_else(
+                                    || {
+                                        let mut reflected = direction;
+                                        reflected[axis] = -direction[axis];
+                                        (reflected, InterfaceOutcome::Reflected)
+                                    },
+                                    |(mut transmitted, cos_t)| {
+                                        transmitted[axis] = cos_t.copysign(direction[axis]);
+                                        (transmitted, InterfaceOutcome::Transmitted)
+                                    },
+                                );
+                            assert_eq!(
+                                apply_axis_fresnel(&mut actual, axis, n1, n2, &mut actual_rng),
+                                outcome
+                            );
+                            assert_eq!(actual.map(f64::to_bits), expected.map(f64::to_bits));
+                            assert_eq!(actual_rng.next_u64(), reference_rng.next_u64());
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     /// Test Fresnel reflectance at normal incidence against the analytic formula:
     /// R₀ = [(n₁ − n₂)/(n₁ + n₂)]²
@@ -247,6 +454,22 @@ mod tests {
             (r - expected).abs() < 1e-10,
             "R₀ = {r:.6}, expected {expected:.6}"
         );
+    }
+
+    #[test]
+    fn normal_incidence_matches_both_polarizations_at_index_extremes() {
+        let indices = [f64::from_bits(1), 1.0, 1.0 + f64::EPSILON, 1.5, f64::MAX];
+        for incident in indices {
+            for transmitted in indices {
+                let ratio = incident.min(transmitted) / incident.max(transmitted);
+                let power = ((1.0 - ratio) / (1.0 + ratio)).powi(2);
+                let expected = 0.5 * (power + power);
+                assert_eq!(
+                    fresnel_reflectance(incident, transmitted, 1.0).to_bits(),
+                    expected.to_bits()
+                );
+            }
+        }
     }
 
     /// At grazing incidence (cos θᵢ → 0) reflectance → 1 for any interface.
@@ -301,7 +524,7 @@ mod tests {
         // Incident direction at 30° from normal (into +z half-space)
         let theta_i = 30.0_f64.to_radians();
         let dir = [theta_i.sin(), 0.0, theta_i.cos()];
-        let n_hat = [0.0, 0.0, 1.0]; // normal in +z direction (incident side)
+        let n_hat = [0.0, 0.0, -1.0]; // inward normal points back into the incident medium
 
         let refracted = refract_direction(dir, n_hat, n1, n2).expect("No TIR at 30°");
 
@@ -310,6 +533,7 @@ mod tests {
         let sin_theta_t_expected = (n1 / n2) * sin_theta_i;
 
         // sin θₜ from the refracted direction's transverse component
+        assert!(refracted[2] > 0.0);
         let sin_theta_t_actual = (refracted[0] * refracted[0] + refracted[1] * refracted[1]).sqrt();
 
         assert!(
