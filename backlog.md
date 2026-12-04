@@ -141,23 +141,14 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - Oracle: the packet capability exit, SemVer and normalized package checks, archive receipt, and clean resolution by both real callers pass.
 - Next step: qualify the packet candidate. The repository closes after both stable receipts and the Atlas cohort check.
 
-<a id="HYPERION-LITERAL-LET-BOUND"></a>
-## HYPERION-LITERAL-LET-BOUND — Detect a let-bound literal that reaches from_f64 [patch] — todo
-- priority: verification; milestone: M-git-consumer; needs: none; basis: d13ed5e17ca4e18f36b9a9299d3e1075a2160423.
-- scope: atlas `scripts/atlas-conformance.py`, `scripts/conformance-baseline.json`, `scripts/tests/test_atlas_conformance.py`; hyperion `src/coefficient`, `src/reference` (the code the class counts).
-- Outcome: the stack conformance scan counts, as class `let_bound_literal_conversions`, each `let x = <float literal>;` whose `x` reaches `from_f32(x)` or `from_f64(x)` with any statements between and before `x` is rebound, closing the limit the literal-conversion oracle states. A scan of every hyperion `src` file at the basis finds no site.
-- Oracle: all three hold at the delivering revision and none holds at the basis. (1) In the atlas repo `git grep -n let_bound_literal_conversions -- scripts/atlas-conformance.py scripts/conformance-baseline.json` prints a line in each file (nothing at the basis, rc 1). (2) `python -m pytest scripts/tests/test_atlas_conformance.py -k let_bound` passes (no test is selected at the basis, rc 5): class count 1 on `let epsilon = 100.0; let scaled = epsilon * 2.0; T::from_f64(epsilon)`, 0 on `let epsilon = f64::from(n); T::from_f64(epsilon)` and on `let x = 1.0; let x = y; T::from_f64(x)`. (3) `python scripts/atlas-conformance.py report --json --repo hyperion` reports the class as 0.
-- Next step: add the class with its fixtures to the scan, one baseline row per member.
-- Source: hyperion#130 judge verdict 1 finding F1 (https://github.com/ryancinsight/hyperion/pull/130#issuecomment-7336568512).
-
 <a id="HYPERION-SMALL-INTEGER-BUILDERS"></a>
 ## HYPERION-SMALL-INTEGER-BUILDERS — One builder for small integers in T [patch] — todo
-- priority: tightening; milestone: M-git-consumer; needs: HYPERION-LITERAL-CONVERSIONS; basis: d13ed5e17ca4e18f36b9a9299d3e1075a2160423.
+- priority: tightening; milestone: M-git-consumer; needs: none; basis: ef8cb4ecf49f8c23f3b717278e5f5088e8d40acc.
 - scope: `src/transport/diffusion/range.rs`, `src/reference/nist.rs`, and the home of the shared builder.
-- Outcome: HYPERION-LITERAL-CONVERSIONS replaces `from_f64(6.0)` (`nist.rs:136` at the basis) with an inline `T::ONE + T::ONE + T::ONE`, which `pub(super) fn three` (`range.rs:5`) already defines, so once it lands the sum has two definitions. One builder named `three`, called as `three::<T>()` as `range.rs` does, takes both callers, placed at the deepest common ancestor of `transport::diffusion` and `reference::nist` or taken from an upstream eunomia constant if `RealField` gains one (search first).
-- Oracle: at the delivering revision `git grep -nE "T::ONE \+ T::ONE \+ T::ONE" -- src` prints exactly one line, `git grep -nE "\bthree(::<T>)?\(\)" -- src/reference/nist.rs` prints at least one line (rc 0), and `cargo nextest run -p hyperion --all-features` passes. At the basis the second command prints nothing (rc 1), whatever the first prints.
-- Next step: search eunomia for a small-integer constant, otherwise add a crate-internal leaf and call it from both sites.
-- Source: hyperion#130 judge verdict 1 finding F4.
+- Outcome: `T::ONE + T::ONE + T::ONE` is defined twice: `pub(super) fn three` (`range.rs:5`, body at `range.rs:6`) and the inline `let three` in `interpolate` (`nist.rs:136`). One builder named `three`, called as `three::<T>()` as `range.rs` does, takes both callers, placed at the deepest common ancestor of `transport::diffusion` and `reference::nist`. If eunomia's `RealField` gains a small-integer constant, this item is rewritten around it before work starts (search first).
+- Oracle: at the delivering revision `git grep -nE "T::ONE \+ T::ONE \+ T::ONE" -- src` prints exactly one line, `git grep -nE "fn three\b" -- src` prints exactly one line, `git grep -nE "\bthree(::<T>)?\(\)" -- src/reference/nist.rs` prints at least one line (rc 0), and `cargo nextest run -p hyperion --all-features` passes. At the basis the first prints two lines (`range.rs:6`, `nist.rs:136`) and the third prints nothing (rc 1).
+- Next step: add a crate-internal leaf holding the builder and call it from both sites.
+- Source: hyperion#130 judge verdict 1 finding F4 (https://github.com/ryancinsight/hyperion/pull/130#issuecomment-7336568512).
 
 <a id="HYPERION-LN10-CONSTANT"></a>
 ## HYPERION-LN10-CONSTANT — Take ln 10 from the scalar trait [patch] — blocked
