@@ -74,7 +74,15 @@ The [sprint checklist](checklist.md) sequences the law and packet release lines.
 - scope: polarization power, exact axial transmission, and the normal-incidence resource fixture.
 - Outcome: v0.4.5 uses a single polarization power at normal incidence and resolves axial transmission without building a tangent.
 - Oracle: preserve bitwise Fresnel, direction and RNG results, including near-axis rays that still require tangent scaling. Retain seeded tallies, zero tracing allocations, patch compatibility and the MSRV archive.
-- Next step: record hosted and delivery evidence in the [v0.4.5 checklist](checklist.md#packet-normal-incidence-v045).
+- Next step: record registry delivery in the [v0.4.5 checklist](checklist.md#packet-normal-incidence-v045). Source merged at `0aaa3732539b`. The downstream pin changes are in [Kwavers #1218](https://github.com/ryancinsight/kwavers/pull/1218) and [Atlas #909](https://github.com/ryancinsight/atlas/pull/909).
+
+<a id="HYPERION-PACKET-LAUNCH-VALIDATION"></a>
+## HYPERION-PACKET-LAUNCH-VALIDATION — Inline the shared packet launch gate [patch] — todo
+- priority: tightening; milestone: M-packet-1.0; needs: HYPERION-PACKET-NORMAL-INCIDENCE; basis: 0aaa3732539b1129266199d349ee810b62e06613.
+- scope: launch validation for typed packet traces and the boundaries of the unit-direction check.
+- Outcome: v0.4.6 uses one inline gate and rejects invalid direction norms with the same inclusive bounds.
+- Oracle: both norm boundaries pass, adjacent rejected directions and NaN retain the typed error, and an invalid launch still leaves the RNG and tallies untouched. Compare five fixed-seed workloads in both prepared and one-shot traces.
+- Next step: record source merge and registry evidence in the [v0.4.6 checklist](checklist.md#packet-launch-validation-v046).
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo

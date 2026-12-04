@@ -244,6 +244,29 @@ rehearsals passed 106 Kwavers optics-related tests and seven Atlas CT/MR
 transport tests.
 [Paired measurements](docs/verification/photon-mc-estimators.md#normal-incidence-in-v045)
 
+All three hosted checks passed on [Hyperion #148](https://github.com/ryancinsight/hyperion/pull/148),
+which merged at `0aaa3732539b`. The v0.4.5 consumer pin upgrades are tracked
+in [Kwavers #1218](https://github.com/ryancinsight/kwavers/pull/1218) and
+[Atlas #909](https://github.com/ryancinsight/atlas/pull/909).
+
+<a id="packet-launch-validation-v046"></a>
+## Packet launch validation v0.4.6
+
+Both packet entry points use the same inline launch validator. The
+direction check compares the squared norm against the closed interval
+around one. At the interval boundaries the subtraction in the prior
+tolerance test was exact. The interval rejects NaN and infinity directly.
+Checked launch fixtures cover both edges, out-of-range directions, and
+overflow of the norm for a finite component. Invalid launches still
+leave the observer and random stream untouched.
+
+The workspace passed 76 tests, two doctests, strict Clippy and Rustdoc,
+lockfile and supply-chain checks, and three examples. All 223 patch
+compatibility checks passed against v0.4.5. The extracted Rust 1.95 archive
+passed 34 tests and one doctest. Local locked candidate rehearsals passed
+106 Kwavers optics-related tests and seven Atlas CT/MR tests.
+[Paired measurements](docs/verification/photon-mc-estimators.md#launch-validation-in-v046)
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).

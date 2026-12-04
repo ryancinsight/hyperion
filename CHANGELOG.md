@@ -2,6 +2,14 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.4.6 — Unreleased
+
+### Changed
+
+- Inline shared launch validation into the typed trace entry point. Check
+  the unit direction against one inclusive interval, which also rejects
+  nonfinite norms.
+
 ## hyperion-photon-mc 0.4.5 — Unreleased
 
 ### Changed

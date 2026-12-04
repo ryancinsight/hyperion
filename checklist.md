@@ -1,4 +1,4 @@
-# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.5
+# Active development targets — law v0.3.1 and photon Monte Carlo v0.4.6
 
 The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -117,8 +117,16 @@ The [backlog](backlog.md) owns work items. The [milestones](backlog/milestones.m
 
 - [x] [patch] Share scaled Fresnel power and skip tangent reconstruction for exact axial transmission. Compare both polarizations and exercise signed-zero tangents, near-axis rays and extreme indices.
 - [x] [patch] Compare five seeded workloads and pass 223 patch compatibility checks, 34 tests and one doctest from the Rust 1.95 archive, and both local locked consumer checks. [Sprint evidence](gap_audit.md#packet-normal-incidence-v045)
-- [ ] [patch] Pass hosted checks and merge.
-- [ ] [patch] Record registry delivery and downstream pins.
+- [x] [patch] Pass hosted checks and merge at `0aaa3732539b`. [Hyperion #148](https://github.com/ryancinsight/hyperion/pull/148) · [CI](https://github.com/ryancinsight/hyperion/actions/runs/47240733343)
+- [ ] [patch] Merge [Kwavers #1218](https://github.com/ryancinsight/kwavers/pull/1218) and [Atlas #909](https://github.com/ryancinsight/atlas/pull/909), which advance the production pins to v0.4.5.
+- [ ] [patch] Record registry delivery.
+
+<a id="packet-launch-validation-v046"></a>
+### v0.4.6 — inline launch validation
+
+- [x] [patch] Inline the common launch gate and use one inclusive unit-direction interval. Cover both interval boundaries, overflow, infinity and NaN before any tally or RNG use.
+- [x] [patch] Compare five prepared and one-shot workloads. Pass 223 patch compatibility checks, 34 tests and one doctest from the Rust 1.95 archive, and both local locked consumer checks. [Sprint evidence](gap_audit.md#packet-launch-validation-v046)
+- [ ] [patch] Pass hosted checks and merge. Record registry delivery.
 
 <a id="major-version-sprints"></a>
 ## Major-version sprints — independent promotions
