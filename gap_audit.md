@@ -221,6 +221,29 @@ Git-pin rehearsals passed 106 Kwavers optics-related tests and seven Atlas
 CT/MR transport tests.
 [Paired measurements](docs/verification/photon-mc-estimators.md#cartesian-face-refraction-in-v044)
 
+All three [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47204262695)
+passed. [PR #147](https://github.com/ryancinsight/hyperion/pull/147)
+merged at `150300edc3112`.
+
+<a id="packet-normal-incidence-v045"></a>
+## Axial interface interactions v0.4.5
+
+At normal incidence the two polarization powers agree. A single evaluation
+using the shared scaled indices preserves the binary64 result, including
+when the unscaled Snell ratio overflows. Exact Cartesian-axis transmission
+leaves the direction as-is. Rays whose normal component rounds to one
+still scale both tangents when either is nonzero. The tests cover all
+axes, face signs, signed zero, extreme indices and RNG advancement.
+
+The workspace passed 76 tests, two doctests, strict Clippy and Rustdoc,
+lockfile and supply-chain checks, and all three examples. All 223 patch
+SemVer checks passed against v0.4.4. The extracted Rust 1.95 archive passed
+34 tests and one doctest, and the optical-law library compiled with default
+features disabled on the same toolchain. The local locked consumer
+rehearsals passed 106 Kwavers optics-related tests and seven Atlas CT/MR
+transport tests.
+[Paired measurements](docs/verification/photon-mc-estimators.md#normal-incidence-in-v045)
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).
