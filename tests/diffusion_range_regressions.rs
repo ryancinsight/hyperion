@@ -16,15 +16,12 @@ fn pair<T: RealField + UnitScalar>(a: T, s: T) -> DiffusionCoefficients<T> {
     )
     .expect("finite positive transport coefficient")
 }
-fn three<T: RealField>() -> T {
-    T::ONE + T::ONE + T::ONE
-}
 
 fn positive_diffusion<T: RealField + UnitScalar>(power: T) {
     // power=2^emax, so its reciprocal is exact and /3 rounds only once.
     // True D is representable and positive although the intermediate3*power
     // overflows. Returning Ok(0) also violates the wrapper constructor.
-    let expected = power.recip() / three::<T>();
+    let expected = power.recip() / T::from_count(3);
     assert!(expected.is_finite() && expected > T::ZERO);
     let actual = pair(power, T::ZERO)
         .diffusion_coefficient()
@@ -47,7 +44,7 @@ fn diffusion_positive_double() {
 fn finite_effective<T: RealField + UnitScalar>(power: T) {
     // Pure absorption has mu_eff=sqrt(3)*mu_a. A normal power-of-two scale
     // makes the reference an exact exponent shift of correctly rounded sqrt3.
-    let expected = three::<T>().sqrt() * power;
+    let expected = T::from_count(3).sqrt() * power;
     assert!(expected.is_finite() && expected > T::ZERO);
     let actual = pair(power, T::ZERO)
         .effective_attenuation()
@@ -71,20 +68,20 @@ fn ordinary<T: RealField + UnitScalar>() {
         .diffusion_coefficient()
         .expect("ordinary diffusion")
         .into_quantity();
-    assert_eq!(*d.as_base(), T::ONE / three::<T>());
+    assert_eq!(*d.as_base(), T::ONE / T::from_count(3));
     assert_eq!(
         *OpticalDiffusionCoefficient::new(d)
             .expect("valid D")
             .quantity()
             .as_base(),
-        T::ONE / three::<T>()
+        T::ONE / T::from_count(3)
     );
     assert_eq!(
         p.effective_attenuation()
             .expect("ordinary attenuation")
             .into_quantity()
             .into_base(),
-        three::<T>().sqrt()
+        T::from_count(3).sqrt()
     );
     assert_eq!(
         p.transport_mean_free_path()
@@ -114,7 +111,7 @@ fn zero_absorption<T: RealField + UnitScalar>() {
             .expect("positive D")
             .into_quantity()
             .into_base(),
-        T::ONE / three::<T>()
+        T::ONE / T::from_count(3)
     );
     let attenuation = p
         .effective_attenuation()

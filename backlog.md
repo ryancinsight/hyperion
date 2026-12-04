@@ -141,15 +141,6 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - Oracle: the packet capability exit, SemVer and normalized package checks, archive receipt, and clean resolution by both real callers pass.
 - Next step: qualify the packet candidate. The repository closes after both stable receipts and the Atlas cohort check.
 
-<a id="HYPERION-SMALL-INTEGER-TESTS"></a>
-## HYPERION-SMALL-INTEGER-TESTS — Build the tests' small integers with from_count [patch] — todo
-- priority: tightening; milestone: M-git-consumer; needs: HYPERION-SMALL-INTEGER-BUILDERS; basis: 1dc6eb890b820d8a9952caeb2eafbf1e425af94e.
-- scope: `tests/diffusion_range_regressions.rs`, `tests/diffusion_range_boundaries/downstream.rs`.
-- Outcome: the test-local `fn three` (`diffusion_range_regressions.rs:19`) and the sums of ones in `downstream.rs` (`:21`, `:45`, `:61`, `:114`, `:133`, `:200`) become `T::from_count(k)`, k the number of ones summed, the form `proteus_range_edges.rs:35` already uses. Four of those sites are tolerance arithmetic (`:21` and `:61` in `gamma` and the sweep radius, `:114` in `planar_fluence_tolerance`, `:200` in `half_shortfall`), where a wrong count loosens a bound and no test fails, so the oracle pins their values. It needs BUILDERS so these expected values stay independent sums while BUILDERS is judged; afterwards they share `from_count` with the implementation, and BUILDERS' clauses (4) and (5) are the independent check.
-- Oracle: at the delivering revision (1) `git grep -nE "ONE \+ [A-Za-z:<> ]*ONE|\bone \+ one\b|fn three\b|\bthree(::<[A-Za-z]+>)?\(" -- tests` prints nothing (rc 1; 14 lines at the basis); (2) every `T::from_count(k)` the diff adds replaces a removed expression that sums exactly k ones, read on `git diff 1dc6eb8 -- tests`; (3) for f32, f64, F32 and F64, `planar_fluence_tolerance(want)`, `tolerance_shortfall::<T>() / 2`, `gamma::<T>(7)` and the radius `gamma::<T>(7) * 2` equal their basis bits, the comparison recorded in the delivering PR body; (4) `cargo nextest run -p hyperion --all-features` passes and `cargo nextest list` names exactly the tests the basis lists.
-- Rejects: `T::from_count(3)` for the two ones at `downstream.rs:114` or `:200` fails (2) and (3).
-- Next step: apply after HYPERION-SMALL-INTEGER-BUILDERS lands, then delete this block.
-
 <a id="HYPERION-LN10-CONSTANT"></a>
 ## HYPERION-LN10-CONSTANT — Take ln 10 from the scalar trait [patch] — blocked
 - priority: tightening; milestone: M-git-consumer; needs: none; basis: b840f71cabb398bd43c8ab5e93e5646380f3c065.
