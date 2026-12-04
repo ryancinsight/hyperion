@@ -133,8 +133,7 @@ fn interpolate<T: RealField + UnitScalar>(
     let upper_coefficient = <T as FloatElement>::from_f64(table.coefficients[upper]);
     let lower_second = <T as FloatElement>::from_f64(table.second_derivatives[lower]);
     let upper_second = <T as FloatElement>::from_f64(table.second_derivatives[upper]);
-    let three = T::ONE + T::ONE + T::ONE;
-    let six = three + three;
+    let six = T::from_count(6);
     let curvature = ((lower_weight * lower_weight * lower_weight - lower_weight) * lower_second
         + (upper_weight * upper_weight * upper_weight - upper_weight) * upper_second)
         * span
