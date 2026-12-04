@@ -11,6 +11,54 @@ use super::{DEOXYHEMOGLOBIN, OXYHEMOGLOBIN, hemoglobin_absorption};
 use crate::TransportError;
 use eunomia::{F32, F64, RealField, UnitScalar};
 
+#[test]
+fn shared_wavelength_grid_preserves_every_interval() {
+    fn check<T: RealField + UnitScalar>() {
+        for pair in PRAHL_OMLC_SOURCE_SAMPLES.windows(2) {
+            let (left, low_oxy, low_deoxy) = pair[0];
+            let (right, high_oxy, high_deoxy) = pair[1];
+            let lower = T::from_f64(f64::from(left));
+            let upper = T::from_f64(f64::from(right));
+            for sample in [0.0, 0.125, 0.5, 0.875, 1.0] {
+                let wavelength = T::from_f64(f64::from(left) + f64::from(right - left) * sample);
+                let expected = |lo, hi| {
+                    if wavelength == lower {
+                        T::from_f64(lo)
+                    } else if wavelength == upper {
+                        T::from_f64(hi)
+                    } else {
+                        let lo = T::from_f64(lo);
+                        let fraction = (wavelength - lower) / (upper - lower);
+                        lo + fraction * (T::from_f64(hi) - lo)
+                    }
+                };
+                let oxy = expected(low_oxy, high_oxy);
+                let deoxy = expected(low_deoxy, high_deoxy);
+                assert_eq!(OXYHEMOGLOBIN.molar_extinction(wavelength), Ok(oxy));
+                assert_eq!(DEOXYHEMOGLOBIN.molar_extinction(wavelength), Ok(deoxy));
+
+                let [oxy_molar, deoxy_molar] = [1e-4, 2e-4].map(T::from_f64);
+                let expected =
+                    T::from_f64(core::f64::consts::LN_10) * (oxy * oxy_molar + deoxy * deoxy_molar);
+                let expected = aequitas::systems::si::quantities::ReciprocalLength::from_unit::<
+                    aequitas::systems::si::units::PerCentimeter,
+                >(expected);
+                assert_eq!(
+                    hemoglobin_absorption(wavelength, oxy_molar, deoxy_molar)
+                        .expect("fixture is finite and in range")
+                        .into_quantity(),
+                    expected
+                );
+            }
+        }
+    }
+
+    check::<f32>();
+    check::<f64>();
+    check::<F32>();
+    check::<F64>();
+}
+
 /// (wavelength nm, `HbO2` epsilon, Hb epsilon) from independently reread OMLC rows.
 const PRAHL_OMLC_SOURCE_SAMPLES: &[(u16, f64, f64)] = &[
     (450, 62_816.0, 103_292.0),

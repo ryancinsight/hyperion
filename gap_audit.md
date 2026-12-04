@@ -291,6 +291,41 @@ rehearsals passed 106 Kwavers optics-related tests and seven Atlas CT/MR
 transport tests.
 [Paired measurements](docs/verification/photon-mc-estimators.md#checked-movement-in-v047)
 
+[Hyperion #159](https://github.com/ryancinsight/hyperion/pull/159) merged at
+`9f6137115652` after all three hosted checks passed.
+
+<a id="law-chromophore-lookup-v013"></a>
+## Shared hemoglobin lookup in Git-source v0.1.3
+
+The two independent 24-row spectra shared the same wavelengths. On
+arm64 their tuple tables occupied 768 bytes. The common 48-byte wavelength
+grid and two 192-byte extinction columns occupy 432 bytes. Each spectrum
+handle is one pointer. A typed binary search returns the exact knot or
+one interpolation fraction, which mixed absorption reuses for both columns.
+
+The OMLC fixture checks all intervals at three interior fractions and
+both endpoints, with exact typed comparisons for both spectra and mixed
+absorption in all four scalar types. On macOS arm64 with Rust 1.97.0,
+11 alternating release-mode trials of 500,000 queries per workload gave
+these medians and paired latency changes from v0.1.2.
+
+| Scalar | Single ns/query | Single change | Mixed ns/query | Mixed change |
+| --- | ---: | ---: | ---: | ---: |
+| `f32` | 6.61 → 4.07 | −37.34% | 15.36 → 8.44 | −44.61% |
+| `f64` | 6.15 → 4.03 | −34.63% | 15.50 → 8.40 | −45.79% |
+| `F32` | 6.25 → 4.16 | −32.41% | 14.21 → 5.88 | −58.58% |
+| `F64` | 6.19 → 4.18 | −33.79% | 14.41 → 5.81 | −59.38% |
+
+Both revisions produced the same checksums and allocated zero times on
+the measuring thread. Run the maintained fixture with
+`cargo test --release --locked --test contracts chromophore_query_resources -- --ignored --nocapture`.
+
+All 81 workspace tests and two doctests passed with strict Clippy and
+Rustdoc, lockfile and supply-chain checks, and three examples. All 223
+patch compatibility checks passed against v0.1.2. Rust 1.95 passed 18
+law tests with default features disabled and 18 tests in a locked
+local Git consumer, including an independent mixed-absorption fixture.
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).
