@@ -120,13 +120,26 @@ fn launch_errors_are_distinct_from_outside_and_zero_budget() {
         run(invalid, Estimator::Analog, [1, 1]),
         Err(TraceError::Position)
     );
-    for direction in [[0.0; 3], [2.0, 0.0, 0.0], [f64::INFINITY, 0.0, 0.0]] {
+    for direction in [
+        [0.0; 3],
+        [2.0, 0.0, 0.0],
+        [f64::MAX, 0.0, 0.0],
+        [f64::INFINITY, 0.0, 0.0],
+        [f64::NAN, 0.0, 0.0],
+        [1.0 - 5.0 * f64::EPSILON, 0.0, 0.0],
+        [1.0 + 5.0 * f64::EPSILON, 0.0, 0.0],
+    ] {
         let mut invalid = ray.clone();
         invalid.direction = direction.map(Dimensionless::from_base);
         assert_eq!(
             run(invalid, Estimator::Analog, [1, 1]),
             Err(TraceError::Direction)
         );
+    }
+    for x in [1.0 - 4.0 * f64::EPSILON, 1.0 + 4.0 * f64::EPSILON] {
+        let mut edge = ray.clone();
+        edge.direction = [x, 0.0, 0.0].map(Dimensionless::from_base);
+        assert_eq!(run(edge, Estimator::Analog, [0, 1]), Ok(End::StepLimit));
     }
     for weight in [-1.0, f64::INFINITY] {
         let mut invalid = ray.clone();

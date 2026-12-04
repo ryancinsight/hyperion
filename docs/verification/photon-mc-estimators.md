@@ -290,3 +290,29 @@ Two scattering experiments were excluded. Specializing its orthogonal
 basis normalization slowed homogeneous and heterogeneous tracing by
 2.80% and 2.84%. Moving azimuth evaluation ahead of the basis slowed them
 by 5.17% and 4.27%. The measurements use the same fixed-seed prepared tracer.
+
+## Launch validation in v0.4.6
+
+The generic prepared entry point inlines the same validator used by the
+one-shot path. The inclusive unit-direction interval replaces the separate
+tolerance and finiteness predicates. The change adds no per-packet state.
+
+On macOS arm64 with Rust 1.97.0, each pair compared an identical seeded
+workload against v0.4.5. The table reports median per-pair throughput
+changes. The prepared candidate used the same production code as the
+final build before the package version changed.
+
+| Workload | Prepared candidate, 11 pairs | Prepared final, 11 pairs | One-shot final, 7 pairs |
+| --- | ---: | ---: | ---: |
+| Homogeneous | +0.41% | −0.59% | +0.01% |
+| Heterogeneous | +0.13% | +4.58% | +0.00% |
+| Ballistic | +14.92% | +20.24% | +4.06% |
+| Oblique refracting | −0.60% | −0.44% | +0.30% |
+| Axial refracting | +0.59% | +5.65% | +0.11% |
+
+The final prepared timings showed greater variation. The prepared
+candidate's smallest ballistic gain was +9.57% and the one-shot final's
+was +1.20%. All printed tallies matched, and tracing allocated zero times
+in both builds. Two loop experiments were excluded. The no-roulette
+specialization slowed ballistic tracing by 12.79%, and the countdown
+budget substitution showed no consistent gain.
