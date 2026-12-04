@@ -141,6 +141,15 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - Oracle: the packet capability exit, SemVer and normalized package checks, archive receipt, and clean resolution by both real callers pass.
 - Next step: qualify the packet candidate. The repository closes after both stable receipts and the Atlas cohort check.
 
+<a id="HYPERION-SMALL-INTEGER-BUILDERS"></a>
+## HYPERION-SMALL-INTEGER-BUILDERS — One builder for small integers in T [patch] — todo
+- priority: tightening; milestone: M-git-consumer; needs: none; basis: ef8cb4ecf49f8c23f3b717278e5f5088e8d40acc.
+- scope: `src/transport/diffusion/range.rs`, `src/reference/nist.rs`, and the home of the shared builder.
+- Outcome: `T::ONE + T::ONE + T::ONE` is defined twice: `pub(super) fn three` (`range.rs:5`, body at `range.rs:6`) and the inline `let three` in `interpolate` (`nist.rs:136`). One builder named `three`, called as `three::<T>()` as `range.rs` does, takes both callers, placed at the deepest common ancestor of `transport::diffusion` and `reference::nist`. If eunomia's `RealField` gains a small-integer constant, this item is rewritten around it before work starts (search first).
+- Oracle: at the delivering revision `git grep -nE "T::ONE \+ T::ONE \+ T::ONE" -- src` prints exactly one line, `git grep -nE "fn three\b" -- src` prints exactly one line, `git grep -nE "\bthree(::<T>)?\(\)" -- src/reference/nist.rs` prints at least one line (rc 0), and `cargo nextest run -p hyperion --all-features` passes. At the basis the first prints two lines (`range.rs:6`, `nist.rs:136`) and the third prints nothing (rc 1).
+- Next step: add a crate-internal leaf holding the builder and call it from both sites.
+- Source: hyperion#130 judge verdict 1 finding F4 (https://github.com/ryancinsight/hyperion/pull/130#issuecomment-7336568512).
+
 <a id="HYPERION-LN10-CONSTANT"></a>
 ## HYPERION-LN10-CONSTANT — Take ln 10 from the scalar trait [patch] — blocked
 - priority: tightening; milestone: M-git-consumer; needs: none; basis: b840f71cabb398bd43c8ab5e93e5646380f3c065.
