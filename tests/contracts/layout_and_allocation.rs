@@ -167,51 +167,91 @@ fn validated_diffusion_query_resources() {
     measure_queries::<F64>();
 }
 
-#[test]
-#[ignore = "run in release mode for matched chromophore query measurements"]
 #[expect(
     clippy::print_stdout,
     reason = "the benchmark reports timing and checksums"
 )]
+fn measure_reference_queries<T: eunomia::RealField, I: Copy>(
+    name: &str,
+    inputs: &[I],
+    query: impl Fn(I) -> T,
+) {
+    use std::{hint::black_box, time::Instant};
+
+    const QUERIES: u32 = 500_000;
+    let ((sum, elapsed), allocations) = measure(|| {
+        let start = Instant::now();
+        let mut sum = T::ZERO;
+        for (_, input) in (0..QUERIES).zip(inputs.iter().cycle()) {
+            sum += black_box(query(black_box(*input)));
+        }
+        (black_box(sum), start.elapsed().as_secs_f64())
+    });
+    assert!(sum.is_finite());
+    assert_eq!(allocations, AllocationDelta::default());
+    println!(
+        "{name} {} ns/query={:.3} checksum={sum:?} allocations=0",
+        core::any::type_name::<T>(),
+        1e9 * elapsed / f64::from(QUERIES)
+    );
+}
+
+#[test]
+#[ignore = "run in release mode for matched chromophore query measurements"]
 fn chromophore_query_resources() {
     use eunomia::{F32, F64, RealField, UnitScalar};
     use hyperion::coefficient::{OXYHEMOGLOBIN, hemoglobin_absorption};
-    use std::{hint::black_box, time::Instant};
-
-    fn queries<T: RealField + UnitScalar>(name: &str, query: impl Fn(T) -> T) {
-        const QUERIES: u32 = 500_000;
-        let wavelengths =
-            [450.0, 474.25, 532.0, 605.5, 702.75, 812.0, 961.5, 1000.0].map(T::from_f64);
-        let ((sum, elapsed), allocations) = measure(|| {
-            let start = Instant::now();
-            let mut sum = T::ZERO;
-            for (_, wavelength) in (0..QUERIES).zip(wavelengths.iter().cycle()) {
-                sum += black_box(query(black_box(*wavelength)));
-            }
-            (black_box(sum), start.elapsed().as_secs_f64())
-        });
-        assert!(sum.is_finite());
-        assert_eq!(allocations, AllocationDelta::default());
-        println!(
-            "{name} {} ns/query={:.3} checksum={sum:?} allocations=0",
-            core::any::type_name::<T>(),
-            1e9 * elapsed / f64::from(QUERIES)
-        );
-    }
+    use std::hint::black_box;
 
     fn measure_scalar<T: RealField + UnitScalar>() {
-        queries::<T>("single", |wavelength| {
+        let wavelengths =
+            [450.0, 474.25, 532.0, 605.5, 702.75, 812.0, 961.5, 1000.0].map(T::from_f64);
+        measure_reference_queries("single", &wavelengths, |wavelength| {
             OXYHEMOGLOBIN
                 .molar_extinction(wavelength)
                 .expect("wavelength in range")
         });
         let [oxy, deoxy] = [1e-4, 2e-4].map(T::from_f64);
-        queries::<T>("mixed", |wavelength| {
+        measure_reference_queries("mixed", &wavelengths, |wavelength| {
             hemoglobin_absorption(wavelength, black_box(oxy), black_box(deoxy))
                 .expect("valid absorption")
                 .quantity()
                 .into_base()
         });
+    }
+
+    measure_scalar::<f32>();
+    measure_scalar::<f64>();
+    measure_scalar::<F32>();
+    measure_scalar::<F64>();
+}
+
+#[test]
+#[ignore = "run in release mode for matched NIST query measurements"]
+fn nist_query_resources() {
+    use aequitas::systems::si::units::MegaElectronVolt;
+    use eunomia::{F32, F64, RealField, UnitScalar};
+    use hyperion::reference::NistMassAttenuationTable;
+
+    fn measure_scalar<T: RealField + UnitScalar>() {
+        use NistMassAttenuationTable::{CorticalBone, DryAir, LiquidWater};
+        for (name, energies) in [
+            ("knot", [0.01, 0.08, 0.4, 1.25, 5.0, 20.0]),
+            ("interpolated", [0.013, 0.09, 0.42, 1.35, 4.8, 18.0]),
+        ] {
+            let inputs = core::array::from_fn::<_, 6, _>(|i| {
+                let energy = Energy::from_unit::<MegaElectronVolt>(T::from_f64(energies[i]));
+                let energy = PhotonEnergy::new(energy).expect("positive finite energy");
+                ([DryAir, LiquidWater, CorticalBone][i % 3], energy)
+            });
+            measure_reference_queries(name, &inputs, |(table, energy)| {
+                table
+                    .at(energy)
+                    .expect("table energy in range")
+                    .into_quantity()
+                    .into_base()
+            });
+        }
     }
 
     measure_scalar::<f32>();

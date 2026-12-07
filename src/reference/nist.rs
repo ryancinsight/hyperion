@@ -5,8 +5,8 @@ use aequitas::systems::si::{
 use eunomia::{FloatElement, RealField, UnitScalar};
 
 use super::nist_data::{
-    CORTICAL_BONE_TABLE, DRY_AIR_TABLE, KNOT_COUNT, LIQUID_WATER_TABLE, MAXIMUM_ENERGY_MEV,
-    MINIMUM_ENERGY_MEV, NistTable, PHOTON_ENERGY_MEV,
+    CORTICAL_BONE_TABLE, DRY_AIR_TABLE, KNOT_COUNT, KNOTS_BASE_JOULE, LIQUID_WATER_TABLE, LN_KNOTS,
+    MAXIMUM_ENERGY_MEV, MINIMUM_ENERGY_MEV, NistTable, PHOTON_ENERGY_MEV,
 };
 use crate::{
     TransportError, TransportLaw, coefficient::MassAttenuation, quantity::PhotonEnergy, validation,
@@ -44,9 +44,8 @@ impl NistMassAttenuationTable {
     /// Exact knots bypass interpolation and convert the stored NIST value
     /// through Aequitas. Between adjacent knots this evaluates a natural
     /// cubic spline in log-energy/log-coefficient space using native `T`
-    /// arithmetic. The spline curvature, the knot log-energies, and the knot
-    /// energies are stored in the table, so a query performs no tridiagonal
-    /// solve and no knot-energy conversion beyond the bracketing search.
+    /// arithmetic. Each material stores its spline curvature and uses the
+    /// shared energy grid. A query performs no tridiagonal solve.
     ///
     /// # Errors
     ///
@@ -57,22 +56,19 @@ impl NistMassAttenuationTable {
         self,
         energy: PhotonEnergy<T>,
     ) -> Result<MassAttenuation<T>, TransportError<T>> {
-        let energy_mev = energy.in_unit::<MegaElectronVolt>();
         let energy_base = energy.into_quantity().into_base();
-        let table = self.table();
-        let minimum = <T as FloatElement>::from_f64(MINIMUM_ENERGY_MEV);
-        let maximum = <T as FloatElement>::from_f64(MAXIMUM_ENERGY_MEV);
-        let minimum_base: T = <T as FloatElement>::from_f64(table.knots[0]);
-        let maximum_base: T = <T as FloatElement>::from_f64(table.knots[KNOT_COUNT - 1]);
+        let minimum_base: T = <T as FloatElement>::from_f64(KNOTS_BASE_JOULE[0]);
+        let maximum_base: T = <T as FloatElement>::from_f64(KNOTS_BASE_JOULE[KNOT_COUNT - 1]);
         if energy_base < minimum_base || energy_base > maximum_base {
             return Err(TransportError::PhotonEnergyOutOfRange {
-                value: energy_mev,
-                minimum,
-                maximum,
+                value: energy.in_unit::<MegaElectronVolt>(),
+                minimum: <T as FloatElement>::from_f64(MINIMUM_ENERGY_MEV),
+                maximum: <T as FloatElement>::from_f64(MAXIMUM_ENERGY_MEV),
             });
         }
 
         let upper = upper_knot(energy_base);
+        let table = self.table();
         let value = if energy_base == knot_energy_base(PHOTON_ENERGY_MEV[upper]) {
             <T as FloatElement>::from_f64(table.coefficients[upper])
         } else {
@@ -91,7 +87,7 @@ impl NistMassAttenuationTable {
     }
 }
 
-/// Index of the first knot whose energy is at least `energy_base`.
+/// Index of the first knot at or above `energy_base`.
 ///
 /// Bounds checking guarantees `energy_base` lies inside the table, so this
 /// binary search over the knot energies returns an index in `0..KNOT_COUNT`,
@@ -123,8 +119,8 @@ fn interpolate<T: RealField + UnitScalar>(
     table: &NistTable<KNOT_COUNT>,
 ) -> T {
     let lower = upper - 1;
-    let lower_energy = <T as FloatElement>::from_f64(table.ln_knots[lower]);
-    let upper_energy = <T as FloatElement>::from_f64(table.ln_knots[upper]);
+    let lower_energy = <T as FloatElement>::from_f64(LN_KNOTS[lower]);
+    let upper_energy = <T as FloatElement>::from_f64(LN_KNOTS[upper]);
     let energy = energy_base.ln();
     let span = upper_energy - lower_energy;
     let lower_weight = (upper_energy - energy) / span;

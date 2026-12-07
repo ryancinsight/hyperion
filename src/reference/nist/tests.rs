@@ -28,7 +28,39 @@ fn every_embedded_knot_is_exact_for_every_supported_real_scalar() {
     ] {
         assert_every_knot_bypasses_interpolation::<f32>(table);
         assert_every_knot_bypasses_interpolation::<f64>(table);
+        assert_every_knot_bypasses_interpolation::<eunomia::F32>(table);
+        assert_every_knot_bypasses_interpolation::<eunomia::F64>(table);
     }
+}
+
+#[test]
+fn out_of_range_energy_reports_the_original_mev_bounds() {
+    fn check<T: RealField + UnitScalar>() {
+        for query in [0.009, 21.0] {
+            let energy =
+                PhotonEnergy::new(Energy::from_unit::<MegaElectronVolt>(T::from_f64(query)))
+                    .expect("positive finite energy");
+            for table in [
+                NistMassAttenuationTable::DryAir,
+                NistMassAttenuationTable::LiquidWater,
+                NistMassAttenuationTable::CorticalBone,
+            ] {
+                assert_eq!(
+                    table.at(energy).expect_err("energy is outside the table"),
+                    TransportError::PhotonEnergyOutOfRange {
+                        value: energy.in_unit::<MegaElectronVolt>(),
+                        minimum: T::from_f64(0.01),
+                        maximum: T::from_f64(20.0),
+                    }
+                );
+            }
+        }
+    }
+
+    check::<f32>();
+    check::<f64>();
+    check::<eunomia::F32>();
+    check::<eunomia::F64>();
 }
 
 /// Fresh natural cubic-spline solve over the stored `knots` and
@@ -63,15 +95,15 @@ fn recompute_second_derivatives(
 
 #[test]
 fn stored_spline_data_matches_a_fresh_solve() {
+    assert_eq!(
+        LN_KNOTS.map(f64::to_bits),
+        KNOTS_BASE_JOULE.map(f64::ln).map(f64::to_bits),
+        "stored log-knots must be the exact natural log of the stored knots"
+    );
     for table in [&DRY_AIR_TABLE, &LIQUID_WATER_TABLE, &CORTICAL_BONE_TABLE] {
         assert_eq!(
-            table.ln_knots.map(f64::to_bits),
-            table.knots.map(f64::ln).map(f64::to_bits),
-            "stored log-knots must be the exact natural log of the stored knots"
-        );
-        assert_eq!(
             table.second_derivatives.map(f64::to_bits),
-            recompute_second_derivatives(&table.knots, &table.coefficients).map(f64::to_bits),
+            recompute_second_derivatives(&KNOTS_BASE_JOULE, &table.coefficients).map(f64::to_bits),
             "stored spline curvature must match a fresh solve of the stored table"
         );
     }
@@ -248,13 +280,13 @@ const QUERY_CURVATURE_FACTOR: f64 = 1.0 / 3.0;
 fn spline_error_bound<T: RealField>() -> f64 {
     let table = &LIQUID_WATER_TABLE;
     let (lower, upper) = (CURVED_INTERVAL, CURVED_INTERVAL + 1);
-    let span = table.ln_knots[upper] - table.ln_knots[lower];
+    let span = LN_KNOTS[upper] - LN_KNOTS[lower];
     let curvature_sum =
         table.second_derivatives[lower].abs() + table.second_derivatives[upper].abs();
     let step = (table.coefficients[upper].ln() - table.coefficients[lower].ln()).abs() / span;
     let query_slope = step + span * curvature_sum * QUERY_CURVATURE_FACTOR;
     let knot_slope = step + span * curvature_sum;
-    let ln_energy = table.ln_knots[lower].abs().max(table.ln_knots[upper].abs());
+    let ln_energy = LN_KNOTS[lower].abs().max(LN_KNOTS[upper].abs());
     let y_magnitude = table.coefficients[lower]
         .ln()
         .abs()
@@ -311,7 +343,7 @@ fn spline_error_bound<T: RealField>() -> f64 {
 fn assert_spline_matches_the_cubic_through_the_stored_curvatures<T: RealField + UnitScalar>() {
     let table = &LIQUID_WATER_TABLE;
     let (lower, upper) = (CURVED_INTERVAL, CURVED_INTERVAL + 1);
-    let span = table.ln_knots[upper] - table.ln_knots[lower];
+    let span = LN_KNOTS[upper] - LN_KNOTS[lower];
     let (m_lower, m_upper) = (
         table.second_derivatives[lower],
         table.second_derivatives[upper],
@@ -326,7 +358,7 @@ fn assert_spline_matches_the_cubic_through_the_stored_curvatures<T: RealField + 
         let energy_mev = (ln_mev_lower + fraction * (ln_mev_upper - ln_mev_lower)).exp();
         let energy = T::from_f64(energy_mev);
         let ln_energy = (energy.to_f64() * joule_per_mev).ln();
-        let weight_lower = (table.ln_knots[upper] - ln_energy) / span;
+        let weight_lower = (LN_KNOTS[upper] - ln_energy) / span;
         let weight_upper = 1.0 - weight_lower;
         let expected = weight_lower * y_lower
             + weight_upper * y_upper

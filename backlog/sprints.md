@@ -1,4 +1,4 @@
-# Active development targets — Git law v0.1.3 and photon Monte Carlo v0.4.7
+# Active development targets — Git law v0.1.4 and photon Monte Carlo v0.4.7
 
 The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -17,7 +17,14 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 
 - [x] [patch] Store one wavelength grid. Look up the interpolation bracket once for mixed absorption and preserve exact knots and sub-knot arithmetic across four scalar types.
 - [x] [patch] Compare paired timings and allocations. Pass 223 patch compatibility checks, 18 Rust 1.95 law tests with default features disabled, and 18 pinned consumer tests. [Sprint evidence](../gap_audit.md#law-chromophore-lookup-v013)
-- [ ] [patch] Pass hosted checks and merge the Git-source patch. The registry law line retains its separate maintenance checklist below.
+- [x] [patch] Pass hosted checks and merge the Git-source patch at `b36cddeabc51`. [Hyperion #160](https://github.com/ryancinsight/hyperion/pull/160)
+
+<a id="law-nist-grid-v014"></a>
+### Git-source v0.1.4 — share NIST spline energy grids
+
+- [x] [patch] Share the energy and log-energy grids, preserve all knot values and error payloads across four scalar types, and verify the stored spline curvature.
+- [x] [patch] Compare paired timings and allocations. Pass 223 patch compatibility checks and 19 Rust 1.95 law tests with default features disabled. [Sprint evidence](../gap_audit.md#law-nist-grid-v014)
+- [ ] [patch] Complete the independent PR review, pass the hosted checks, and merge the Git-source patch.
 
 ### v0.3.1 — compatible maintenance of the published law line
 
