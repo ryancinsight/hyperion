@@ -1,4 +1,4 @@
-# Active development targets — Git law v0.1.6 and photon Monte Carlo v0.4.7
+# Active development targets — Git law v0.1.6 and photon Monte Carlo v0.4.8
 
 The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -38,7 +38,7 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 
 - [x] [patch] Reuse the constructor invariant while storing two scalars. Share zero and reciprocal-overflow handling for optional paths. Exercise signed zero, vacuum and subnormal coefficients in all four scalar forms.
 - [x] [patch] Compare the three ordinary queries across all four scalar forms and pass 223 patch checks and 33 Rust 1.95 law unit and contract tests with default features disabled. [Sprint evidence](../gap_audit.md#law-validated-optical-coefficients-v016)
-- [ ] [patch] Complete independent review, pass hosted checks, and merge the Git-source patch.
+- [x] [patch] Complete independent review, pass hosted checks, and merge at `15fdcd23de38`. [Hyperion #165](https://github.com/ryancinsight/hyperion/pull/165)
 
 ### v0.3.1 — compatible maintenance of the published law line
 
@@ -163,6 +163,14 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 - [x] [patch] Inline movement, snapping and finiteness checks. Share the position predicate with launching and verify that snap order preserves a valid face crossing after an intermediate overflow.
 - [x] [patch] Compare the five prepared workloads. Pass 223 patch compatibility checks, 35 tests and one doctest from the Rust 1.95 archive, and both local locked consumer checks. [Sprint evidence](../gap_audit.md#packet-checked-movement-v047)
 - [x] [patch] Pass all three [hosted checks](https://github.com/ryancinsight/hyperion/actions/runs/47391261180) and merge at `9f6137115652`. [Hyperion #159](https://github.com/ryancinsight/hyperion/pull/159)
+- [ ] [patch] Record registry delivery.
+
+<a id="packet-vacuum-traversal-v048"></a>
+### v0.4.8 — bypass vacuum optical-depth arithmetic
+
+- [x] [patch] Share typed face-depth and collision selection. Verify signed-zero vacuum, exact ties and the inclusive finite material interval.
+- [x] [patch] Compare all five workloads with prepared and one-shot traces. Pass 223 patch compatibility checks and the Rust 1.95 archive tests. [Sprint evidence](../gap_audit.md#packet-vacuum-traversal-v048)
+- [ ] [patch] Record independent review, hosted checks and source merge.
 - [ ] [patch] Record registry delivery.
 
 <a id="major-version-sprints"></a>

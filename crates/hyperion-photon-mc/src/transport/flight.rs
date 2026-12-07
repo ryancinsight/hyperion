@@ -19,23 +19,21 @@ impl FlightDepth {
     }
 
     #[inline]
-    fn remaining(&self) -> Dimensionless {
-        if self.0.is_sign_negative() {
-            Dimensionless::from_base(f64::INFINITY)
-        } else {
-            Dimensionless::from_base(self.0)
-        }
-    }
-
-    #[inline]
-    pub(super) fn collision_distance(
+    pub(super) fn to_face(
         &self,
         extinction: ReciprocalLength,
-        face_depth: Dimensionless,
-    ) -> Option<Length> {
-        let remaining = self.remaining();
+        distance: Length,
+    ) -> (Dimensionless, Option<Length>) {
+        // Vacuum consumes no depth, including when its extinction is -0.
+        if extinction.into_base() == 0.0 {
+            return (Dimensionless::from_base(0.0), None);
+        }
+        let face_depth = extinction * distance;
+        // Entering matter has already resolved any deferred sample.
         // Equality belongs to the face, even when both depths are zero.
-        (remaining < face_depth).then(|| remaining / extinction)
+        let remaining = Dimensionless::from_base(self.0);
+        let collision = (remaining < face_depth).then(|| remaining / extinction);
+        (face_depth, collision)
     }
 
     #[inline]
@@ -68,8 +66,32 @@ fn sampled_depth(uniform: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::FlightDepth;
-    use aequitas::systems::si::quantities::{Dimensionless, ReciprocalLength};
+    use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
     use rand::{rngs::mock::StepRng, RngCore};
+
+    #[test]
+    fn vacuum_and_equal_depth_crossings_preserve_collision_order() {
+        let vacuum = ReciprocalLength::from_base(-0.0);
+        let matter = ReciprocalLength::from_base(1.0);
+        let one_meter = Length::from_base(1.0);
+        let mut flight = FlightDepth(1.0);
+        let (vacuum_depth, collision) = flight.to_face(vacuum, one_meter);
+        assert_eq!(vacuum_depth.into_base().to_bits(), 0);
+        assert_eq!(collision, None);
+        flight.cross_face(vacuum_depth);
+
+        let (face_depth, collision) = flight.to_face(matter, one_meter);
+        assert_eq!(face_depth.into_base().to_bits(), 1.0_f64.to_bits());
+        assert_eq!(collision, None);
+        flight.cross_face(face_depth);
+        assert_eq!(flight.to_face(vacuum, one_meter).1, None);
+        assert_eq!(flight.to_face(matter, Length::from_base(0.0)).1, None);
+        let distance = flight
+            .to_face(matter, one_meter)
+            .1
+            .expect("zero-depth collision");
+        assert_eq!(distance.into_base().to_bits(), 0);
+    }
 
     #[test]
     fn vacuum_flight_retains_the_full_sample_in_one_scalar() {
@@ -81,18 +103,17 @@ mod tests {
             let mut matter_rng = StepRng::new(seed, 7);
             let mut deferred = FlightDepth::launch(&mut vacuum_rng, vacuum);
             let direct = FlightDepth::launch(&mut matter_rng, matter);
-            deferred.cross_face(Dimensionless::from_base(-0.0));
+            let (vacuum_depth, collision) = deferred.to_face(vacuum, Length::from_base(1.0));
+            assert_eq!(collision, None);
+            deferred.cross_face(vacuum_depth);
             deferred.enter(vacuum);
-            assert!(deferred.remaining().into_base().is_infinite());
+            assert!(deferred.0.is_sign_negative());
             deferred.enter(matter);
-            assert_eq!(
-                deferred.remaining().into_base().to_bits(),
-                direct.remaining().into_base().to_bits()
-            );
+            assert_eq!(deferred.0.to_bits(), direct.0.to_bits());
             assert_eq!(vacuum_rng.next_u64(), matter_rng.next_u64());
-            deferred.cross_face(direct.remaining());
+            deferred.cross_face(Dimensionless::from_base(direct.0));
             deferred.enter(matter);
-            assert_eq!(deferred.remaining().into_base().to_bits(), 0);
+            assert_eq!(deferred.0.to_bits(), 0);
         }
     }
 }

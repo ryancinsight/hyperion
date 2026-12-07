@@ -2,6 +2,16 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.4.8 — Unreleased
+
+### Changed
+
+- Skip optical-depth arithmetic in vacuum. The typed flight calculation keeps
+  the original collision comparison and carries the residual depth unchanged
+  through a vacuum segment.
+- Validate absorption against the finite extinction bound for both launch
+  and neighboring materials.
+
 ## hyperion-photon-mc 0.4.7 — Unreleased
 
 ### Changed

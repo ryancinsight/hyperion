@@ -84,9 +84,10 @@ pub(super) fn launch(ray: &Photon, estimator: Estimator) -> Result<(), TraceErro
 pub(super) fn valid_material(material: &Material) -> bool {
     let absorption = material.absorption.into_base();
     let extinction = material.extinction.into_base();
-    nonnegative_finite(absorption)
-        && extinction.is_finite()
-        && absorption <= extinction
+    // A finite extinction bounds the whole admitted absorption interval,
+    // so the interval alone also rejects NaN and infinities for absorption.
+    extinction.is_finite()
+        && (0.0..=extinction).contains(&absorption)
         && (-1.0..=1.0).contains(&material.anisotropy.into_base())
         && positive_finite(material.index.into_base())
 }

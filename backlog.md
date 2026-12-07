@@ -92,6 +92,14 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - Oracle: the snapped coordinate replaces the computed coordinate before the finite-position test. Invalid paths retain their typed errors, and the prepared tracer preserves tallies and its allocation count.
 - Next step: record registry evidence in the [v0.4.7 checklist](backlog/sprints.md#packet-checked-movement-v047). Source merged at `9f6137115652`. [Hyperion #159](https://github.com/ryancinsight/hyperion/pull/159)
 
+<a id="HYPERION-PACKET-VACUUM-TRAVERSAL"></a>
+## HYPERION-PACKET-VACUUM-TRAVERSAL — Skip vacuum optical-depth arithmetic [patch] — todo
+- priority: tightening; milestone: M-packet-1.0; needs: HYPERION-PACKET-CHECKED-MOVEMENT; basis: 15fdcd23de380e71063b23f83de2f3c47b48396c.
+- scope: packet flight to a voxel face and shared material bounds.
+- Outcome: v0.4.8 skips optical-depth work in vacuum, stores one flight scalar, and bounds absorption by finite extinction.
+- Oracle: keep signed zero, exact crossing ties, invalid-material errors, seeded RNG order and optical tallies. Compare five workloads in both checked entry points.
+- Next step: record independent review, hosted checks, source merge and registry delivery in the [v0.4.8 checklist](backlog/sprints.md#packet-vacuum-traversal-v048).
+
 <a id="HYPERION-LAW-CHROMOPHORE-LOOKUP"></a>
 ## HYPERION-LAW-CHROMOPHORE-LOOKUP — Share the hemoglobin wavelength grid [patch] — todo
 - priority: tightening; milestone: M-law-1.0; needs: none; basis: 9f61371156529064a48b1b114f578360730788ec.
@@ -122,7 +130,7 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - scope: ordinary attenuation, mean free path, single-scattering albedo, and shared optional reciprocal paths.
 - Outcome: Git-source v0.1.6 validates the ordinary coefficient sum once and keeps both source scalars. Optional path queries share zero handling and preserve native division.
 - Oracle: preserve signed zero, vacuum, constructor overflow, and the distinct reciprocal and half-value behavior at subnormal coefficients. Compare the three ordinary queries in all four scalar forms.
-- Next step: record independent review, hosted checks and source merge in the [v0.1.6 checklist](backlog/sprints.md#law-validated-optical-coefficients-v016).
+- Next step: continue the law-lineage work. Git-source v0.1.6 passed independent review and merged at `15fdcd23de38`. [Hyperion #165](https://github.com/ryancinsight/hyperion/pull/165)
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo

@@ -226,8 +226,7 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
             cell,
         );
         let distance = Length::from_base(hit.distance);
-        let face_depth = mat.extinction * distance;
-        let collision = depth.collision_distance(mat.extinction, face_depth);
+        let (face_depth, collision) = depth.to_face(mat.extinction, distance);
         let length = collision.unwrap_or(distance);
         let face = collision
             .is_none()
