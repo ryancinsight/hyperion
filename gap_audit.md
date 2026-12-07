@@ -326,6 +326,32 @@ patch compatibility checks passed against v0.1.2. Rust 1.95 passed 18
 law tests with default features disabled and 18 tests in a locked
 local Git consumer, including an independent mixed-absorption fixture.
 
+Git-source v0.1.3 merged at `b36cddeabc51`. [Hyperion #160](https://github.com/ryancinsight/hyperion/pull/160)
+
+<a id="law-nist-grid-v014"></a>
+## Shared NIST spline grids in Git-source v0.1.4
+
+Three material tables previously contained their own copies of the
+28 canonical energy knots and log knots. Moving the common arrays outside
+the material tables removes 896 bytes of duplicated table payload, from
+2,688 to 1,792 bytes for the material values, curvature and shared SI
+grids. The existing MeV search grid is unchanged. The query converts the
+incoming energy back to MeV only for an out-of-range error.
+
+The exact knot and range-error fixtures cover all three materials and
+`f32`, `f64`, `F32`, and `F64`. The stored curvature still matches a
+fresh solve from the shared grid. Thirteen paired release-mode trials on
+macOS arm64 with Rust 1.97.0 exercised 500,000 queries per workload, rotating
+through the three materials. Median paired changes ranged from −2.23% to
++0.18% at exact knots and +0.60% to +2.34% for interpolated queries.
+Checksums matched and both revisions allocated zero times on the measuring
+thread. Run `cargo test --release --locked --test contracts nist_query_resources -- --ignored --nocapture`.
+
+The workspace passed 82 tests, two doctests, strict Clippy and Rustdoc,
+lockfile and supply-chain checks, and three examples. All 223 patch checks
+passed against v0.1.3. Rust 1.95 passed 19 law tests with default features
+disabled.
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).

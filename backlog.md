@@ -98,7 +98,15 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - scope: spectral storage, wavelength search and mixed absorption.
 - Outcome: Git-source v0.1.3 stores one grid and uses one interpolation bracket for both spectra.
 - Oracle: all knots and sub-knot samples preserve results in four scalar types. Check the typed mixed coefficient, allocations, patch compatibility, and a pinned Rust 1.95 consumer.
-- Next step: record the hosted checks and source merge in the [v0.1.3 checklist](backlog/sprints.md#law-chromophore-lookup-v013).
+- Next step: carry the shared-grid pattern into the NIST tables. Git-source v0.1.3 merged at `b36cddeabc51`. [Hyperion #160](https://github.com/ryancinsight/hyperion/pull/160)
+
+<a id="HYPERION-LAW-NIST-GRID"></a>
+## HYPERION-LAW-NIST-GRID — Share NIST spline energy grids [patch] — todo
+- priority: tightening; milestone: M-law-1.0; needs: HYPERION-LAW-CHROMOPHORE-LOOKUP; basis: 734da57f5dc1ef13a753c0eb45889e5815b491ed.
+- scope: NIST reference data, lookup success and range-error paths, and resource qualification.
+- Outcome: Git-source v0.1.4 stores the common energy and log-energy grids once and converts to MeV for error reporting on demand.
+- Oracle: all material knots and error payloads match in four scalar types. The spline re-solve, independent XCOM fixtures, timed checksums and allocation checks pass.
+- Next step: record the independent review, hosted checks and source merge in the [v0.1.4 checklist](backlog/sprints.md#law-nist-grid-v014).
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo

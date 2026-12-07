@@ -122,6 +122,13 @@ Packet positions, lattice spacings, and observed distances now use Aequitas `Len
 
 - [arch] Add the separate hyperion-photon-mc workspace member at 0.1.0. Keep the root optical-law API and its no-std dependencies intact.
 
+## 0.1.4 — Unreleased
+
+### Changed
+
+- Share the NIST energy and log-energy knots across all three materials.
+  Convert the query back to megaelectronvolts only for a range error.
+
 ## 0.1.3 — Unreleased
 
 ### Changed

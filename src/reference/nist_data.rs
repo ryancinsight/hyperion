@@ -75,14 +75,9 @@ pub(super) const LN_KNOTS: [f64; KNOT_COUNT] = [
 
 /// Per-table NIST reference data with its pre-solved spline curvature.
 ///
-/// Holding the knots, their logarithms, and the natural cubic-spline second
-/// derivatives beside the coefficients moves the tridiagonal solve and the
-/// knot-energy conversions out of the per-query path and into constant data.
+/// Each material stores its coefficients and curvature. The energy grid
+/// and its logarithms are shared across materials.
 pub(super) struct NistTable<const N: usize> {
-    /// Knot energies in canonical SI base units (joules).
-    pub(super) knots: [f64; N],
-    /// Natural logarithms of `knots`, matching [`LN_KNOTS`].
-    pub(super) ln_knots: [f64; N],
     /// `mu/rho` values at the knots, in `cm^2/g`.
     pub(super) coefficients: [f64; N],
     /// Natural cubic-spline second derivatives in log-energy/log-coefficient
@@ -212,24 +207,18 @@ const CORTICAL_BONE_SECOND_DERIVATIVES: [f64; KNOT_COUNT] = [
 
 /// Dry-air table with pre-solved spline curvature.
 pub(super) const DRY_AIR_TABLE: NistTable<KNOT_COUNT> = NistTable {
-    knots: KNOTS_BASE_JOULE,
-    ln_knots: LN_KNOTS,
     coefficients: DRY_AIR_MASS_ATTENUATION,
     second_derivatives: DRY_AIR_SECOND_DERIVATIVES,
 };
 
 /// Liquid-water table with pre-solved spline curvature.
 pub(super) const LIQUID_WATER_TABLE: NistTable<KNOT_COUNT> = NistTable {
-    knots: KNOTS_BASE_JOULE,
-    ln_knots: LN_KNOTS,
     coefficients: LIQUID_WATER_MASS_ATTENUATION,
     second_derivatives: LIQUID_WATER_SECOND_DERIVATIVES,
 };
 
 /// Cortical-bone table with pre-solved spline curvature.
 pub(super) const CORTICAL_BONE_TABLE: NistTable<KNOT_COUNT> = NistTable {
-    knots: KNOTS_BASE_JOULE,
-    ln_knots: LN_KNOTS,
     coefficients: CORTICAL_BONE_MASS_ATTENUATION,
     second_derivatives: CORTICAL_BONE_SECOND_DERIVATIVES,
 };
