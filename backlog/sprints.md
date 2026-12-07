@@ -1,4 +1,4 @@
-# Active development targets — Git law v0.1.4 and photon Monte Carlo v0.4.7
+# Active development targets — Git law v0.1.5 and photon Monte Carlo v0.4.7
 
 The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -24,6 +24,13 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 
 - [x] [patch] Share the energy and log-energy grids, preserve all knot values and error payloads across four scalar types, and verify the stored spline curvature.
 - [x] [patch] Compare paired timings and allocations. Pass 223 patch compatibility checks and 19 Rust 1.95 law tests with default features disabled. [Sprint evidence](../gap_audit.md#law-nist-grid-v014)
+- [x] [patch] Complete the independent PR review, pass the hosted checks, and merge at `9bc484d20d53`. [Hyperion #162](https://github.com/ryancinsight/hyperion/pull/162)
+
+<a id="law-layered-optical-depth-v015"></a>
+### Git-source v0.1.5 — validate the running optical-depth sum
+
+- [x] [patch] Share typed multiplication and verify native rounding, overflow payloads and iterator stopping across all four scalar forms.
+- [x] [patch] Compare short and long layered workloads. Pass 223 patch compatibility checks and 32 Rust 1.95 law unit and contract tests with default features disabled. [Sprint evidence](../gap_audit.md#law-layered-optical-depth-v015)
 - [ ] [patch] Complete the independent PR review, pass the hosted checks, and merge the Git-source patch.
 
 ### v0.3.1 — compatible maintenance of the published law line

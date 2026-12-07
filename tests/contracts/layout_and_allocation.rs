@@ -259,3 +259,33 @@ fn nist_query_resources() {
     measure_scalar::<F32>();
     measure_scalar::<F64>();
 }
+
+#[test]
+#[ignore = "run in release mode for matched layered optical-depth measurements"]
+fn layered_optical_depth_resources() {
+    use eunomia::{F32, F64, RealField, UnitScalar};
+    use hyperion::{coefficient::LinearAttenuation, transport::total_optical_depth};
+
+    fn measure_scalar<T: RealField + UnitScalar>() {
+        let layers = core::array::from_fn::<_, 32, _>(|i| {
+            let attenuation = coefficient::<T, LinearAttenuation>([0.0, 0.5, 2.0, 11.5][i % 4]);
+            (attenuation, path([0.125, 0.25, 0.5, 1.0][i % 4]))
+        });
+        for (name, layers) in [
+            ("short-depth", &layers[..4]),
+            ("layered-depth", layers.as_slice()),
+        ] {
+            measure_reference_queries(name, &[layers], |layers| {
+                total_optical_depth(layers.iter().copied())
+                    .expect("finite layer accumulation")
+                    .into_quantity()
+                    .into_base()
+            });
+        }
+    }
+
+    measure_scalar::<f32>();
+    measure_scalar::<f64>();
+    measure_scalar::<F32>();
+    measure_scalar::<F64>();
+}

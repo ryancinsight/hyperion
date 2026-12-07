@@ -106,7 +106,15 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - scope: NIST reference data, lookup success and range-error paths, and resource qualification.
 - Outcome: Git-source v0.1.4 stores the common energy and log-energy grids once and converts to MeV for error reporting on demand.
 - Oracle: all material knots and error payloads match in four scalar types. The spline re-solve, independent XCOM fixtures, timed checksums and allocation checks pass.
-- Next step: record the independent review, hosted checks and source merge in the [v0.1.4 checklist](backlog/sprints.md#law-nist-grid-v014).
+- Next step: continue optical-law tightening. Git-source v0.1.4 passed independent review and merged at `9bc484d20d53`. [Hyperion #162](https://github.com/ryancinsight/hyperion/pull/162)
+
+<a id="HYPERION-LAW-LAYERED-OPTICAL-DEPTH"></a>
+## HYPERION-LAW-LAYERED-OPTICAL-DEPTH — Validate the running optical-depth sum [patch] — todo
+- priority: tightening; milestone: M-law-1.0; needs: none; basis: 9bc484d20d53379d78e0848bc1e31dc28f9c624f.
+- scope: typed Beer–Lambert segment multiplication and a streaming layered reduction.
+- Outcome: Git-source v0.1.5 shares segment multiplication and checks the cumulative sum once per segment.
+- Oracle: retain native multiplication and addition rounding, the overflow payload, and iterator short-circuiting. Compare four- and 32-layer workloads across four scalar types.
+- Next step: record independent review, hosted checks and source merge in the [v0.1.5 checklist](backlog/sprints.md#law-layered-optical-depth-v015).
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo
