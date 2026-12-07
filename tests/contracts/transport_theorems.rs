@@ -159,6 +159,58 @@ fn assert_reduced_and_diffusion_laws<T: RealField + UnitScalar>() {
     assert_relative_close(albedo, T::from_f64(15.0 / 17.0), 2.0);
 }
 
+#[test]
+fn layered_optical_depth_preserves_rounding_and_short_circuits() {
+    fn check<T: RealField + UnitScalar>(maximum: f64) {
+        let attenuation = coefficient::<T, LinearAttenuation>(maximum);
+        let finite = (attenuation, path(1.0));
+        let product_overflow = (attenuation, path(2.0));
+        let initial = attenuation.optical_depth(finite.1).expect("finite segment");
+        for (overflowing, expected) in [
+            (finite, initial.checked_add(initial)),
+            (
+                product_overflow,
+                attenuation.optical_depth(product_overflow.1),
+            ),
+        ] {
+            let segments = [finite, overflowing]
+                .into_iter()
+                .chain(core::iter::once_with(|| {
+                    panic!("trace consumed a segment after overflow")
+                }));
+            assert!(expected.is_err());
+            assert_eq!(total_optical_depth(segments), expected);
+        }
+
+        let epsilon = T::EPSILON.to_f64();
+        let first = (
+            coefficient::<T, LinearAttenuation>(0.5 * epsilon),
+            path(1.0),
+        );
+        let second = (
+            coefficient::<T, LinearAttenuation>(1.0 + epsilon),
+            path(1.0 + epsilon),
+        );
+        let expected = first
+            .0
+            .optical_depth(first.1)
+            .and_then(|prefix| prefix.checked_add(second.0.optical_depth(second.1)?));
+        assert_eq!(total_optical_depth([first, second]), expected);
+        assert_eq!(
+            expected
+                .expect("near-unit path is finite")
+                .into_quantity()
+                .into_base(),
+            T::from_f64(1.0 + 2.0 * epsilon)
+        );
+    }
+
+    check::<f32>(f64::from(f32::MAX));
+    check::<f64>(f64::MAX);
+    check::<eunomia::F32>(f64::from(f32::MAX));
+    check::<eunomia::F64>(f64::MAX);
+}
+
 fn assert_beer_lambert_and_fluence_laws<T: RealField + UnitScalar>() {
     let empty = total_optical_depth::<T, LinearAttenuation, _>(core::iter::empty())
         .expect("the empty reduction is the additive identity");

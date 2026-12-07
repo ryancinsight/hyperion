@@ -122,6 +122,14 @@ Packet positions, lattice spacings, and observed distances now use Aequitas `Len
 
 - [arch] Add the separate hyperion-photon-mc workspace member at 0.1.0. Keep the root optical-law API and its no-std dependencies intact.
 
+## 0.1.5 — Unreleased
+
+### Changed
+
+- Share typed segment multiplication between single-segment and layered
+  optical depth. Validate each running total once while preserving native
+  rounding and short-circuiting on overflow.
+
 ## 0.1.4 — Unreleased
 
 ### Changed

@@ -352,6 +352,38 @@ lockfile and supply-chain checks, and three examples. All 223 patch checks
 passed against v0.1.3. Rust 1.95 passed 19 law tests with default features
 disabled.
 
+[Hyperion #162](https://github.com/ryancinsight/hyperion/pull/162) merged at
+`9bc484d20d53` after independent review and all required checks.
+
+<a id="law-layered-optical-depth-v015"></a>
+## Layered optical depth in Git-source v0.1.5
+
+The single-segment and layered entry points share typed segment
+multiplication. The layered loop checks each sum. With finite,
+nonnegative segments, either a product overflow or a sum overflow
+produces the same positive infinity and terminates iteration. Products
+and sums keep separate native rounding. The regression covers a
+rounding tie, both overflow cases and a sentinel after the first failure
+in all four scalar forms.
+
+Thirteen paired runs on macOS arm64 with Rust 1.97.0 used 500,000 queries
+per workload. The table reports median per-pair latency changes from
+v0.1.4. Both builds used one running sum, matched checksums and allocated
+zero times on the measuring thread.
+
+| Scalar | Four layers | 32 layers |
+| --- | ---: | ---: |
+| `f32` | −19.12% | −14.86% |
+| `f64` | −18.40% | −18.81% |
+| `F32` | −16.83% | −14.10% |
+| `F64` | −17.09% | −19.76% |
+
+Run `cargo test --release --locked --test contracts layered_optical_depth_resources -- --ignored --nocapture`.
+All 83 workspace tests, two doctests, 223 patch compatibility checks,
+strict Clippy and Rustdoc, and the lockfile and supply-chain checks passed.
+Rust 1.95 passed 19 law unit tests and 13 contract tests with default
+features disabled.
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).

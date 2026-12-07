@@ -17,11 +17,17 @@ impl<T: RealField + UnitScalar, Role: AttenuatingRole> InteractionCoefficient<T,
     ///
     /// Returns [`TransportError::DerivedNonFinite`] when the product overflows.
     pub fn optical_depth(self, path: PathLength<T>) -> Result<OpticalDepth<T>, TransportError<T>> {
-        let quantity: Dimensionless<T> = self.into_quantity() * path.into_quantity();
-        let value = validation::derived_finite(TransportLaw::OpticalDepth, quantity.into_base())?;
+        let value =
+            validation::derived_finite(TransportLaw::OpticalDepth, self.segment_depth(path))?;
         Ok(OpticalDepth::from_validated(Dimensionless::from_base(
             value,
         )))
+    }
+
+    #[inline]
+    fn segment_depth(self, path: PathLength<T>) -> T {
+        let quantity: Dimensionless<T> = self.into_quantity() * path.into_quantity();
+        quantity.into_base()
     }
 }
 
@@ -82,11 +88,20 @@ where
     Role: AttenuatingRole,
     Segments: IntoIterator<Item = (InteractionCoefficient<T, Role>, PathLength<T>)>,
 {
-    segments
-        .into_iter()
-        .try_fold(OpticalDepth::zero(), |total, (coefficient, path)| {
-            total.checked_add(coefficient.optical_depth(path)?)
-        })
+    let mut total = T::ZERO;
+    for (coefficient, path) in segments {
+        // Both segment inputs are finite and nonnegative. An overflowing
+        // product is +infinity and the finite prefix cannot mask it. Both
+        // failures report the same law and value, so check the sum once.
+        total = validation::finite_pair_sum(
+            TransportLaw::OpticalDepth,
+            total,
+            coefficient.segment_depth(path),
+        )?;
+    }
+    Ok(OpticalDepth::from_validated(Dimensionless::from_base(
+        total,
+    )))
 }
 
 /// Attenuate planar energy fluence at depth using `F(z) = F_0 exp(-mu_eff z)`.
