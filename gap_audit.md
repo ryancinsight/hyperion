@@ -384,6 +384,38 @@ strict Clippy and Rustdoc, and the lockfile and supply-chain checks passed.
 Rust 1.95 passed 19 law unit tests and 13 contract tests with default
 features disabled.
 
+[Hyperion #163](https://github.com/ryancinsight/hyperion/pull/163) merged at
+`d7ee5c6f7db3` after independent review and the required hosted checks.
+[Hyperion #164](https://github.com/ryancinsight/hyperion/pull/164) strengthened
+the overflow oracle.
+
+<a id="law-validated-optical-coefficients-v016"></a>
+## Validated ordinary optical coefficients in Git-source v0.1.6
+
+Construction validates the attenuation sum. Queries recompute the same
+native sum from the pair's two scalars and reuse the invariant. For a
+positive sum the finite single-scattering ratio follows from the sum
+being at least the scattering term. Optional mean free path,
+penetration depth and half-value layer share the zero guard and the
+path validation. Each law retains its original division.
+
+Thirteen interleaved Rust 1.97.0 release runs on macOS arm64 measured
+500,000 groups of attenuation, albedo and mean-free-path queries.
+Checksums matched, and both builds allocated zero times.
+
+| Scalar | Median ns per group, base → candidate | Median paired change |
+| --- | ---: | ---: |
+| `f32` | 1.27 → 1.01 | −21.64% |
+| `f64` | 1.28 → 0.99 | −23.72% |
+| `F32` | 1.34 → 1.02 | −23.94% |
+| `F64` | 1.32 → 1.00 | −24.15% |
+
+Run `cargo test --release --locked --test contracts ordinary_optical_query_resources -- --ignored --nocapture`.
+The workspace passed 84 tests, two doctests, strict Clippy and Rustdoc,
+three examples, lockfile and supply-chain checks, and 223 patch
+compatibility checks. Rust 1.95 passed 19 unit tests and 14 contract
+tests with default features disabled.
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).

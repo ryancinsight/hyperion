@@ -30,6 +30,10 @@ static ALLOCATOR: CountingAllocator<System> = CountingAllocator::new(System);
 fn transparent_domain_types_preserve_quantity_layout() {
     assert_eq!(size_of::<Absorption>(), 0);
     assert_eq!(
+        size_of::<hyperion::coefficient::OpticalCoefficients<f64>>(),
+        2 * size_of::<f64>()
+    );
+    assert_eq!(
         size_of::<hyperion::coefficient::ExtinctionSpectrum>(),
         size_of::<&f64>()
     );
@@ -282,6 +286,39 @@ fn layered_optical_depth_resources() {
                     .into_base()
             });
         }
+    }
+
+    measure_scalar::<f32>();
+    measure_scalar::<f64>();
+    measure_scalar::<F32>();
+    measure_scalar::<F64>();
+}
+
+#[test]
+#[ignore = "run in release mode for matched ordinary optical-coefficient measurements"]
+fn ordinary_optical_query_resources() {
+    use eunomia::{F32, F64, RealField, UnitScalar};
+    use hyperion::coefficient::OpticalCoefficients;
+
+    fn measure_scalar<T: RealField + UnitScalar>() {
+        let pairs = [0.0, 1.0, 3.5, 11.5].map(|absorption| {
+            OpticalCoefficients::new(coefficient::<T, Absorption>(absorption), coefficient(15.0))
+                .expect("finite optical pair")
+        });
+        measure_reference_queries("optical-pair", &pairs, |pair| {
+            let attenuation = pair.total_attenuation().expect("finite total");
+            let albedo = pair
+                .single_scattering_albedo()
+                .expect("finite ratio")
+                .expect("positive total");
+            let path = pair
+                .mean_free_path()
+                .expect("finite reciprocal")
+                .expect("positive total");
+            attenuation.into_quantity().into_base()
+                + albedo.into_quantity().into_base()
+                + path.into_quantity().into_base()
+        });
     }
 
     measure_scalar::<f32>();

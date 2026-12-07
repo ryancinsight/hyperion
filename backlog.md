@@ -114,7 +114,15 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - scope: typed Beer–Lambert segment multiplication and a streaming layered reduction.
 - Outcome: Git-source v0.1.5 shares segment multiplication and checks the cumulative sum once per segment.
 - Oracle: retain native multiplication and addition rounding, the overflow payload, and iterator short-circuiting. Compare four- and 32-layer workloads across four scalar types.
-- Next step: record independent review, hosted checks and source merge in the [v0.1.5 checklist](backlog/sprints.md#law-layered-optical-depth-v015).
+- Next step: reuse validated inputs in ordinary coefficient queries. Git-source v0.1.5 passed independent review and merged at `d7ee5c6f7db3`. [Hyperion #163](https://github.com/ryancinsight/hyperion/pull/163)
+
+<a id="HYPERION-LAW-VALIDATED-OPTICAL-COEFFICIENTS"></a>
+## HYPERION-LAW-VALIDATED-OPTICAL-COEFFICIENTS — Reuse validated ordinary optical coefficients [patch] — todo
+- priority: tightening; milestone: M-law-1.0; needs: none; basis: fa014128b8c6860c6092c29a78f7f14c3fa2995f.
+- scope: ordinary attenuation, mean free path, single-scattering albedo, and shared optional reciprocal paths.
+- Outcome: Git-source v0.1.6 validates the ordinary coefficient sum once and keeps both source scalars. Optional path queries share zero handling and preserve native division.
+- Oracle: preserve signed zero, vacuum, constructor overflow, and the distinct reciprocal and half-value behavior at subnormal coefficients. Compare the three ordinary queries in all four scalar forms.
+- Next step: record independent review, hosted checks and source merge in the [v0.1.6 checklist](backlog/sprints.md#law-validated-optical-coefficients-v016).
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo
