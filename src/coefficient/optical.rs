@@ -33,7 +33,7 @@ impl<T: RealField> OpticalCoefficients<T> {
             absorption,
             scattering,
         };
-        coefficients.total_value()?;
+        validation::derived_finite(TransportLaw::TotalAttenuation, coefficients.total_value())?;
         Ok(coefficients)
     }
 
@@ -53,11 +53,11 @@ impl<T: RealField> OpticalCoefficients<T> {
     ///
     /// # Errors
     ///
-    /// Returns [`TransportError::DerivedNonFinite`] when the sum is not finite.
+    /// The constructor validates the sum, so this query always succeeds.
     pub fn total_attenuation(
         &self,
     ) -> Result<InteractionCoefficient<T, LinearAttenuation>, TransportError<T>> {
-        Ok(InteractionCoefficient::from_base_value(self.total_value()?))
+        Ok(InteractionCoefficient::from_base_value(self.total_value()))
     }
 
     /// Return the ordinary mean free path `1 / (mu_a + mu_s)`.
@@ -69,14 +69,11 @@ impl<T: RealField> OpticalCoefficients<T> {
     /// Returns [`TransportError::DerivedNonFinite`] when the reciprocal is not
     /// finite.
     pub fn mean_free_path(&self) -> Result<Option<PathLength<T>>, TransportError<T>> {
-        let total = self.total_value()?;
-        if total == <T as NumericElement>::ZERO {
-            return Ok(None);
-        }
-        Ok(Some(validation::finite_reciprocal_path(
+        validation::optional_reciprocal_path(
             TransportLaw::MeanFreePath,
-            total.recip(),
-        )?))
+            self.total_value(),
+            T::recip,
+        )
     }
 
     /// Return ordinary single-scattering albedo `mu_s / (mu_a + mu_s)`.
@@ -85,26 +82,27 @@ impl<T: RealField> OpticalCoefficients<T> {
     ///
     /// # Errors
     ///
-    /// Returns [`TransportError::DerivedNonFinite`] when the ratio is not
-    /// finite.
+    /// The constructor validates the sum. The ratio exists and is finite
+    /// whenever the sum is positive.
     pub fn single_scattering_albedo(
         &self,
     ) -> Result<Option<SingleScatteringAlbedo<T>>, TransportError<T>> {
-        let total = self.total_value()?;
+        let total = self.total_value();
         if total == <T as NumericElement>::ZERO {
             return Ok(None);
         }
         let scattering = *self.scattering.quantity().as_base();
-        let value =
-            validation::finite_ratio(TransportLaw::SingleScatteringAlbedo, scattering, total)?;
+        // The finite sum of two nonnegative inputs is at least either input.
+        let value = scattering / total;
         Ok(Some(SingleScatteringAlbedo::from_validated(
             Dimensionless::from_base(value),
         )))
     }
 
-    fn total_value(&self) -> Result<T, TransportError<T>> {
+    #[inline]
+    fn total_value(&self) -> T {
         let absorption = *self.absorption.quantity().as_base();
         let scattering = *self.scattering.quantity().as_base();
-        validation::finite_pair_sum(TransportLaw::TotalAttenuation, absorption, scattering)
+        absorption + scattering
     }
 }

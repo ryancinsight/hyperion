@@ -95,16 +95,6 @@ pub(crate) fn finite_pair_sum<T: RealField>(
     derived_finite(law, first + second)
 }
 
-/// Validate the ratio of two canonical-SI scalars for one derived law.
-#[inline]
-pub(crate) fn finite_ratio<T: RealField>(
-    law: TransportLaw,
-    numerator: T,
-    denominator: T,
-) -> Result<T, TransportError<T>> {
-    derived_finite(law, numerator / denominator)
-}
-
 /// Validate a reciprocal length and wrap it as a finite path.
 ///
 /// The caller supplies the already-formed reciprocal (`1 / x` or `LN_2 / x`)
@@ -116,4 +106,17 @@ pub(crate) fn finite_reciprocal_path<T: RealField>(
 ) -> Result<PathLength<T>, TransportError<T>> {
     let value = derived_finite(law, reciprocal)?;
     Ok(PathLength::from_validated(Length::from_base(value)))
+}
+
+/// For a finite nonnegative coefficient, skip reciprocal arithmetic in vacuum.
+#[inline]
+pub(crate) fn optional_reciprocal_path<T: RealField>(
+    law: TransportLaw,
+    coefficient: T,
+    reciprocal: impl FnOnce(T) -> T,
+) -> Result<Option<PathLength<T>>, TransportError<T>> {
+    if coefficient == T::ZERO {
+        return Ok(None);
+    }
+    finite_reciprocal_path(law, reciprocal(coefficient)).map(Some)
 }

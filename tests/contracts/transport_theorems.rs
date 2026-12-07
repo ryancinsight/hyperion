@@ -79,6 +79,81 @@ fn assert_unreduced_optical_laws<T: RealField + UnitScalar>() {
     );
 }
 
+#[test]
+fn unreduced_optical_queries_preserve_exceptional_values() {
+    fn check<T: RealField + UnitScalar>(maximum: f64) {
+        let negative_zero = coefficient::<T, Scattering>(-0.0);
+        let vacuum = OpticalCoefficients::new(coefficient::<T, Absorption>(-0.0), negative_zero)
+            .expect("signed-zero vacuum");
+        let attenuation = vacuum.total_attenuation().expect("valid vacuum");
+        assert_eq!(
+            attenuation.into_quantity().into_base().to_f64().to_bits(),
+            (-0.0_f64).to_bits(),
+        );
+        assert_eq!(vacuum.mean_free_path(), Ok(None));
+        assert_eq!(vacuum.single_scattering_albedo(), Ok(None));
+        assert_eq!(attenuation.half_value_layer(), Ok(None));
+        assert_eq!(
+            coefficient::<T, EffectiveAttenuation>(-0.0).penetration_depth(),
+            Ok(None)
+        );
+
+        let tiny = 0.75 / maximum;
+        let pair = OpticalCoefficients::new(coefficient::<T, Absorption>(tiny), negative_zero)
+            .expect("subnormal absorption is finite");
+        let infinite = T::from_f64(f64::INFINITY);
+        assert_eq!(
+            pair.mean_free_path(),
+            Err(TransportError::DerivedNonFinite {
+                law: TransportLaw::MeanFreePath,
+                value: infinite,
+            })
+        );
+        assert_eq!(
+            pair.single_scattering_albedo()
+                .expect("finite ratio")
+                .expect("positive total")
+                .into_quantity()
+                .into_base()
+                .to_f64()
+                .to_bits(),
+            (-0.0_f64).to_bits(),
+        );
+        let half = pair
+            .total_attenuation()
+            .expect("valid total")
+            .half_value_layer()
+            .expect("divide before rounding")
+            .expect("positive total");
+        assert_eq!(
+            half.into_quantity().into_base(),
+            T::LN_2 / T::from_f64(tiny)
+        );
+        assert_eq!(
+            coefficient::<T, EffectiveAttenuation>(tiny).penetration_depth(),
+            Err(TransportError::DerivedNonFinite {
+                law: TransportLaw::PenetrationDepth,
+                value: infinite,
+            })
+        );
+        assert_eq!(
+            OpticalCoefficients::new(
+                coefficient::<T, Absorption>(maximum),
+                coefficient::<T, Scattering>(maximum),
+            ),
+            Err(TransportError::DerivedNonFinite {
+                law: TransportLaw::TotalAttenuation,
+                value: infinite,
+            })
+        );
+    }
+
+    check::<f32>(f64::from(f32::MAX));
+    check::<f64>(f64::MAX);
+    check::<eunomia::F32>(f64::from(f32::MAX));
+    check::<eunomia::F64>(f64::MAX);
+}
+
 fn assert_reduced_and_diffusion_laws<T: RealField + UnitScalar>() {
     let scattering = coefficient::<T, Scattering>(20.0);
     let isotropic = reduced_scattering(scattering, anisotropy(0.0))

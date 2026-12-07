@@ -1,4 +1,4 @@
-# Active development targets — Git law v0.1.5 and photon Monte Carlo v0.4.7
+# Active development targets — Git law v0.1.6 and photon Monte Carlo v0.4.7
 
 The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -31,7 +31,14 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 
 - [x] [patch] Share typed multiplication and verify native rounding, overflow payloads and iterator stopping across all four scalar forms.
 - [x] [patch] Compare short and long layered workloads. Pass 223 patch compatibility checks and 32 Rust 1.95 law unit and contract tests with default features disabled. [Sprint evidence](../gap_audit.md#law-layered-optical-depth-v015)
-- [ ] [patch] Complete the independent PR review, pass the hosted checks, and merge the Git-source patch.
+- [x] [patch] Complete the independent PR review, pass the hosted checks, and merge at `d7ee5c6f7db3`. [Hyperion #163](https://github.com/ryancinsight/hyperion/pull/163)
+
+<a id="law-validated-optical-coefficients-v016"></a>
+### Git-source v0.1.6 — reuse validated ordinary optical coefficients
+
+- [x] [patch] Reuse the constructor invariant while storing two scalars. Share zero and reciprocal-overflow handling for optional paths. Exercise signed zero, vacuum and subnormal coefficients in all four scalar forms.
+- [x] [patch] Compare the three ordinary queries across all four scalar forms and pass 223 patch checks and 33 Rust 1.95 law unit and contract tests with default features disabled. [Sprint evidence](../gap_audit.md#law-validated-optical-coefficients-v016)
+- [ ] [patch] Complete independent review, pass hosted checks, and merge the Git-source patch.
 
 ### v0.3.1 — compatible maintenance of the published law line
 

@@ -1,5 +1,5 @@
 use aequitas::systems::si::quantities::Dimensionless;
-use eunomia::{NumericElement, RealField, UnitScalar};
+use eunomia::{RealField, UnitScalar};
 
 use crate::{
     TransportError, TransportLaw,
@@ -40,14 +40,11 @@ impl<T: RealField> InteractionCoefficient<T, LinearAttenuation> {
     ///
     /// Returns [`TransportError::DerivedNonFinite`] if the reciprocal overflows.
     pub fn half_value_layer(self) -> Result<Option<PathLength<T>>, TransportError<T>> {
-        let coefficient = self.into_quantity().into_base();
-        if coefficient == <T as NumericElement>::ZERO {
-            return Ok(None);
-        }
-        Ok(Some(validation::finite_reciprocal_path(
+        validation::optional_reciprocal_path(
             TransportLaw::HalfValueLayer,
-            T::LN_2 / coefficient,
-        )?))
+            self.into_quantity().into_base(),
+            |coefficient| T::LN_2 / coefficient,
+        )
     }
 }
 
@@ -61,14 +58,11 @@ impl<T: RealField> InteractionCoefficient<T, EffectiveAttenuation> {
     ///
     /// Returns [`TransportError::DerivedNonFinite`] if the reciprocal overflows.
     pub fn penetration_depth(self) -> Result<Option<PathLength<T>>, TransportError<T>> {
-        let coefficient = self.into_quantity().into_base();
-        if coefficient == <T as NumericElement>::ZERO {
-            return Ok(None);
-        }
-        Ok(Some(validation::finite_reciprocal_path(
+        validation::optional_reciprocal_path(
             TransportLaw::PenetrationDepth,
-            coefficient.recip(),
-        )?))
+            self.into_quantity().into_base(),
+            T::recip,
+        )
     }
 }
 
