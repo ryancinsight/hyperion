@@ -128,6 +128,11 @@ fn invalid_visited_material_and_dielectric_preserve_only_preceding_tallies() {
         material(-1.0, 1.0, 0.0, 1.0),
         material(2.0, 1.0, 0.0, 1.0),
         material(0.0, f64::INFINITY, 0.0, 1.0),
+        material(0.0, f64::NAN, 0.0, 1.0),
+        material(0.0, -f64::from_bits(1), 0.0, 1.0),
+        material(f64::INFINITY, f64::INFINITY, 0.0, 1.0),
+        material(f64::NAN, 1.0, 0.0, 1.0),
+        material(1.0_f64.next_up(), 1.0, 0.0, 1.0),
         material(0.0, 0.0, 1.1, 1.0),
         material(0.0, 0.0, 0.0, 0.0),
     ] {
@@ -189,5 +194,39 @@ fn invalid_visited_material_and_dielectric_preserve_only_preceding_tallies() {
             vec![([0, 0, 0], Length::from_base(0.5), ray.weight)]
         );
         assert!(tally.absorbed.is_empty());
+    }
+}
+
+#[test]
+fn material_interval_preserves_inclusive_edges_and_signed_zero() {
+    let (grid, ray) = packet_and_grid();
+    let prepared = grid.prepare().expect("valid geometry");
+    let subnormal = f64::from_bits(1);
+    for (absorption, extinction) in [
+        (0.0, -0.0),
+        (-0.0, 0.0),
+        (-0.0, subnormal),
+        (subnormal, subnormal),
+        (f64::MAX, f64::MAX),
+    ] {
+        let medium = Slab {
+            cells: [Some(material(absorption, extinction, 0.0, 1.0)); 3],
+            boundary: Boundary::Open,
+        };
+        let mut tally = Tallies::default();
+        let mut rng = StepRng::new(13, 7);
+        assert_eq!(
+            prepared.try_trace(
+                ray.clone(),
+                &medium,
+                &mut tally,
+                Estimator::Analog,
+                [0, 1],
+                &mut rng,
+            ),
+            Ok(End::StepLimit)
+        );
+        assert!(tally.segments.is_empty() && tally.absorbed.is_empty());
+        assert_eq!(rng.next_u64(), 13);
     }
 }

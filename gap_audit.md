@@ -666,3 +666,19 @@ audited revision. First-wave consumer migrations (Helios `105a093`, Kwavers
   is not an accuracy claim. The sparse 28-knot provider therefore makes no
   global interpolation-error claim; the fixture is method-regression evidence,
   not a fabricated tolerance.
+
+
+<a id="packet-vacuum-traversal-v048"></a>
+## Vacuum traversal in photon Monte Carlo v0.4.8
+
+Flight planning branches on validated zero extinction before forming the
+optical-depth product. Entering a material with positive extinction resolves
+a deferred sample before the comparison. Existing transport ordering checks
+geometric advancement before scoring and retains the strict depth comparison
+for a collision. The checked material interval accepts both signed zeros,
+subnormal extinction and equal finite bounds, and rejects nonfinite values.
+
+The workspace passed 86 tests and two doctests. The normalized Rust 1.95
+packet archive passed 37 tests and one doctest, and all 223 patch API checks
+passed against v0.4.7. The paired workloads continued to allocate zero times.
+[Throughput and tally evidence](docs/verification/photon-mc-estimators.md#vacuum-traversal-in-v048)

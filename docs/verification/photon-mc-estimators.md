@@ -339,3 +339,29 @@ The oblique final medians were 1.41 million packets per second on the
 baseline and 1.50 million on the candidate. Absorption, escape, and
 weighted track matched at the reported precision in both series.
 Ballistic and homogeneous differences were within run-to-run variation.
+
+
+## Vacuum traversal in v0.4.8
+
+The statically dispatched trace loop shares one typed face-depth calculation.
+Vacuum returns zero consumed depth and no collision. Matter compares the
+resolved depth against the face depth, with an exact tie assigned to the
+face. The flight state still occupies one binary64 scalar. The shared
+material check uses finite extinction as the inclusive absorption bound.
+
+Eleven alternating baseline and candidate runs for each entry point used
+200,000 histories per workload on macOS arm64 with Rust 1.97.0.
+The table reports median within-pair throughput changes from v0.4.7.
+
+| Workload | Prepared | One-shot |
+| --- | ---: | ---: |
+| Homogeneous | +1.48% | +3.63% |
+| Heterogeneous | −1.13% | −0.14% |
+| Ballistic | +5.08% | +0.86% |
+| Oblique refracting | −0.48% | +0.56% |
+| Axial refracting | +9.77% | +9.96% |
+
+All printed absorption, escape and weighted track totals matched. Both
+builds allocated zero times on the tracing thread. The ranges of individual
+axial refraction changes were +9.21% to +10.30% for prepared traces and
++6.68% to +13.41% for one-shot traces.
