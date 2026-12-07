@@ -178,7 +178,15 @@ fn layered_optical_depth_preserves_rounding_and_short_circuits() {
                 .chain(core::iter::once_with(|| {
                     panic!("trace consumed a segment after overflow")
                 }));
-            assert!(expected.is_err());
+            // Both the sum of two maximum depths and twice the maximum depth
+            // round to positive infinity in the tested native precision.
+            assert_eq!(
+                expected,
+                Err(TransportError::DerivedNonFinite {
+                    law: TransportLaw::OpticalDepth,
+                    value: <T as NumericElement>::INFINITY,
+                })
+            );
             assert_eq!(total_optical_depth(segments), expected);
         }
 
