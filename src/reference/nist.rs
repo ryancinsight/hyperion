@@ -52,30 +52,18 @@ impl NistMassAttenuationTable {
     /// Returns [`TransportError::PhotonEnergyOutOfRange`] outside the inclusive
     /// 0.01–20 `MeV` interval and [`TransportError::DerivedNonFinite`] if
     /// interpolation produces a non-finite coefficient.
+    #[inline]
     pub fn at<T: RealField + UnitScalar>(
         self,
         energy: PhotonEnergy<T>,
     ) -> Result<MassAttenuation<T>, TransportError<T>> {
-        let energy_base = energy.into_quantity().into_base();
-        let minimum_base: T = <T as FloatElement>::from_f64(KNOTS_BASE_JOULE[0]);
-        let maximum_base: T = <T as FloatElement>::from_f64(KNOTS_BASE_JOULE[KNOT_COUNT - 1]);
-        if energy_base < minimum_base || energy_base > maximum_base {
-            return Err(TransportError::PhotonEnergyOutOfRange {
-                value: energy.in_unit::<MegaElectronVolt>(),
-                minimum: <T as FloatElement>::from_f64(MINIMUM_ENERGY_MEV),
-                maximum: <T as FloatElement>::from_f64(MAXIMUM_ENERGY_MEV),
-            });
-        }
-
-        let upper = upper_knot(energy_base);
         let table = self.table();
-        let value = if energy_base == knot_energy_base(PHOTON_ENERGY_MEV[upper]) {
-            <T as FloatElement>::from_f64(table.coefficients[upper])
-        } else {
-            interpolate(energy_base, upper, table)
-        };
-        let finite = validation::derived_finite(TransportLaw::NistInterpolation, value)?;
-        MassAttenuation::new(AreaPerMass::from_unit::<SquareCentimeterPerGram>(finite))
+        let value = with_energy(
+            energy,
+            |index| table.coefficient(index),
+            |upper, weights, span| interpolate(upper, weights, span, table),
+        )?;
+        checked_mass_attenuation(value)
     }
 
     const fn table(self) -> &'static NistTable<KNOT_COUNT> {
@@ -85,6 +73,132 @@ impl NistMassAttenuationTable {
             Self::CorticalBone => &CORTICAL_BONE_TABLE,
         }
     }
+}
+
+/// One photon energy prepared for repeated queries against the embedded NIST tables.
+///
+/// The tables share an energy grid. Preparing once resolves the bracket and,
+/// between knots, evaluates the two native-precision interpolation weights.
+/// A prepared value owns no table or heap storage.
+///
+/// ```
+/// use aequitas::systems::si::{quantities::Energy, units::MegaElectronVolt};
+/// use hyperion::{quantity::PhotonEnergy, reference::{NistMassAttenuationTable, PreparedNistEnergy}};
+///
+/// let energy = PhotonEnergy::new(Energy::from_unit::<MegaElectronVolt>(1.1_f64))?;
+/// let query = PreparedNistEnergy::new(energy)?;
+/// let water = query.at(NistMassAttenuationTable::LiquidWater)?;
+/// let bone = query.at(NistMassAttenuationTable::CorticalBone)?;
+/// # let _ = (water, bone);
+/// # Ok::<(), hyperion::TransportError<f64>>(())
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub struct PreparedNistEnergy<T> {
+    bracket: Bracket<T>,
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Bracket<T> {
+    Knot(u8),
+    Between { upper: u8, weights: Weights<T> },
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Weights<T> {
+    lower: T,
+    upper: T,
+}
+
+impl<T: RealField + UnitScalar> PreparedNistEnergy<T> {
+    /// Prepare an energy on the inclusive 0.01–20 `MeV` grid shared by the NIST tables.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TransportError::PhotonEnergyOutOfRange`] outside the inclusive range.
+    #[inline]
+    pub fn new(energy: PhotonEnergy<T>) -> Result<Self, TransportError<T>> {
+        let bracket = with_energy(
+            energy,
+            |index| Bracket::Knot(compact_index(index)),
+            |upper, weights, _| Bracket::Between {
+                upper: compact_index(upper),
+                weights,
+            },
+        )?;
+        Ok(Self { bracket })
+    }
+
+    /// Evaluate one material's mass attenuation at the prepared energy.
+    ///
+    /// Returns the same result as [`NistMassAttenuationTable::at`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TransportError::DerivedNonFinite`] for a non-finite interpolant
+    /// or [`TransportError::InvalidValue`] if conversion does not yield a
+    /// finite, non-negative coefficient.
+    #[inline]
+    pub fn at(
+        &self,
+        material: NistMassAttenuationTable,
+    ) -> Result<MassAttenuation<T>, TransportError<T>> {
+        let table = material.table();
+        let value = match self.bracket {
+            Bracket::Knot(index) => table.coefficient(usize::from(index)),
+            Bracket::Between { upper, weights } => {
+                let upper = usize::from(upper);
+                let [lower_energy, upper_energy] = log_knot_bounds::<T>(upper);
+                let span = upper_energy - lower_energy;
+                interpolate(upper, weights, span, table)
+            }
+        };
+        checked_mass_attenuation(value)
+    }
+}
+
+fn compact_index(index: usize) -> u8 {
+    u8::try_from(index).expect("NIST knot index fits in u8")
+}
+
+/// Share grid admission and bracket calculation. The one-shot query
+/// evaluates immediately, and preparation stores only the reusable weights.
+#[inline]
+fn with_energy<T: RealField + UnitScalar, Output>(
+    energy: PhotonEnergy<T>,
+    at_knot: impl FnOnce(usize) -> Output,
+    between: impl FnOnce(usize, Weights<T>, T) -> Output,
+) -> Result<Output, TransportError<T>> {
+    let energy_base = energy.into_quantity().into_base();
+    let minimum_base: T = <T as FloatElement>::from_f64(KNOTS_BASE_JOULE[0]);
+    let maximum_base: T = <T as FloatElement>::from_f64(KNOTS_BASE_JOULE[KNOT_COUNT - 1]);
+    if energy_base < minimum_base || energy_base > maximum_base {
+        return Err(TransportError::PhotonEnergyOutOfRange {
+            value: energy.in_unit::<MegaElectronVolt>(),
+            minimum: <T as FloatElement>::from_f64(MINIMUM_ENERGY_MEV),
+            maximum: <T as FloatElement>::from_f64(MAXIMUM_ENERGY_MEV),
+        });
+    }
+
+    let upper = upper_knot(energy_base);
+    if energy_base == knot_energy_base(PHOTON_ENERGY_MEV[upper]) {
+        return Ok(at_knot(upper));
+    }
+    let [lower_energy, upper_energy] = log_knot_bounds::<T>(upper);
+    let energy = energy_base.ln();
+    let span = upper_energy - lower_energy;
+    let weights = Weights {
+        lower: (upper_energy - energy) / span,
+        upper: (energy - lower_energy) / span,
+    };
+    Ok(between(upper, weights, span))
+}
+
+#[inline]
+fn checked_mass_attenuation<T: RealField + UnitScalar>(
+    value: T,
+) -> Result<MassAttenuation<T>, TransportError<T>> {
+    let finite = validation::derived_finite(TransportLaw::NistInterpolation, value)?;
+    MassAttenuation::new(AreaPerMass::from_unit::<SquareCentimeterPerGram>(finite))
 }
 
 /// Index of the first knot at or above `energy_base`.
@@ -110,23 +224,21 @@ fn upper_knot<T: RealField + UnitScalar>(energy_base: T) -> usize {
 
 /// Natural cubic-spline evaluation in log-energy/log-coefficient space.
 ///
-/// The stored second derivatives remove the per-query solve; only the query
-/// logarithm, two knot-coefficient logarithms, and the final exponentiation
-/// remain transcendentals.
-fn interpolate<T: RealField + UnitScalar>(
-    energy_base: T,
+/// Both query paths supply the native weights and log-energy span.
+#[inline]
+fn interpolate<T: RealField>(
     upper: usize,
+    weights: Weights<T>,
+    span: T,
     table: &NistTable<KNOT_COUNT>,
 ) -> T {
     let lower = upper - 1;
-    let lower_energy = <T as FloatElement>::from_f64(LN_KNOTS[lower]);
-    let upper_energy = <T as FloatElement>::from_f64(LN_KNOTS[upper]);
-    let energy = energy_base.ln();
-    let span = upper_energy - lower_energy;
-    let lower_weight = (upper_energy - energy) / span;
-    let upper_weight = (energy - lower_energy) / span;
-    let lower_coefficient = <T as FloatElement>::from_f64(table.coefficients[lower]);
-    let upper_coefficient = <T as FloatElement>::from_f64(table.coefficients[upper]);
+    let Weights {
+        lower: lower_weight,
+        upper: upper_weight,
+    } = weights;
+    let lower_coefficient: T = table.coefficient(lower);
+    let upper_coefficient: T = table.coefficient(upper);
     let lower_second = <T as FloatElement>::from_f64(table.second_derivatives[lower]);
     let upper_second = <T as FloatElement>::from_f64(table.second_derivatives[upper]);
     let six = T::from_count(6);
@@ -137,6 +249,18 @@ fn interpolate<T: RealField + UnitScalar>(
         / six;
     (lower_weight * lower_coefficient.ln() + upper_weight * upper_coefficient.ln() + curvature)
         .exp()
+}
+
+#[inline]
+fn log_knot_bounds<T: RealField>(upper: usize) -> [T; 2] {
+    [LN_KNOTS[upper - 1], LN_KNOTS[upper]].map(<T as FloatElement>::from_f64)
+}
+
+impl NistTable<KNOT_COUNT> {
+    #[inline]
+    fn coefficient<T: FloatElement>(&self, index: usize) -> T {
+        <T as FloatElement>::from_f64(self.coefficients[index])
+    }
 }
 
 fn knot_energy_base<T: RealField + UnitScalar>(energy_mev: f64) -> T {

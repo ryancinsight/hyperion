@@ -16,6 +16,13 @@ fn assert_every_knot_bypasses_interpolation<T: RealField + UnitScalar>(
         let expected =
             AreaPerMass::from_unit::<SquareCentimeterPerGram>(T::from_f64(coefficient)).into_base();
         assert_eq!(actual, expected, "energy={energy_mev} MeV");
+        let prepared = PreparedNistEnergy::new(energy).expect("NIST knot is in range");
+        let reused = prepared
+            .at(table)
+            .expect("NIST knot lies inside its own table")
+            .into_quantity()
+            .into_base();
+        assert_eq!(reused, expected, "prepared energy={energy_mev} MeV");
     }
 }
 
@@ -40,6 +47,15 @@ fn out_of_range_energy_reports_the_original_mev_bounds() {
             let energy =
                 PhotonEnergy::new(Energy::from_unit::<MegaElectronVolt>(T::from_f64(query)))
                     .expect("positive finite energy");
+            let expected = TransportError::PhotonEnergyOutOfRange {
+                value: energy.in_unit::<MegaElectronVolt>(),
+                minimum: T::from_f64(0.01),
+                maximum: T::from_f64(20.0),
+            };
+            assert_eq!(
+                PreparedNistEnergy::new(energy).expect_err("energy is outside the grid"),
+                expected
+            );
             for table in [
                 NistMassAttenuationTable::DryAir,
                 NistMassAttenuationTable::LiquidWater,
@@ -47,11 +63,7 @@ fn out_of_range_energy_reports_the_original_mev_bounds() {
             ] {
                 assert_eq!(
                     table.at(energy).expect_err("energy is outside the table"),
-                    TransportError::PhotonEnergyOutOfRange {
-                        value: energy.in_unit::<MegaElectronVolt>(),
-                        minimum: T::from_f64(0.01),
-                        maximum: T::from_f64(20.0),
-                    }
+                    expected
                 );
             }
         }
@@ -367,15 +379,30 @@ fn assert_spline_matches_the_cubic_through_the_stored_curvatures<T: RealField + 
                 * span
                 * span
                 / 6.0;
-        let actual = NistMassAttenuationTable::LiquidWater
-            .at(
-                PhotonEnergy::new(Energy::from_unit::<MegaElectronVolt>(energy))
-                    .expect("interval energy is finite and positive"),
-            )
-            .expect("interval energy lies inside the table")
-            .in_unit::<SquareCentimeterPerGram>()
-            .to_f64()
-            .ln();
+        let energy = PhotonEnergy::new(Energy::from_unit::<MegaElectronVolt>(energy))
+            .expect("interval energy is finite and positive");
+        let water = NistMassAttenuationTable::LiquidWater;
+        let direct = water
+            .at(energy)
+            .expect("interval energy lies inside the table");
+        let prepared =
+            PreparedNistEnergy::new(energy).expect("interval energy lies inside the grid");
+        assert_eq!(
+            prepared.at(water),
+            Ok(direct),
+            "water at fraction {fraction}"
+        );
+        for material in [
+            NistMassAttenuationTable::DryAir,
+            NistMassAttenuationTable::CorticalBone,
+        ] {
+            assert_eq!(
+                prepared.at(material),
+                material.at(energy),
+                "{material:?} at fraction {fraction}"
+            );
+        }
+        let actual = direct.in_unit::<SquareCentimeterPerGram>().to_f64().ln();
         assert!(
             (actual - expected).abs() <= bound,
             "ln mu at fraction {fraction}: {actual} vs {expected}, bound {bound}"

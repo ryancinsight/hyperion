@@ -98,7 +98,7 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - scope: packet flight to a voxel face and shared material bounds.
 - Outcome: v0.4.8 skips optical-depth work in vacuum, stores one flight scalar, and bounds absorption by finite extinction.
 - Oracle: keep signed zero, exact crossing ties, invalid-material errors, seeded RNG order and optical tallies. Compare five workloads in both checked entry points.
-- Next step: record independent review, hosted checks, source merge and registry delivery in the [v0.4.8 checklist](backlog/sprints.md#packet-vacuum-traversal-v048).
+- Next step: record registry delivery in the [v0.4.8 checklist](backlog/sprints.md#packet-vacuum-traversal-v048). Source passed independent review and merged at `b723a24685bc`. [Hyperion #166](https://github.com/ryancinsight/hyperion/pull/166)
 
 <a id="HYPERION-LAW-CHROMOPHORE-LOOKUP"></a>
 ## HYPERION-LAW-CHROMOPHORE-LOOKUP — Share the hemoglobin wavelength grid [patch] — todo
@@ -131,6 +131,14 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - Outcome: Git-source v0.1.6 validates the ordinary coefficient sum once and keeps both source scalars. Optional path queries share zero handling and preserve native division.
 - Oracle: preserve signed zero, vacuum, constructor overflow, and the distinct reciprocal and half-value behavior at subnormal coefficients. Compare the three ordinary queries in all four scalar forms.
 - Next step: continue the law-lineage work. Git-source v0.1.6 passed independent review and merged at `15fdcd23de38`. [Hyperion #165](https://github.com/ryancinsight/hyperion/pull/165)
+
+<a id="HYPERION-LAW-PREPARED-NIST-ENERGY"></a>
+## HYPERION-LAW-PREPARED-NIST-ENERGY — Reuse NIST energy preparation [patch] — todo
+- priority: tightening; milestone: M-law-1.0; needs: HYPERION-LAW-NIST-GRID; basis: b723a24685bcc58f90b6796397fa0ebe5083cfbc.
+- scope: one shared bracket, typed spline weights and repeated material queries.
+- Outcome: Git-source v0.1.7 adds a compact reusable energy state and preserves the existing 0.1 dependency range.
+- Oracle: preserve all knots, off-knot rounding and range errors in four scalar forms. Compare direct and three-material latency and allocations.
+- Next step: record independent review and source delivery in the [v0.1.7 checklist](backlog/sprints.md#law-prepared-nist-energy-v017).
 
 <a id="HYPERION-LAW-VALIDATED-DIFFUSION"></a>
 ## HYPERION-LAW-VALIDATED-DIFFUSION — Reuse validated diffusion invariants [patch] — todo

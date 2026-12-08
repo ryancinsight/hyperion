@@ -1,4 +1,4 @@
-# Active development targets — Git law v0.1.6 and photon Monte Carlo v0.4.8
+# Active development targets — Git law v0.1.7 and photon Monte Carlo v0.4.8
 
 The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) own capability exits. This checklist orders implementation, qualification and delivery by version. A target advances after its applicable checks pass at a recorded revision. An unchecked gate is open even if an earlier revision passed it.
 
@@ -39,6 +39,13 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 - [x] [patch] Reuse the constructor invariant while storing two scalars. Share zero and reciprocal-overflow handling for optional paths. Exercise signed zero, vacuum and subnormal coefficients in all four scalar forms.
 - [x] [patch] Compare the three ordinary queries across all four scalar forms and pass 223 patch checks and 33 Rust 1.95 law unit and contract tests with default features disabled. [Sprint evidence](../gap_audit.md#law-validated-optical-coefficients-v016)
 - [x] [patch] Complete independent review, pass hosted checks, and merge at `15fdcd23de38`. [Hyperion #165](https://github.com/ryancinsight/hyperion/pull/165)
+
+<a id="law-prepared-nist-energy-v017"></a>
+### Git-source v0.1.7 — reuse NIST energy preparation
+
+- [x] [patch] Share the exact-knot bypass and native interpolation weights. Expose a prepared energy for reuse by all three embedded materials.
+- [x] [patch] Verify compact layout, allocation-free evaluation, matched one- and three-material timings, Rust 1.95, and 223 compatibility checks. [Sprint evidence](../gap_audit.md#law-prepared-nist-energy-v017)
+- [ ] [patch] Record independent review, hosted checks and delivery of the Git-source patch.
 
 ### v0.3.1 — compatible maintenance of the published law line
 
@@ -170,7 +177,7 @@ The [backlog](../backlog.md) owns work items. The [milestones](milestones.md) ow
 
 - [x] [patch] Share typed face-depth and collision selection. Verify signed-zero vacuum, exact ties and the inclusive finite material interval.
 - [x] [patch] Compare all five workloads with prepared and one-shot traces. Pass 223 patch compatibility checks and the Rust 1.95 archive tests. [Sprint evidence](../gap_audit.md#packet-vacuum-traversal-v048)
-- [ ] [patch] Record independent review, hosted checks and source merge.
+- [x] [patch] Pass independent review and all hosted checks. Merge at `b723a24685bc`. [Hyperion #166](https://github.com/ryancinsight/hyperion/pull/166)
 - [ ] [patch] Record registry delivery.
 
 <a id="major-version-sprints"></a>
