@@ -132,6 +132,18 @@ Packet positions, lattice spacings, and observed distances now use Aequitas `Len
 
 - [arch] Add the separate hyperion-photon-mc workspace member at 0.1.0. Keep the root optical-law API and its no-std dependencies intact.
 
+## 0.1.7 — Unreleased
+
+### Added
+
+- Prepare a single photon energy with `PreparedNistEnergy` and reuse its
+  bracket and native spline weights for any embedded NIST material.
+
+### Changed
+
+- Share grid admission and spline setup between direct and prepared
+  evaluation. Retain native rounding, knot bypass, and range errors.
+
 ## 0.1.6 — Unreleased
 
 ### Changed

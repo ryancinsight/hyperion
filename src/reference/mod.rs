@@ -3,4 +3,4 @@
 mod nist;
 mod nist_data;
 
-pub use nist::NistMassAttenuationTable;
+pub use nist::{NistMassAttenuationTable, PreparedNistEnergy};

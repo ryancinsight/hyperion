@@ -19,6 +19,7 @@ use hyperion::{
         Anisotropy, EnergyFluence, OpticalDepth, PathLength, PhotonEnergy, SingleScatteringAlbedo,
         Transmission, TransportAlbedo,
     },
+    reference::PreparedNistEnergy,
     transport::{DiffusionCoefficients, OpticalDiffusionCoefficient, planar_fluence_at_depth},
 };
 use mnemosyne::counting::{AllocationDelta, CountingAllocator, measure};
@@ -254,6 +255,49 @@ fn nist_query_resources() {
                     .expect("table energy in range")
                     .into_quantity()
                     .into_base()
+            });
+        }
+    }
+
+    measure_scalar::<f32>();
+    measure_scalar::<f64>();
+    measure_scalar::<F32>();
+    measure_scalar::<F64>();
+}
+
+#[test]
+fn prepared_nist_query_stores_two_weights_and_a_compact_bracket() {
+    use eunomia::{F32, F64};
+
+    assert_eq!(size_of::<PreparedNistEnergy<f32>>(), 3 * size_of::<f32>());
+    assert_eq!(size_of::<PreparedNistEnergy<f64>>(), 3 * size_of::<f64>());
+    assert_eq!(size_of::<PreparedNistEnergy<F32>>(), 3 * size_of::<F32>());
+    assert_eq!(size_of::<PreparedNistEnergy<F64>>(), 3 * size_of::<F64>());
+}
+
+#[test]
+#[ignore = "run in release mode for matched multi-material NIST query measurements"]
+fn nist_three_material_resources() {
+    use crate::support::photon_energy;
+    use eunomia::{F32, F64, RealField, UnitScalar};
+    use hyperion::reference::NistMassAttenuationTable::{CorticalBone, DryAir, LiquidWater};
+
+    fn measure_scalar<T: RealField + UnitScalar>() {
+        let materials = [DryAir, LiquidWater, CorticalBone];
+        for (name, energies) in [
+            ("all-knots", [0.01, 0.08, 0.4, 1.25, 5.0, 20.0]),
+            ("all-interpolated", [0.013, 0.09, 0.42, 1.35, 4.8, 18.0]),
+        ] {
+            let energies = energies.map(photon_energy::<T>);
+            measure_reference_queries(name, &energies, |energy| {
+                let query = PreparedNistEnergy::new(energy).expect("grid energy in range");
+                materials.into_iter().fold(T::ZERO, |sum, table| {
+                    sum + query
+                        .at(table)
+                        .expect("finite mass attenuation")
+                        .into_quantity()
+                        .into_base()
+                })
             });
         }
     }

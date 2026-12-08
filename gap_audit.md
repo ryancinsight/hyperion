@@ -416,6 +416,37 @@ three examples, lockfile and supply-chain checks, and 223 patch
 compatibility checks. Rust 1.95 passed 19 unit tests and 14 contract
 tests with default features disabled.
 
+<a id="law-prepared-nist-energy-v017"></a>
+## Prepared NIST queries in Git-source v0.1.7
+
+Each energy uses the shared grid to resolve a knot or compute two native
+spline weights. One-shot evaluation uses the shared lookup directly.
+Repeated-material queries keep the weights and a compact bracket and
+read the span from the shared grid. The prepared value occupies 12 bytes
+for `f32` and `F32`, and 24 bytes for `f64` and `F64`. Neither query
+allocates. The prepare step preserves the range error, and exact knots
+use the original NIST coefficients.
+
+Thirteen alternating release comparisons on macOS arm64 with Rust 1.97.0
+used 500,000 queries per workload. The three-material run includes one
+preparation for each group. Both builds produced identical checksums.
+The table reports median within-pair latency changes from Git-source
+v0.1.6.
+
+| Scalar | Direct knot | Direct interpolated | Three knots | Three interpolated |
+| --- | ---: | ---: | ---: | ---: |
+| `f32` | −6.40% | −4.16% | −36.85% | −35.08% |
+| `f64` | −8.85% | −9.18% | −39.83% | −32.75% |
+| `F32` | −6.88% | −3.88% | −44.74% | −35.78% |
+| `F64` | −9.59% | −14.93% | −44.01% | −34.29% |
+
+Run `cargo test --release --locked --test contracts nist_three_material_resources -- --ignored --nocapture`.
+The baseline fixture uses three separate calls to `NistMassAttenuationTable::at`.
+The workspace passed 87 tests and three doctests. Rust 1.95 with default
+features disabled passed 34 law tests and two doctests. All 223 patch
+compatibility checks passed. The compatible Git-source patch preserves
+consumer requirements on the 0.1 minor line.
+
 ## Verified downstream provider migration
 
 A new external Cargo project resolved the consuming package without a pre-existing lock or provider overrides. Its registry graph includes `proteus-mat 0.3.0`. The committed lock passes 37 executed tests covering material properties, diffusion range boundaries and reference values (0 tests excluded or skipped in that run).
