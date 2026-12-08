@@ -425,7 +425,9 @@ Repeated-material queries keep the weights and a compact bracket and
 read the span from the shared grid. The prepared value occupies 12 bytes
 for `f32` and `F32`, and 24 bytes for `f64` and `F64`. Neither query
 allocates. The prepare step preserves the range error, and exact knots
-use the original NIST coefficients.
+use the original NIST coefficients. The spline test reuses each prepared
+off-knot energy across all three materials and compares each typed result
+with the one-shot query in every scalar form.
 
 Thirteen alternating release comparisons on macOS arm64 with Rust 1.97.0
 used 500,000 queries per workload. The three-material run includes one

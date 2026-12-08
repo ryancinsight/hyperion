@@ -379,15 +379,30 @@ fn assert_spline_matches_the_cubic_through_the_stored_curvatures<T: RealField + 
                 * span
                 * span
                 / 6.0;
-        let actual = NistMassAttenuationTable::LiquidWater
-            .at(
-                PhotonEnergy::new(Energy::from_unit::<MegaElectronVolt>(energy))
-                    .expect("interval energy is finite and positive"),
-            )
-            .expect("interval energy lies inside the table")
-            .in_unit::<SquareCentimeterPerGram>()
-            .to_f64()
-            .ln();
+        let energy = PhotonEnergy::new(Energy::from_unit::<MegaElectronVolt>(energy))
+            .expect("interval energy is finite and positive");
+        let water = NistMassAttenuationTable::LiquidWater;
+        let direct = water
+            .at(energy)
+            .expect("interval energy lies inside the table");
+        let prepared =
+            PreparedNistEnergy::new(energy).expect("interval energy lies inside the grid");
+        assert_eq!(
+            prepared.at(water),
+            Ok(direct),
+            "water at fraction {fraction}"
+        );
+        for material in [
+            NistMassAttenuationTable::DryAir,
+            NistMassAttenuationTable::CorticalBone,
+        ] {
+            assert_eq!(
+                prepared.at(material),
+                material.at(energy),
+                "{material:?} at fraction {fraction}"
+            );
+        }
+        let actual = direct.in_unit::<SquareCentimeterPerGram>().to_f64().ln();
         assert!(
             (actual - expected).abs() <= bound,
             "ln mu at fraction {fraction}: {actual} vs {expected}, bound {bound}"
