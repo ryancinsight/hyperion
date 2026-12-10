@@ -45,7 +45,7 @@ Hyperion owns typed, solver-free optical source descriptions and their launch di
 | Sonoluminescence (bubble-driven emission) | excluded | excluded | **owns** |
 | Material identity, tissue presets, scheduling, solver policy, therapy response and damage models | excluded | excluded | caller-owned |
 | Grids, meshes, patches and positions in world coordinates | excluded | uses `gaia-cartesian` as today | caller-owned (Gaia) |
-| Non-optical electromagnetic sources (RF/microwave) | excluded | excluded | stays in `kwavers-source/electromagnetic` for now (open question below) |
+| Non-optical electromagnetic sources (RF/microwave) | excluded | excluded | move to `astrape`, Atlas's electromagnetic field provider (decision below; ryancinsight/atlas#959, kwavers#1748) |
 
 ### Aequitas typing requirements
 
@@ -95,8 +95,15 @@ Every check is an analytic oracle with a predeclared tolerance; none compares th
 - **Put sources in Gaia.** Gaia owns geometry and grids ([Atlas ADR 0075](https://github.com/ryancinsight/atlas/blob/f247fadbbdc05e6586ab87ae5691cfaccb955121/docs/adr/0075-cartesian-grid-geometry-ownership.md)). Making it know lasers, wavelengths and pulse energy would reverse the dependency, since geometry would depend on photometry. Emitters need only a pose, which Hyperion holds.
 - **Widen Hyperion into electromagnetics so RF/microwave sources move too.** Declined by Atlas ADR 0032 and ADR 0055.
 
-## Open question (not decided): non-optical electromagnetic sources
+## Decision: coherent electromagnetic field sources belong to `astrape`
 
-[`kwavers-source/src/electromagnetic/mod.rs`](https://github.com/ryancinsight/kwavers/blob/6c90e4247f63a31e731ed06417530ba5d134d16b/crates/kwavers-source/src/electromagnetic/mod.rs#L1-L291) (291 lines) holds the `DomainEMSource` trait ([L11-L38](https://github.com/ryancinsight/kwavers/blob/6c90e4247f63a31e731ed06417530ba5d134d16b/crates/kwavers-source/src/electromagnetic/mod.rs#L11-L38): polarization, wave type, frequency spectrum, peak E field, E field at time and at frequency, activity, directivity) and two implementations: `PointEMSource` (a 1/r spherical wave; only x/y linear polarisation, other polarisations fall back to X; always active; isotropic directivity) and `PlaneWaveEMSource`. Everything is raw `f64` (Hz, V/m, metres). `SourcePolarization` and `SourceEMWaveType` live in `kwavers-source/src/types.rs`. `PointEMSource` is consumed by the PINN electromagnetic adapter in `kwavers-solver`. Unlike the optical module it is live code. It is also a field source for a full-wave solver, not a photon-transport source.
+Decided with Ryan on 2026-12-10, superseding the open question in the first draft of this ADR. **`astrape` becomes Atlas's owner of electromagnetic field physics**: electrostatics, magnetostatics, quasi-static induction, full-wave Maxwell, and coherent field sources (antenna, coil, port, plane-wave and dipole excitation). Promotion runs through the Atlas ADR 0056 new-construction path in [ryancinsight/atlas#959](https://github.com/ryancinsight/atlas/issues/959), which also amends ADR 0055 ("no consumer"), ADR 0056, ADR 0032 §6, ADR 0030 and the README provisional table.
 
-Hyperion covers geometric/radiative optical transport, not Maxwell fields, and Atlas ADR 0055 records electromagnetics beyond optical as an unowned domain (provisional name `astrape`, no consumer). This ADR therefore leaves the module in Kwavers and proposes only a boundary rule: *incoherent radiative-transport sources (laser, fiber, LED, lamp) belong to Hyperion; coherent field sources for Maxwell solvers (RF, microwave, antenna, plane-wave excitation) belong with the future field-solver owner.* The owner decision, and whether laser polarisation or coherence ever needs the full-wave path, is for Ryan and a follow-up ADR. Typing the EM module is a separate item for kwavers#1740.
+The boundary rule is now a decision, not a proposal:
+
+- *Incoherent radiative-transport sources (laser, fiber, LED, lamp) belong to Hyperion* (this ADR).
+- *Coherent field sources for Maxwell solvers belong to `astrape`.*
+
+[`kwavers-source/src/electromagnetic/mod.rs`](https://github.com/ryancinsight/kwavers/blob/6c90e4247f63a31e731ed06417530ba5d134d16b/crates/kwavers-source/src/electromagnetic/mod.rs#L1-L291) (291 lines, raw `f64`) moves to `astrape` and is rewritten as typed sources. The migration is [kwavers#1748](https://github.com/ryancinsight/kwavers/issues/1748). On re-inspection this module is **not** live: its only user, the PINN adapter `adapt_em_sources`, has no callers, and the field it feeds is never read ([kwavers#1750](https://github.com/ryancinsight/kwavers/issues/1750)). Its polarization handling is also wrong ([kwavers#1751](https://github.com/ryancinsight/kwavers/issues/1751)).
+
+Hyperion is unaffected. It still declines Maxwell fields (Atlas ADR 0032 and ADR 0055), and if laser polarization or coherence ever needs a full-wave treatment, that path goes through `astrape`, not this crate. EM power deposition meets optical deposition on the Atlas ADR 0032 spine (`VolumetricPowerDensity` → bioheat). Hyperion does not depend on `astrape`, nor the reverse.
