@@ -2,6 +2,35 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.5.0 — Unreleased
+
+### Breaking
+
+- Move to Aequitas 0.11 (from 0.5). Packet positions, directions and
+  weights are public Aequitas `Length` and `Dimensionless` fields, so
+  callers construct them with Aequitas 0.11. No packet-crate source
+  changed and every transport oracle passes unchanged.
+
+## 0.2.0 — Unreleased
+
+### Breaking
+
+- Move to Eunomia 0.13 (from 0.12.1), Aequitas 0.11 (from 0.5) and
+  Proteus 0.5 (from 0.3). Coefficients, quantities and transport laws take
+  and return Aequitas 0.11 quantities bounded by Eunomia 0.13 `RealField`
+  and `UnitScalar`, so callers resolve the same provider versions. No
+  crate source changed: none of the intervening breaking provider changes
+  (Eunomia's `Complex` bound, `ZERO_TOLERANCE` rename, integer division and
+  `abs` contracts; Aequitas's tag-level additivity, `Activity::decayed`
+  and `roche_limit` signatures) touches an item this crate uses.
+- `UnitScalar` now rounds each unit conversion once against the exact
+  coefficient for storage narrower than `f64`, so `f32` values converted
+  through non-coherent units (for example per-centimetre or MeV inputs)
+  can differ from 0.1.x in the last bit. The `f64` path is unchanged.
+  Every existing contract and regression passes without re-pinning.
+- The `mnemosyne-memory` dev-dependency moves to 0.11; the
+  `hyperion-photon-mc` dev-dependency moves to 0.5.
+
 ## hyperion-photon-mc 0.4.8 — Unreleased
 
 ### Changed
