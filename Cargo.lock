@@ -165,9 +165,9 @@ dependencies = [
 
 [[package]]
 name = "eunomia"
-version = "0.13.0"
+version = "0.13.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "602c8f4215e0869681cee0ad6107f84df243e21999764ea95fec66d7dfa5e32a"
+checksum = "a7aaa53e5365e8f499daf20133ada1cf22073d355dc152118dcad73ec1a870f9"
 dependencies = [
  "bytemuck",
  "libm",
@@ -187,9 +187,13 @@ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 
 [[package]]
 name = "gaia-cartesian"
-version = "0.1.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4d725e0a051eae7c07cc3e2afed510464bc0944eeb5b2b3533173e1350cb69a4"
+checksum = "fb51ee7542a0d79e7c90ce6799d5daa3fbd0819f1f69cb50217c2eb63db2d5cf"
+dependencies = [
+ "aequitas",
+ "eunomia",
+]
 
 [[package]]
 name = "getrandom"
