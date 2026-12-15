@@ -10,7 +10,7 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - scope: root law manifests, release branch, README, ADR 0002 and downstream dependency declarations.
 - Outcome: v0.3.1 qualifies the released baseline and scopes compatible maintenance. v0.4.0 provides one law source with reviewed package identity and a Kwavers, Helios and CFDrs migration where their dependencies change.
 - Oracle: resolve each supported distribution in a fresh consumer, obtain one Aequitas identity at the typed boundary and match the Proteus/NIST oracle. Compare the approved candidate with the previous release of the same package lineage.
-- Next step: compare the v0.3.0 archive, tag and main; record the owner decision and update package selectors in the board, CI and release tooling with any authorized rename.
+- Next step: record the registry receipt for hyperion-transport 0.4.0. The owner chose to continue the `hyperion-transport` line from main on 2026-12-15 ([ADR 0002 revision](docs/adr/0002-release-scope-1-0.md#revision-2026-12-15)); the manifest rename and dry run landed with it.
 
 <a id="HYPERION-PACKET-ORACLES"></a>
 ## HYPERION-PACKET-ORACLES — Qualify absorption, scattering and boundary tallies [patch] — todo

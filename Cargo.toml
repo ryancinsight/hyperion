@@ -3,8 +3,8 @@ members = [".", "crates/hyperion-photon-mc"]
 resolver = "3"
 
 [package]
-name = "hyperion"
-version = "0.2.0"
+name = "hyperion-transport"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.95"
 authors = ["Ryan Clanton <ryanclanton@outlook.com>"]
@@ -14,7 +14,12 @@ license = "MIT OR Apache-2.0"
 readme = "README.md"
 keywords = ["photon", "optics", "attenuation", "multiphysics"]
 categories = ["no-std", "science"]
-publish = false
+publish = true
+
+# The registry name `hyperion` belongs to another project; the package is
+# `hyperion-transport` and the Rust import stays `hyperion`.
+[lib]
+name = "hyperion"
 
 [dependencies]
 aequitas = { version = "0.11.0", default-features = false }
@@ -22,7 +27,6 @@ eunomia = { version = "0.13.0", default-features = false }
 proteus = { package = "proteus-mat", version = "0.5.0", default-features = false }
 
 [dev-dependencies]
-hyperion-photon-mc = { path = "crates/hyperion-photon-mc", version = "0.5.0" }
 rand = "0.8"
 mnemosyne = { package = "mnemosyne-memory", version = "0.11.0", git = "https://github.com/ryancinsight/Mnemosyne", default-features = false }
 proptest = "1.11.0"

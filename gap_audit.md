@@ -632,7 +632,7 @@ pass.
 |----|-------------|--------|
 | HYPERION-007 | Chromophore source citation and independent source-knot oracle | Closed — OMLC table locator, normalization, and mutation-backed checks recorded at `4542bc8` |
 | HYPERION-002 | Post-registration release residuals (crates.io identity decision) | Deferred — watchpoint only; no implementation claimed |
-| H-001 | Registry publication (`publish = false`, occupied crates.io name) | Open — owner-gated Git-first decision documented in `backlog.md` |
+| H-001 | Registry publication (`publish = false`, occupied crates.io name) | Decided 2026-12-15 — publish as `hyperion-transport` 0.4.0 with import `hyperion`; awaiting the registry receipt (`backlog.md`, HYPERION-LAW-LINEAGE) |
 | H-002 | Material identity / tissue presets / chromophore spectra beyond the coefficient layer | Open — consumer-gated; explicitly out of HYPERION-001 scope |
 | H-003 | A global interpolation-error theorem for the sparse 28-knot table | Closed as a false precision requirement — NIST XCOM documents the interpolation family and explicitly disclaims accuracy for the fourth displayed digit; independent off-knot method regression is the supported evidence |
 | H-005 | Stale ADR index status for ADR 0001 | Closed — regenerated `docs/adr/README.md` from the existing `Status: Accepted` header |
