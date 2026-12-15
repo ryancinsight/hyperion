@@ -169,7 +169,7 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
 - priority: feature; milestone: M-git-consumer; needs: none; basis: 584de5084193ab0901ad5d943b4bb54b2e3be711.
 - scope: `tests/diffusion_range_boundaries/proteus_range_edges.rs`, `src/coefficient/mass.rs`.
 - Outcome: v0.3.1 characterizes and v0.4.0 qualifies the edge policy. The real Proteus constitutive law supplies the smallest positive normal, the largest finite and a product-underflowing density; with extreme finite mass attenuations, `to_linear` returns the exactly rounded product or `TransportError::DerivedNonFinite` on overflow in each supported scalar, and the recovered effective attenuation feeds planar fluence at the same edges. Serves the second exit of M-git-consumer and carries the old requirement to exercise underflow and the positive-range boundaries with Proteus inputs; at the basis the files importing Proteus and the files testing underflow are disjoint.
-- Oracle: `cargo nextest run -p hyperion --locked --all-features -E 'test(=proteus_range_edges::extreme_densities_give_rounded_product_or_typed_overflow)'` passes, fails against a mutant that flushes a subnormal product to zero or clamps an overflow, and is absent at the basis. Expected values come from exact rational arithmetic in the test.
+- Oracle: `cargo nextest run -p hyperion-transport --locked --all-features -E 'test(=proteus_range_edges::extreme_densities_give_rounded_product_or_typed_overflow)'` passes, fails against a mutant that flushes a subnormal product to zero or clamps an overflow, and is absent at the basis. Expected values come from exact rational arithmetic in the test.
 - Next step: use the documented native rounding policy in the minor-version consumer qualification. The Rust 1.95 source and registry rehearsals passed and both range mutants were rejected. [Evidence](gap_audit.md#law-validated-diffusion-v012)
 
 <a id="HYPERION-GIT-CONSUMER"></a>
@@ -209,6 +209,6 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
   `T::from_f64(core::f64::consts::LN_10)` (`chromophore.rs:185`).
 - Oracle: `git grep -nE "f64::consts|consts::|from_f(32|64)\(.*LN_10" -- src` prints nothing
   (the one line at the basis); `git grep -nE "(T|Self|RealField>)::LN_10" -- src/coefficient/chromophore.rs`
-  prints the use (nothing at the basis); `cargo nextest run -p hyperion --all-features` passes.
+  prints the use (nothing at the basis); `cargo nextest run -p hyperion-transport --all-features` passes.
 - Next step: replace line 185 with `T::LN_10` and compare outputs bit for bit in all four formats.
 - Source: [#123 judge verdict 1](https://github.com/ryancinsight/hyperion/pull/123#issuecomment-7229000290) (F2), [#123 re-judge](https://github.com/ryancinsight/hyperion/pull/123#issuecomment-7229061714) (R2).

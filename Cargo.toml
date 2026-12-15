@@ -27,7 +27,6 @@ eunomia = { version = "0.13.0", default-features = false }
 proteus = { package = "proteus-mat", version = "0.5.0", default-features = false }
 
 [dev-dependencies]
-rand = "0.8"
 mnemosyne = { package = "mnemosyne-memory", version = "0.11.0", git = "https://github.com/ryancinsight/Mnemosyne", default-features = false }
 proptest = "1.11.0"
 

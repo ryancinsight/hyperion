@@ -245,7 +245,6 @@ dependencies = [
  "mnemosyne-memory",
  "proptest",
  "proteus-mat",
- "rand 0.8.8",
 ]
 
 [[package]]
