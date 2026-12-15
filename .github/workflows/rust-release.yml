@@ -23,6 +23,5 @@ jobs:
       rust-toolchain: "1.97.0"
       owner: ryancinsight
       semver-baseline-source: locked-registry # Compare against the exact published archive.
-      # Update this together with a qualified Transport version bump.
-      # Photon MC is intentionally excluded from this release cohort.
-      cohort-json: '{"hyperion-transport":"0.4.0"}'
+      # Update the cohort with each qualified version bump.
+      cohort-json: '{"hyperion-transport":"0.4.0","hyperion-photon-mc":"0.5.0"}'

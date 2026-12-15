@@ -8,7 +8,7 @@ repository = "https://github.com/ryancinsight/hyperion"
 license = "MIT"
 [dependencies]
 aequitas = { version = "0.11.0", default-features = false }
-gaia-cartesian = "0.1.0"
+gaia-cartesian = "0.3.0"
 rand = "0.8"
 
 [dev-dependencies]
