@@ -9,11 +9,16 @@ The name refers to Hyperion, the Titan associated with heavenly light.
 
 ## Distribution
 
-Hyperion is a public Git-first provider at
-`https://github.com/ryancinsight/hyperion`. The unrelated crates.io name is
-already occupied, so this package is intentionally `publish = false`. Atlas
-consumers pin reviewed Git revisions and their lockfiles provide reproducible
-source identity.
+Hyperion is published on crates.io as `hyperion-transport`, continuing the
+0.2 and 0.3 releases of that package. The bare crates.io name `hyperion`
+belongs to an unrelated project, so the package name differs from the Rust
+import, which stays `hyperion`:
+
+```toml
+hyperion = { package = "hyperion-transport", version = "0.4.0" }
+```
+
+The source lives at `https://github.com/ryancinsight/hyperion`.
 
 ## Boundary
 

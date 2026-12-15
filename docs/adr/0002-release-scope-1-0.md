@@ -26,6 +26,10 @@ The proposed law identity continues the `hyperion-transport` 0.3 line while pres
 - Keep release authority independent of engineering readiness. Each crate closes its own checklist at its exact release revision. Repository closure requires both stable receipts, the reviewed Atlas gitlink and applicable [Atlas qualification criteria](https://github.com/ryancinsight/atlas/blob/74f75b73e4acca2d771bf80aef0a934dbb57ce21/docs/parity/repositories.json).
 - Keep the accepted [ownership boundary](0001-photon-optical-interaction-boundary.md). Qualify Kwavers, Helios and CFDrs on the law paths they use. Qualify the packet boundary through Kwavers and the registered Atlas CT/MR runner.
 
+## Revision 2026-12-15
+
+The owner chose to continue the `hyperion-transport` registry line at 0.4.0 from main, with the Rust import `hyperion`. This settles the lineage discrepancy above in favour of `hyperion-transport` over the `hyperion-photon` name proposed in Atlas ADR 0037. Main is the one maintained law source; the v0.2.0 and v0.3.0 release-branch tags stay intact. A registry delivery still requires the package dry run, which passes at this revision, and the registry receipt.
+
 ## Revision 2026-12-02
 
 The earlier source-capability ladder preserved the landed range repairs of [#84](https://github.com/ryancinsight/hyperion/pull/84) and added Proteus range and fresh Git consumer exits in [#134](https://github.com/ryancinsight/hyperion/pull/134). This revision assigns those exits to the law v0.4.0 capability milestone, adds packet geometry and release milestones, and puts distribution authorization in the release checklist. The authority decision precedes any registry transition.

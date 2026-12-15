@@ -11,5 +11,9 @@ aequitas = { version = "0.11.0", default-features = false }
 gaia-cartesian = "0.1.0"
 rand = "0.8"
 
+[dev-dependencies]
+# The release-mode resource harness counts allocations per history.
+mnemosyne = { package = "mnemosyne-memory", version = "0.11.0", git = "https://github.com/ryancinsight/Mnemosyne", default-features = false }
+
 [lints]
 workspace = true

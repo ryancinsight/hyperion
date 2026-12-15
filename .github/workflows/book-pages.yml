@@ -48,4 +48,5 @@ jobs:
 
       rust-toolchain: "1.97.0"
 
-      cargo-package: hyperion
+      cargo-package: hyperion-transport
+      cargo-crate: hyperion

@@ -57,7 +57,7 @@ index scaling and exact grazing reflection for distinct indices.
 Run the release-mode harness in a quiet environment from the repository root.
 
 ```sh
-cargo +1.97.0 test --release --locked --test packet_resources -- --ignored --nocapture
+cargo +1.97.0 test -p hyperion-photon-mc --release --locked --test packet_resources -- --ignored --nocapture
 ```
 
 For a baseline comparison, put the same test and root-only development
@@ -119,9 +119,9 @@ estimator and material before use. The prepared call reuses the launch
 bounds across particles with the same grid.
 
 ```sh
-cargo +1.97.0 test --release --locked --test packet_resources -- \
+cargo +1.97.0 test -p hyperion-photon-mc --release --locked --test packet_resources -- \
   --ignored --exact packet_throughput_and_allocation --nocapture
-cargo +1.97.0 test --release --locked --test packet_resources -- \
+cargo +1.97.0 test -p hyperion-photon-mc --release --locked --test packet_resources -- \
   --ignored --exact prepared_packet_throughput_and_allocation --nocapture
 ```
 

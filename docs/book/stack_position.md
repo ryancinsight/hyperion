@@ -39,9 +39,7 @@ The crate is `no_std` in both feature configurations and contains no array,
 allocator, scheduler, geometry, backend, or consumer dependency. Its default
 `std` feature only propagates standard-library support to its providers.
 
-The provider is Git-first: the public remote is
-`https://github.com/ryancinsight/hyperion`, and the occupied crates.io name
-keeps the manifest intentionally `publish = false`. Atlas consumers pin
-reviewed revisions and their lockfiles provide reproducible source identity.
-Registry release work remains a separate deferred watchpoint; this chapter
-describes the stable ownership boundary rather than claiming publication.
+The provider is published on crates.io as `hyperion-transport` from
+`https://github.com/ryancinsight/hyperion`. The bare name `hyperion` belongs to
+an unrelated project, so consumers depend on `hyperion-transport` and keep the
+Rust import `hyperion`.

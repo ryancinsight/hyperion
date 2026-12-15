@@ -7,10 +7,10 @@
 use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
 use hyperion_photon_mc::{
     photon::Photon,
-    transport::{Boundary, Cell, End, Estimator, Grid, Material, Medium, Observer, try_trace},
+    transport::{try_trace, Boundary, Cell, End, Estimator, Grid, Material, Medium, Observer},
 };
-use mnemosyne::counting::{AllocationDelta, CountingAllocator, measure};
-use rand::{SeedableRng, rngs::StdRng};
+use mnemosyne::counting::{measure, AllocationDelta, CountingAllocator};
+use rand::{rngs::StdRng, SeedableRng};
 use std::{alloc::System, hint::black_box, time::Instant};
 
 #[global_allocator]

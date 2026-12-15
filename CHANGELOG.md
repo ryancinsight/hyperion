@@ -11,7 +11,19 @@ All externally observable changes are recorded here.
   callers construct them with Aequitas 0.11. No packet-crate source
   changed and every transport oracle passes unchanged.
 
-## 0.2.0 — Unreleased
+## hyperion-transport 0.4.0 — Unreleased
+
+### Distribution
+
+- The root package is now `hyperion-transport` on crates.io, continuing the
+  0.2.0 and 0.3.0 registry releases, which were cut from release branches.
+  Main previously carried the Git-only name `hyperion` at 0.2.0 with
+  `publish = false`; there is now one law source. The Rust import stays
+  `hyperion`. Git consumers that named the package `hyperion` rename the
+  dependency key's `package` to `hyperion-transport`.
+- The packet throughput harness moves from the root package's tests to
+  `hyperion-photon-mc`, the package it measures, so the law package no
+  longer needs an unpublished `hyperion-photon-mc` to publish.
 
 ### Breaking
 
