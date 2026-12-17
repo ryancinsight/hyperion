@@ -48,9 +48,9 @@ fn out_of_range_energy_reports_the_original_mev_bounds() {
                 PhotonEnergy::new(Energy::from_unit::<MegaElectronVolt>(T::from_f64(query)))
                     .expect("positive finite energy");
             let expected = TransportError::PhotonEnergyOutOfRange {
-                value: energy.in_unit::<MegaElectronVolt>(),
-                minimum: T::from_f64(0.01),
-                maximum: T::from_f64(20.0),
+                value: energy.into_quantity(),
+                minimum: Energy::from_unit::<MegaElectronVolt>(T::from_f64(0.01)),
+                maximum: Energy::from_unit::<MegaElectronVolt>(T::from_f64(20.0)),
             };
             assert_eq!(
                 PreparedNistEnergy::new(energy).expect_err("energy is outside the grid"),

@@ -1,7 +1,10 @@
 //! NIST reference-table and interpolation oracles.
 
 use crate::support::photon_energy;
-use aequitas::systems::si::{quantities::AreaPerMass, units::SquareCentimeterPerGram};
+use aequitas::systems::si::{
+    quantities::{AreaPerMass, Energy},
+    units::{MegaElectronVolt, SquareCentimeterPerGram},
+};
 use eunomia::{RealField, UnitScalar};
 use hyperion::{TransportError, reference::NistMassAttenuationTable};
 
@@ -50,13 +53,18 @@ fn official_knots_are_exact_in_every_supported_real_scalar() {
 #[test]
 fn energies_outside_the_embedded_interval_report_bounds() {
     for value in [0.009_f64, 20.1] {
+        let error = NistMassAttenuationTable::LiquidWater
+            .at(photon_energy(value))
+            .expect_err("energy is outside the embedded interval");
         assert_eq!(
-            NistMassAttenuationTable::LiquidWater.at(photon_energy(value)),
-            Err(TransportError::PhotonEnergyOutOfRange {
-                value,
-                minimum: 0.01,
-                maximum: 20.0,
-            })
+            error,
+            TransportError::PhotonEnergyOutOfRange {
+                value: Energy::from_unit::<MegaElectronVolt>(value),
+                minimum: Energy::from_unit::<MegaElectronVolt>(0.01),
+                maximum: Energy::from_unit::<MegaElectronVolt>(20.0),
+            }
         );
+        let message = error.to_string();
+        assert!(message.contains("MeV"), "{message}");
     }
 }

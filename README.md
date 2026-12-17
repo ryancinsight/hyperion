@@ -15,7 +15,7 @@ belongs to an unrelated project, so the package name differs from the Rust
 import, which stays `hyperion`:
 
 ```toml
-hyperion = { package = "hyperion-transport", version = "0.4.0" }
+hyperion = { package = "hyperion-transport", version = "0.5.0" }
 ```
 
 The source lives at `https://github.com/ryancinsight/hyperion`.
