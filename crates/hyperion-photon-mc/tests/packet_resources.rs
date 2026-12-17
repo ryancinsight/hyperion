@@ -7,7 +7,9 @@
 use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
 use hyperion_photon_mc::{
     photon::Photon,
-    transport::{try_trace, Boundary, Cell, End, Estimator, Grid, Material, Medium, Observer},
+    transport::{
+        try_trace, Boundary, Cell, End, Estimator, Grid, Material, Medium, Observer, TraceLimits,
+    },
 };
 use mnemosyne::counting::{measure, AllocationDelta, CountingAllocator};
 use rand::{rngs::StdRng, SeedableRng};
@@ -79,7 +81,17 @@ fn run<const PREPARED: bool>(
     let mut scores = Scores::default();
     for _ in 0..count {
         let end = if let Some(grid) = &prepared {
-            grid.try_trace(ray.clone(), volume, &mut scores, mode, [128, 128], &mut rng)
+            grid.try_trace(
+                ray.clone(),
+                volume,
+                &mut scores,
+                mode,
+                TraceLimits {
+                    collisions: 128,
+                    faces: 128,
+                },
+                &mut rng,
+            )
         } else {
             try_trace(
                 grid,
@@ -87,7 +99,10 @@ fn run<const PREPARED: bool>(
                 volume,
                 &mut scores,
                 mode,
-                [128, 128],
+                TraceLimits {
+                    collisions: 128,
+                    faces: 128,
+                },
                 &mut rng,
             )
         };

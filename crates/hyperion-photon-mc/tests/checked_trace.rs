@@ -26,7 +26,10 @@ fn residual_depth_crosses_a_vacuum_and_absorbs_in_the_third_cell() {
         &medium,
         &mut tally,
         Estimator::Analog,
-        [1, 3],
+        TraceLimits {
+            collisions: 1,
+            faces: 3,
+        },
         &mut StepRng::new(1 << 63, 0),
     );
     assert_eq!(end, Ok(End::Absorbed));
@@ -63,7 +66,10 @@ fn vacuum_launch_preserves_the_first_depth_draw() {
             &medium,
             &mut tally,
             Estimator::Analog,
-            [1, 3],
+            TraceLimits {
+                collisions: 1,
+                faces: 3,
+            },
             &mut rng,
         )
         .expect("valid history");
@@ -129,7 +135,10 @@ fn exterior_open_mirror_and_dielectric_keep_incident_tallies() {
             &medium,
             &mut tally,
             Estimator::Analog,
-            [1, 1],
+            TraceLimits {
+                collisions: 1,
+                faces: 1,
+            },
             &mut StepRng::new(1 << 63, 0),
         );
         assert_eq!(result.as_ref(), Ok(expected));
@@ -155,7 +164,10 @@ fn corner_crosses_axes_in_order_with_one_zero_length_tally() {
         &medium,
         &mut tally,
         Estimator::Analog,
-        [1, 4],
+        TraceLimits {
+            collisions: 1,
+            faces: 4,
+        },
         &mut StepRng::new(1 << 63, 0),
     );
     assert!(matches!(
@@ -231,11 +243,46 @@ fn prepared_grid_reuses_the_checked_trace_contract() {
         survival: Dimensionless::from_base(0.5),
     };
     for (x, mode, limits) in [
-        (0.5, Estimator::Analog, [4, 4]),
-        (1.0, weighted, [4, 4]),
-        (3.0, Estimator::Analog, [4, 4]),
-        (0.5, weighted, [0, 4]),
-        (f64::NAN, Estimator::Analog, [4, 4]),
+        (
+            0.5,
+            Estimator::Analog,
+            TraceLimits {
+                collisions: 4,
+                faces: 4,
+            },
+        ),
+        (
+            1.0,
+            weighted,
+            TraceLimits {
+                collisions: 4,
+                faces: 4,
+            },
+        ),
+        (
+            3.0,
+            Estimator::Analog,
+            TraceLimits {
+                collisions: 4,
+                faces: 4,
+            },
+        ),
+        (
+            0.5,
+            weighted,
+            TraceLimits {
+                collisions: 0,
+                faces: 4,
+            },
+        ),
+        (
+            f64::NAN,
+            Estimator::Analog,
+            TraceLimits {
+                collisions: 4,
+                faces: 4,
+            },
+        ),
     ] {
         let mut ray = ray.clone();
         ray.position[0] = Length::from_base(x);
@@ -292,7 +339,10 @@ fn internal_refraction_obeys_snell_in_the_next_cell() {
         &medium,
         &mut tally,
         Estimator::Analog,
-        [1, 2],
+        TraceLimits {
+            collisions: 1,
+            faces: 2,
+        },
         &mut StepRng::new(1 << 63, 0),
     );
     assert_eq!(

@@ -59,7 +59,30 @@
 //!    sources for photochemical reactions and fluorescence in turbid biological
 //!    tissues. *Photochemistry and Photobiology*, **67**(1), 23–32.
 
+use aequitas::systems::si::quantities::Dimensionless;
 use rand::Rng;
+
+/// Incident and transmitted refractive indices.
+///
+/// The fields are named so the indices cannot be exchanged by argument
+/// position. At 60° that swap turns a reflectance near 0.089 into total
+/// internal reflection.
+///
+/// ```compile_fail
+/// use aequitas::systems::si::quantities::Dimensionless;
+/// use hyperion_photon_mc::interfaces::{fresnel_reflectance, RefractivePair};
+/// let air = Dimensionless::from_base(1.0);
+/// let glass = Dimensionless::from_base(1.5);
+/// let cosine = Dimensionless::from_base(0.5);
+/// let _ = fresnel_reflectance(air, glass, cosine);
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RefractivePair {
+    /// Refractive index of the medium the photon is travelling in.
+    pub incident: Dimensionless,
+    /// Refractive index of the medium beyond the interface.
+    pub transmitted: Dimensionless,
+}
 
 /// Outcome of a photon–interface interaction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,31 +95,35 @@ pub enum InterfaceOutcome {
 
 /// Fresnel reflectance for unpolarised light.
 ///
-/// Returns the power reflectance R ∈ [0, 1] for a photon travelling in a
-/// medium with refractive index `n1` incident on an interface with a medium
-/// with refractive index `n2`.
+/// Returns the power reflectance R ∈ [0, 1] for a photon travelling in
+/// `indices.incident` and meeting `indices.transmitted`. `cos_theta_i` is
+/// cos θᵢ measured from the inward surface normal and lies in [0, 1].
 ///
-/// # Arguments
-/// * `n1`        — Refractive index of the incident medium (positive and finite)
-/// * `n2`        — Refractive index of the transmitted medium (positive and finite)
-/// * `cos_theta_i` — cos θᵢ, where θᵢ is the angle of incidence measured from
-///   the inward surface normal; must be in [0, 1]
-///
-/// # Returns
-/// Power reflectance R ∈ [0, 1].  Returns 1.0 for total internal reflection.
+/// The value is 1 for total internal reflection. `Dimensionless` stores the
+/// same binary64 scalar the reflectance kernel uses; the conversion is one
+/// `into_base` per argument.
 #[must_use]
-pub fn fresnel_reflectance(n1: f64, n2: f64, cos_theta_i: f64) -> f64 {
-    RefractivePair::new(n1, n2).reflectance(cos_theta_i)
+pub fn fresnel_reflectance(indices: RefractivePair, cos_theta_i: Dimensionless) -> Dimensionless {
+    Dimensionless::from_base(fresnel_reflectance_raw(
+        indices.incident.into_base(),
+        indices.transmitted.into_base(),
+        cos_theta_i.into_base(),
+    ))
+}
+
+/// Binary64 Fresnel reflectance shared with the packet loop.
+pub(crate) fn fresnel_reflectance_raw(n1: f64, n2: f64, cos_theta_i: f64) -> f64 {
+    IndexRatio::new(n1, n2).reflectance(cos_theta_i)
 }
 
 #[derive(Clone, Copy)]
-struct RefractivePair {
+struct IndexRatio {
     incident: f64,
     transmitted: f64,
     ratio: f64,
 }
 
-impl RefractivePair {
+impl IndexRatio {
     #[inline]
     fn new(incident: f64, transmitted: f64) -> Self {
         Self {
@@ -184,11 +211,14 @@ fn polarization_power(incident: f64, transmitted: f64) -> f64 {
 
 /// Reflect a photon direction about a surface normal.
 ///
-/// The surface normal `n_hat` is assumed to point *into* the incident medium.
-/// Returns the reflected direction (unit vector).
+/// The surface normal `n_hat` points *into* the incident medium. Direction
+/// components are the same dimensionless cosines as [`crate::photon::Photon::direction`].
+/// Returns the reflected direction.
 #[must_use]
-pub fn reflect_direction(dir: [f64; 3], n_hat: [f64; 3]) -> [f64; 3] {
-    reflected(dir, n_hat, dot(dir, n_hat))
+pub fn reflect_direction(dir: [Dimensionless; 3], n_hat: [Dimensionless; 3]) -> [Dimensionless; 3] {
+    let dir = dir.map(Dimensionless::into_base);
+    let n_hat = n_hat.map(Dimensionless::into_base);
+    reflected(dir, n_hat, dot(dir, n_hat)).map(Dimensionless::from_base)
 }
 
 #[inline]
@@ -227,9 +257,29 @@ fn reflected(dir: [f64; 3], normal: [f64; 3], projection: f64) -> [f64; 3] {
 /// # Returns
 /// `None` if total internal reflection occurs; `Some(refracted_dir)` otherwise.
 #[must_use]
-pub fn refract_direction(dir: [f64; 3], n_hat: [f64; 3], n1: f64, n2: f64) -> Option<[f64; 3]> {
+pub fn refract_direction(
+    dir: [Dimensionless; 3],
+    n_hat: [Dimensionless; 3],
+    indices: RefractivePair,
+) -> Option<[Dimensionless; 3]> {
+    refract_direction_raw(
+        dir.map(Dimensionless::into_base),
+        n_hat.map(Dimensionless::into_base),
+        indices.incident.into_base(),
+        indices.transmitted.into_base(),
+    )
+    .map(|direction| direction.map(Dimensionless::from_base))
+}
+
+/// Binary64 Snell refraction shared with callers that already hold raw cosines.
+pub(crate) fn refract_direction_raw(
+    dir: [f64; 3],
+    n_hat: [f64; 3],
+    n1: f64,
+    n2: f64,
+) -> Option<[f64; 3]> {
     let tangent = projected_tangent(dir, n_hat, dot(dir, n_hat));
-    let (tangent, cos_t) = RefractivePair::new(n1, n2).transmit(tangent, squared_norm)?;
+    let (tangent, cos_t) = IndexRatio::new(n1, n2).transmit(tangent, squared_norm)?;
     Some(transmitted(tangent, n_hat, cos_t))
 }
 
@@ -246,18 +296,30 @@ fn transmitted(tangent: [f64; 3], normal: [f64; 3], cos_t: f64) -> [f64; 3] {
 /// Apply Fresnel reflection or transmission at an optical interface.
 ///
 /// Samples ξ ~ U(0,1) and reflects with probability R or transmits with
-/// probability 1−R. Updates `direction` in-place.
-///
-/// # Arguments
-/// * `direction` — Photon direction (modified in-place)
-/// * `n_hat`     — Inward surface normal (pointing into incident medium)
-/// * `n1`        — Refractive index of incident medium
-/// * `n2`        — Refractive index of transmitted medium
-/// * `rng`       — Random number generator
+/// probability 1−R. Updates `direction` in-place. The normal points into the
+/// incident medium.
 ///
 /// # Returns
 /// [`InterfaceOutcome::Reflected`] or [`InterfaceOutcome::Transmitted`].
 pub fn apply_fresnel<R: Rng>(
+    direction: &mut [Dimensionless; 3],
+    n_hat: [Dimensionless; 3],
+    indices: RefractivePair,
+    rng: &mut R,
+) -> InterfaceOutcome {
+    let mut raw = direction.map(Dimensionless::into_base);
+    let outcome = apply_fresnel_raw(
+        &mut raw,
+        n_hat.map(Dimensionless::into_base),
+        indices.incident.into_base(),
+        indices.transmitted.into_base(),
+        rng,
+    );
+    *direction = raw.map(Dimensionless::from_base);
+    outcome
+}
+
+fn apply_fresnel_raw<R: Rng>(
     direction: &mut [f64; 3],
     n_hat: [f64; 3],
     n1: f64,
@@ -265,7 +327,7 @@ pub fn apply_fresnel<R: Rng>(
     rng: &mut R,
 ) -> InterfaceOutcome {
     let projection = dot(*direction, n_hat);
-    let pair = RefractivePair::new(n1, n2);
+    let pair = IndexRatio::new(n1, n2);
     if pair.samples_transmission(-projection, rng) {
         let tangent = projected_tangent(*direction, n_hat, projection);
         if let Some((tangent, cos_t)) = pair.transmit(tangent, squared_norm) {
@@ -291,7 +353,7 @@ pub(crate) fn apply_axis_fresnel<R: Rng>(
     rng: &mut R,
 ) -> InterfaceOutcome {
     let normal = direction[axis];
-    let pair = RefractivePair::new(n1, n2);
+    let pair = IndexRatio::new(n1, n2);
     if pair.samples_transmission(normal.abs(), rng) {
         // An exactly axial ray keeps its direction on transmission. Test
         // both tangents because a near-axis ray can round its normal to one.
@@ -316,7 +378,7 @@ pub(crate) fn apply_axis_fresnel<R: Rng>(
 
 #[inline]
 fn transmit_axis<const AXIS: usize, const FUSED: usize, const OTHER: usize>(
-    pair: RefractivePair,
+    pair: IndexRatio,
     direction: &mut [f64; 3],
     normal: f64,
 ) -> bool {

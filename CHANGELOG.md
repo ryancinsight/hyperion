@@ -2,6 +2,35 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.6.0 — Unreleased
+
+### Breaking
+
+- `fresnel_reflectance`, `refract_direction`, and `apply_fresnel` take a
+  `RefractivePair { incident, transmitted }` of Aequitas `Dimensionless`
+  values. Direction and normal arguments are `[Dimensionless; 3]`, the same
+  cosine type as `Photon::direction`. `scatter::{normalize, cross,
+  get_perpendicular, sample_isotropic_direction}` use that cosine type too.
+  The azimuth constant is `RealField::TAU`.
+- `trace`, `try_trace`, and `PreparedGrid::try_trace` take `TraceLimits {
+  collisions, faces }` instead of a positional `[usize; 2]`.
+
+The packet loop still runs on binary64 after one conversion at the public
+boundary. Existing reflectance, Snell, and Henyey–Greenstein oracles are
+unchanged, including R = 0.089… at 60° from n = 1 into n = 1.5 and R = 1
+for the swapped indices.
+
+### Downstream
+
+- `ryancinsight/kwavers` git-pins `hyperion-photon-mc` 0.5.0, re-exports
+  `fresnel_reflectance`, and calls it as `fresnel_reflectance(1.0, n, 1.0)`
+  from `kwavers-physics`. `try_trace` is called from
+  `crates/kwavers-physics/src/optics/monte_carlo/solver/trace.rs`. Both call
+  sites need `RefractivePair` and `TraceLimits` when the pin moves to 0.6.0.
+- `ryancinsight/atlas` calls `try_trace` from
+  `verification/ct-optical-transport`. That call needs `TraceLimits` on 0.6.0.
+  This revision is not published.
+
 ## hyperion-photon-mc 0.5.0 — Unreleased
 
 ### Breaking

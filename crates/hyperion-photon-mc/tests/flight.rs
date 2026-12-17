@@ -51,7 +51,10 @@ fn vacuum_follows_oblique_ray_and_reflection_retains_incident_voxel() {
             &Layers { refracting },
             &mut paths,
             Estimator::Analog,
-            [10, 10],
+            TraceLimits {
+                collisions: 10,
+                faces: 10,
+            },
             &mut StdRng::seed_from_u64(123),
         );
         assert_eq!(
@@ -143,7 +146,10 @@ fn shallow_ballistic_packet_scores_both_thin_cells_before_escape() {
         &Layers { refracting: false },
         &mut paths,
         Estimator::Analog,
-        [4, 4],
+        TraceLimits {
+            collisions: 4,
+            faces: 4,
+        },
         &mut StdRng::seed_from_u64(123),
     );
 

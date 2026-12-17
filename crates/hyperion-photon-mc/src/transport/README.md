@@ -13,7 +13,8 @@ An error at a later interface leaves earlier tallies intact. Consumers can
 accumulate into a per-packet observer if they need to discard interrupted work.
 
 Use half-open voxel intervals and a single coordinate for each shared face.
-Zero collision or face budget yields a step-limited history for a valid occupied
+`TraceLimits` names the collision budget and the consecutive-face budget.
+Either field at zero yields a step-limited history for a valid occupied
 launch, with zero samples and tallies. The face count resets after scattering.
 For equal face distances, cross x first, then y, then z. Round-off may produce
 zero-length segments at an edge or corner as each face is processed in order.

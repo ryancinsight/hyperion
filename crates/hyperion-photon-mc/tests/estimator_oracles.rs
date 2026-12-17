@@ -2,7 +2,9 @@
 use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
 use hyperion_photon_mc::{
     photon::Photon,
-    transport::{try_trace, Boundary, Cell, End, Estimator, Grid, Material, Medium, Observer},
+    transport::{
+        try_trace, Boundary, Cell, End, Estimator, Grid, Material, Medium, Observer, TraceLimits,
+    },
 };
 use rand::{
     rngs::{mock::StepRng, StdRng},
@@ -96,7 +98,10 @@ fn estimate(seed: u64, medium: &Layers, estimator: Estimator, roulette: bool) ->
             medium,
             &mut tally,
             estimator,
-            [128, 8],
+            TraceLimits {
+                collisions: 128,
+                faces: 8,
+            },
             &mut rng,
         )
         .expect("valid two-layer fixture");
@@ -197,7 +202,10 @@ fn truncated_weight_is_accounted_for_separately() {
         &layers,
         &mut tally,
         weighted(0.0, 1.0),
-        [1, 8],
+        TraceLimits {
+            collisions: 1,
+            faces: 8,
+        },
         &mut StepRng::new(1 << 63, 0),
     );
     assert_eq!(end, Ok(End::StepLimit));

@@ -1,6 +1,6 @@
 [package]
 name = "hyperion-photon-mc"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 rust-version = "1.95"
 description = "Voxel photon transport for optical radiative transfer"
@@ -8,6 +8,7 @@ repository = "https://github.com/ryancinsight/hyperion"
 license = "MIT"
 [dependencies]
 aequitas = { version = "0.11.0", default-features = false }
+eunomia = { version = "0.13.0", default-features = false }
 gaia-cartesian = "0.3.0"
 rand = "0.8"
 

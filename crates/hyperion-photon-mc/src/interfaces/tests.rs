@@ -1,4 +1,20 @@
 use super::*;
+use aequitas::systems::si::quantities::Dimensionless;
+
+fn dim(value: f64) -> Dimensionless {
+    Dimensionless::from_base(value)
+}
+
+fn pair(incident: f64, transmitted: f64) -> RefractivePair {
+    RefractivePair {
+        incident: dim(incident),
+        transmitted: dim(transmitted),
+    }
+}
+
+fn axes(value: [f64; 3]) -> [Dimensionless; 3] {
+    value.map(dim)
+}
 
 #[test]
 fn axis_and_arbitrary_faces_share_the_sampled_outcome() {
@@ -13,16 +29,16 @@ fn axis_and_arbitrary_faces_share_the_sampled_outcome() {
             direction[(axis + 1) % 3] = 0.6;
             for (incident, transmitted) in [(1.0, 1.5), (1.7, 1.0), (1e300, 1e-300)] {
                 for sample in [0, 1 << 63] {
-                    let mut general_ray = direction;
+                    let general_ray = direction;
                     let mut axis_ray = direction;
                     let mut general_rng = StepRng::new(sample, 7);
                     let mut axis_rng = StepRng::new(sample, 7);
+                    let mut general_direction = axes(general_ray);
                     assert_eq!(
                         apply_fresnel(
-                            &mut general_ray,
-                            normal,
-                            incident,
-                            transmitted,
+                            &mut general_direction,
+                            axes(normal),
+                            pair(incident, transmitted),
                             &mut general_rng
                         ),
                         apply_axis_fresnel(
@@ -33,6 +49,7 @@ fn axis_and_arbitrary_faces_share_the_sampled_outcome() {
                             &mut axis_rng
                         ),
                     );
+                    let general_ray = general_direction.map(Dimensionless::into_base);
                     assert!(general_ray
                         .into_iter()
                         .zip(axis_ray)
@@ -64,7 +81,7 @@ fn cartesian_tangent_reduction_matches_the_full_projection_bits() {
                 direction[(axis + 1) % 3] = tangent_a;
                 direction[(axis + 2) % 3] = tangent_b;
                 for (n1, n2) in [(1.0, 1.5), (1.5, 1.0), (1e300, 1e-300), (1e-300, 1e300)] {
-                    let pair = RefractivePair::new(n1, n2);
+                    let pair = IndexRatio::new(n1, n2);
                     for draw in [0, 1 << 63, u64::MAX - 7] {
                         let mut actual_rng = StepRng::new(draw, 7);
                         let mut reference_rng = StepRng::new(draw, 7);
@@ -109,7 +126,7 @@ fn cartesian_tangent_reduction_matches_the_full_projection_bits() {
 #[test]
 fn test_fresnel_normal_incidence() {
     // Water–glass: n₁=1.33, n₂=1.5 → R₀ = ((1.33-1.5)/(1.33+1.5))² ≈ 0.00359
-    let r = fresnel_reflectance(1.33, 1.5, 1.0);
+    let r = fresnel_reflectance(pair(1.33, 1.5), dim(1.0)).into_base();
     let expected = ((1.33_f64 - 1.5_f64) / (1.33_f64 + 1.5_f64)).powi(2);
     assert!(
         (r - expected).abs() < 1e-10,
@@ -126,7 +143,9 @@ fn normal_incidence_matches_both_polarizations_at_index_extremes() {
             let power = ((1.0 - ratio) / (1.0 + ratio)).powi(2);
             let expected = 0.5 * (power + power);
             assert_eq!(
-                fresnel_reflectance(incident, transmitted, 1.0).to_bits(),
+                fresnel_reflectance(pair(incident, transmitted), dim(1.0))
+                    .into_base()
+                    .to_bits(),
                 expected.to_bits()
             );
         }
@@ -139,7 +158,7 @@ fn normal_incidence_matches_both_polarizations_at_index_extremes() {
 ///
 #[test]
 fn test_fresnel_grazing_incidence() {
-    let r = fresnel_reflectance(1.0, 1.5, 0.0);
+    let r = fresnel_reflectance(pair(1.0, 1.5), dim(0.0)).into_base();
     assert!(
         (r - 1.0).abs() < 1e-6,
         "Grazing reflectance must be 1, got {r}"
@@ -158,7 +177,7 @@ fn test_total_internal_reflection() {
                                              // Incident angle = critical + 10° → TIR
     let theta_i = critical_angle + 0.174; // +10°
     let cos_i = theta_i.cos();
-    let r = fresnel_reflectance(n1, n2, cos_i);
+    let r = fresnel_reflectance(pair(n1, n2), dim(cos_i)).into_base();
     assert!((r - 1.0).abs() < 1e-10, "TIR: expected R=1, got {r}");
 }
 
@@ -168,7 +187,7 @@ fn test_total_internal_reflection() {
 ///
 #[test]
 fn test_fresnel_identical_media() {
-    let r = fresnel_reflectance(1.4, 1.4, 0.5);
+    let r = fresnel_reflectance(pair(1.4, 1.4), dim(0.5)).into_base();
     assert_eq!(r.to_bits(), 0.0_f64.to_bits(), "Same n → R must be 0");
 }
 
@@ -187,7 +206,9 @@ fn test_snell_law_refraction() {
     let dir = [theta_i.sin(), 0.0, theta_i.cos()];
     let n_hat = [0.0, 0.0, -1.0]; // inward normal points back into the incident medium
 
-    let refracted = refract_direction(dir, n_hat, n1, n2).expect("No TIR at 30°");
+    let refracted = refract_direction(axes(dir), axes(n_hat), pair(n1, n2))
+        .expect("No TIR at 30°")
+        .map(Dimensionless::into_base);
 
     // sin θₜ = (n₁/n₂) sin θᵢ
     let sin_theta_i = theta_i.sin();
@@ -211,10 +232,29 @@ fn test_snell_law_refraction() {
 fn test_reflect_direction() {
     let dir = [0.5_f64.sqrt(), 0.0, 0.5_f64.sqrt()]; // 45° to normal
     let n_hat = [0.0, 0.0, 1.0];
-    let reflected = reflect_direction(dir, n_hat);
+    let reflected = reflect_direction(axes(dir), axes(n_hat)).map(Dimensionless::into_base);
 
     // z-component should flip sign
     assert!((reflected[0] - dir[0]).abs() < 1e-10);
     assert!((reflected[1] - dir[1]).abs() < 1e-10);
     assert!((reflected[2] + dir[2]).abs() < 1e-10); // sign flipped
+}
+
+#[test]
+fn named_indices_keep_the_sixty_degree_and_normal_results() {
+    let cosine = dim(0.5);
+    let into_glass = fresnel_reflectance(pair(1.0, 1.5), cosine).into_base();
+    let into_air = fresnel_reflectance(pair(1.5, 1.0), cosine).into_base();
+    assert!((into_glass - 0.089_186_712_802_212_81).abs() < 1e-15);
+    assert_eq!(into_air.to_bits(), 1.0_f64.to_bits());
+
+    let normal = fresnel_reflectance(pair(1.0, 1.5), dim(1.0)).into_base();
+    let normal_swapped = fresnel_reflectance(pair(1.5, 1.0), dim(1.0)).into_base();
+    assert_eq!(normal.to_bits(), normal_swapped.to_bits());
+    let normal_formula = ((1.5_f64 - 1.0) / (1.5 + 1.0)).powi(2);
+    assert!((normal - normal_formula).abs() <= 1e-15);
+
+    let typed = fresnel_reflectance(pair(1.0, 1.5), cosine).into_base();
+    let raw = fresnel_reflectance_raw(1.0, 1.5, 0.5);
+    assert_eq!(typed.to_bits(), raw.to_bits());
 }
