@@ -6,7 +6,10 @@ mod mass;
 mod optical;
 mod role;
 
-pub use chromophore::{DEOXYHEMOGLOBIN, ExtinctionSpectrum, OXYHEMOGLOBIN, hemoglobin_absorption};
+pub use chromophore::{
+    DEOXYHEMOGLOBIN, ExtinctionSpectrum, HemoglobinConcentrations, OXYHEMOGLOBIN,
+    hemoglobin_absorption,
+};
 pub use interaction::InteractionCoefficient;
 pub use mass::MassAttenuation;
 pub use optical::OpticalCoefficients;

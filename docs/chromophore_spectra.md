@@ -22,16 +22,20 @@ double-count the four heme groups and is not part of Hyperion's contract.
 
 ## Continuous interpolation
 
-`ExtinctionSpectrum::molar_extinction` accepts a real scalar wavelength in
-nanometres. Exact table knots return the stored sample; values between knots are
-linearly interpolated in continuous wavelength. Queries outside the measured
+`ExtinctionSpectrum::molar_extinction` accepts an Aequitas `Length`. Exact
+table knots, constructed with `Length::from_unit::<Nanometer>`, return the
+stored sample; values between knots are linearly interpolated in continuous
+wavelength after one conversion to nanometres. Queries outside the measured
 450–1000 nm interval return `TransportError::WavelengthOutOfRange` rather than
-silently clamping or extrapolating.
+silently clamping or extrapolating. `wavelength_bounds` reports that interval
+as `Length` values. The returned extinction is still the decadic M⁻¹·cm⁻¹
+scalar: Aequitas does not yet have a molar-attenuation quantity.
 
 ```rust
+use aequitas::systems::si::{quantities::Length, units::Nanometer};
 use hyperion::coefficient::OXYHEMOGLOBIN;
 
-let extinction = OXYHEMOGLOBIN.molar_extinction::<f64>(812.0)?;
+let extinction = OXYHEMOGLOBIN.molar_extinction(Length::from_unit::<Nanometer>(812.0_f64))?;
 assert!(extinction.is_finite());
 # Ok::<(), hyperion::TransportError<f64>>(())
 ```
@@ -50,10 +54,19 @@ input cannot be hidden by a positive counterpart. Hyperion returns its typed
 that trust boundary.
 
 ```rust
-use hyperion::coefficient::hemoglobin_absorption;
-use aequitas::systems::si::units::PerMeter;
+use aequitas::systems::si::{
+    quantities::{Length, MolarConcentration},
+    units::{MolePerLiter, Nanometer, PerMeter},
+};
+use hyperion::coefficient::{HemoglobinConcentrations, hemoglobin_absorption};
 
-let absorption = hemoglobin_absorption(800.0_f64, 5.0e-4, 5.0e-4)?;
+let absorption = hemoglobin_absorption(
+    Length::from_unit::<Nanometer>(800.0_f64),
+    HemoglobinConcentrations {
+        oxy: MolarConcentration::from_unit::<MolePerLiter>(5.0e-4),
+        deoxy: MolarConcentration::from_unit::<MolePerLiter>(5.0e-4),
+    },
+)?;
 assert!(absorption.in_unit::<PerMeter>().is_finite());
 # Ok::<(), hyperion::TransportError<f64>>(())
 ```

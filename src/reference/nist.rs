@@ -173,9 +173,13 @@ fn with_energy<T: RealField + UnitScalar, Output>(
     let maximum_base: T = <T as FloatElement>::from_f64(KNOTS_BASE_JOULE[KNOT_COUNT - 1]);
     if energy_base < minimum_base || energy_base > maximum_base {
         return Err(TransportError::PhotonEnergyOutOfRange {
-            value: energy.in_unit::<MegaElectronVolt>(),
-            minimum: <T as FloatElement>::from_f64(MINIMUM_ENERGY_MEV),
-            maximum: <T as FloatElement>::from_f64(MAXIMUM_ENERGY_MEV),
+            value: energy.into_quantity(),
+            minimum: Energy::from_unit::<MegaElectronVolt>(<T as FloatElement>::from_f64(
+                MINIMUM_ENERGY_MEV,
+            )),
+            maximum: Energy::from_unit::<MegaElectronVolt>(<T as FloatElement>::from_f64(
+                MAXIMUM_ENERGY_MEV,
+            )),
         });
     }
 

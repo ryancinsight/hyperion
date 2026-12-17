@@ -21,24 +21,26 @@ double-count the four heme groups and is not part of Hyperion's contract.
 
 ## Continuous interpolation
 
-`ExtinctionSpectrum::molar_extinction` accepts a real scalar wavelength in
-nanometres. Exact table knots return the stored sample; values between knots
-are linearly interpolated in continuous wavelength. Queries outside the
-measured 450–1000 nm interval return `TransportError::WavelengthOutOfRange`
-rather than silently clamping or extrapolating. The following is a focused,
-non-standalone API fragment:
+`ExtinctionSpectrum::molar_extinction` accepts an Aequitas `Length`. Exact
+table knots return the stored sample; values between knots are linearly
+interpolated in continuous wavelength. Queries outside the measured 450–1000 nm
+interval return `TransportError::WavelengthOutOfRange` rather than silently
+clamping or extrapolating. The returned extinction remains the decadic
+M⁻¹·cm⁻¹ scalar until Aequitas defines a molar-attenuation quantity. The
+following is a focused, non-standalone API fragment:
 
 ```rust,ignore
+use aequitas::systems::si::{quantities::Length, units::Nanometer};
 use hyperion::coefficient::OXYHEMOGLOBIN;
 
-let extinction = OXYHEMOGLOBIN.molar_extinction::<f64>(812.0)?;
+let extinction = OXYHEMOGLOBIN.molar_extinction(Length::from_unit::<Nanometer>(812.0))?;
 assert!(extinction.is_finite());
 ```
 
 The generic implementation is monomorphized for both `f32` and `f64`; it does
 not widen arithmetic to a different scalar. This keeps the provider's CPU and
-downstream staging contracts explicit. `wavelength_bounds_nm` reports the
-inclusive measured range of a spectrum.
+downstream staging contracts explicit. `wavelength_bounds` reports the
+inclusive measured range of a spectrum as `Length` values.
 
 ## Absorption validation
 
@@ -50,10 +52,19 @@ non-finite input cannot be hidden by a positive counterpart. Hyperion returns
 that trust boundary. The following is a focused, non-standalone API fragment:
 
 ```rust,ignore
-use hyperion::coefficient::hemoglobin_absorption;
-use aequitas::systems::si::units::PerMeter;
+use aequitas::systems::si::{
+    quantities::{Length, MolarConcentration},
+    units::{MolePerLiter, Nanometer, PerMeter},
+};
+use hyperion::coefficient::{HemoglobinConcentrations, hemoglobin_absorption};
 
-let absorption = hemoglobin_absorption(800.0_f64, 5.0e-4, 5.0e-4)?;
+let absorption = hemoglobin_absorption(
+    Length::from_unit::<Nanometer>(800.0),
+    HemoglobinConcentrations {
+        oxy: MolarConcentration::from_unit::<MolePerLiter>(5.0e-4),
+        deoxy: MolarConcentration::from_unit::<MolePerLiter>(5.0e-4),
+    },
+)?;
 assert!(absorption.in_unit::<PerMeter>().is_finite());
 ```
 

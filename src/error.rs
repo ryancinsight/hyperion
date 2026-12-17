@@ -1,5 +1,14 @@
 use core::fmt;
 
+use aequitas::{
+    systems::si::{
+        quantities::{Energy, Length},
+        units::{MegaElectronVolt, Nanometer},
+    },
+    unit::LinearUnit,
+};
+use eunomia::UnitScalar;
+
 /// Domain value whose validity boundary failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -122,25 +131,28 @@ pub enum TransportError<T> {
     },
     /// Wavelength lies outside a tabulated spectrum's measured range.
     WavelengthOutOfRange {
-        /// Rejected wavelength in nanometres.
-        value: T,
+        /// Rejected wavelength.
+        value: Length<T>,
         /// Inclusive lower bound.
-        minimum: T,
+        minimum: Length<T>,
         /// Inclusive upper bound.
-        maximum: T,
+        maximum: Length<T>,
     },
     /// Photon energy lies outside a bounded reference table.
     PhotonEnergyOutOfRange {
-        /// Rejected energy in the table's declared unit.
-        value: T,
+        /// Rejected photon energy.
+        value: Energy<T>,
         /// Inclusive lower bound.
-        minimum: T,
+        minimum: Energy<T>,
         /// Inclusive upper bound.
-        maximum: T,
+        maximum: Energy<T>,
     },
 }
 
-impl<T: fmt::Debug> fmt::Display for TransportError<T> {
+impl<T> fmt::Display for TransportError<T>
+where
+    T: UnitScalar + fmt::Debug + fmt::Display,
+{
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::WavelengthOutOfRange {
@@ -149,7 +161,13 @@ impl<T: fmt::Debug> fmt::Display for TransportError<T> {
                 maximum,
             } => write!(
                 formatter,
-                "wavelength {value:?} nm outside tabulated range [{minimum:?}, {maximum:?}]"
+                "wavelength {} {} outside tabulated range [{} {}, {} {}]",
+                value.in_unit::<Nanometer>(),
+                Nanometer::SYMBOL,
+                minimum.in_unit::<Nanometer>(),
+                Nanometer::SYMBOL,
+                maximum.in_unit::<Nanometer>(),
+                Nanometer::SYMBOL,
             ),
             Self::InvalidValue {
                 field,
@@ -171,10 +189,16 @@ impl<T: fmt::Debug> fmt::Display for TransportError<T> {
                 maximum,
             } => write!(
                 formatter,
-                "photon energy {value:?} lies outside [{minimum:?}, {maximum:?}]"
+                "photon energy {} {} lies outside [{} {}, {} {}]",
+                value.in_unit::<MegaElectronVolt>(),
+                MegaElectronVolt::SYMBOL,
+                minimum.in_unit::<MegaElectronVolt>(),
+                MegaElectronVolt::SYMBOL,
+                maximum.in_unit::<MegaElectronVolt>(),
+                MegaElectronVolt::SYMBOL,
             ),
         }
     }
 }
 
-impl<T: fmt::Debug> core::error::Error for TransportError<T> {}
+impl<T> core::error::Error for TransportError<T> where T: UnitScalar + fmt::Debug + fmt::Display {}
