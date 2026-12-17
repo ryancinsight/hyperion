@@ -10,7 +10,10 @@
 
 use core::fmt;
 
-use aequitas::systems::si::{quantities::ReciprocalLength, units::PerCentimeter};
+use aequitas::systems::si::{
+    quantities::{Length, MolarConcentration, ReciprocalLength},
+    units::{MolePerLiter, Nanometer, PerCentimeter},
+};
 use eunomia::{RealField, UnitScalar};
 
 use super::{Absorption, InteractionCoefficient};
@@ -56,6 +59,19 @@ pub struct ExtinctionSpectrum {
     values: &'static SpectrumValues,
 }
 
+/// Oxyhemoglobin and deoxyhemoglobin tetramer concentrations.
+///
+/// The fields are named so the two concentrations cannot be exchanged by
+/// argument position. Both are amount-of-substance concentrations; pass
+/// mol/L through [`MolePerLiter`], not the mol/m³ canonical base.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HemoglobinConcentrations<T> {
+    /// Oxyhemoglobin (`HbO₂`) tetramer concentration.
+    pub oxy: MolarConcentration<T>,
+    /// Deoxyhemoglobin (Hb) tetramer concentration.
+    pub deoxy: MolarConcentration<T>,
+}
+
 impl fmt::Debug for ExtinctionSpectrum {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let samples = fmt::from_fn(|f| {
@@ -85,14 +101,20 @@ pub const DEOXYHEMOGLOBIN: ExtinctionSpectrum = ExtinctionSpectrum {
 };
 
 impl ExtinctionSpectrum {
-    /// Inclusive wavelength bounds of the table, in nanometres.
+    /// Inclusive wavelength bounds of the table.
+    ///
+    /// The bounds are the measured 450 nm and 1000 nm knots, as [`Length`].
     #[must_use]
-    pub const fn wavelength_bounds_nm(&self) -> (u16, u16) {
-        WAVELENGTH_BOUNDS_NM
+    pub fn wavelength_bounds<T: RealField + UnitScalar>(&self) -> (Length<T>, Length<T>) {
+        let (low, high) = WAVELENGTH_BOUNDS_NM;
+        (
+            length_nm(T::from_f64(f64::from(low))),
+            length_nm(T::from_f64(f64::from(high))),
+        )
     }
 
-    /// Molar extinction at `wavelength_nm`, linearly interpolated between the
-    /// two bracketing samples, in M⁻¹·cm⁻¹.
+    /// Decadic molar extinction at `wavelength`, linearly interpolated between
+    /// the two bracketing samples, in M⁻¹·cm⁻¹.
     ///
     /// Interpolation is done in continuous wavelength. Quantising the query to
     /// the nearest tabulated nanometre first — as the integrator-side
@@ -100,14 +122,25 @@ impl ExtinctionSpectrum {
     /// near the steep Soret band below 600 nm where neighbouring samples
     /// differ by more than an order of magnitude.
     ///
+    /// A length equal to `Length::from_unit::<Nanometer>(knot)` for a tabulated
+    /// knot returns that stored sample. The bracket itself runs on the
+    /// nanometre scalar from one [`Length::in_unit`] conversion.
+    ///
     /// # Errors
     ///
-    /// [`TransportError::WavelengthOutOfRange`] when `wavelength_nm` falls
+    /// [`TransportError::WavelengthOutOfRange`] when `wavelength` falls
     /// outside the table. The bounds are the measured range; extrapolating
     /// past them would return a number the source data does not support, so
     /// this rejects instead of clamping.
-    pub fn molar_extinction<T: RealField>(&self, wavelength_nm: T) -> Result<T, TransportError<T>> {
-        Ok(WavelengthBracket::new(wavelength_nm)?.evaluate(self.values))
+    ///
+    /// TODO(aequitas#247): return a typed decadic molar attenuation coefficient
+    /// (area per amount, M⁻¹·cm⁻¹) once Aequitas defines that quantity. Until
+    /// then this scalar is decadic M⁻¹·cm⁻¹ and is not an absorption coefficient.
+    pub fn molar_extinction<T: RealField + UnitScalar>(
+        &self,
+        wavelength: Length<T>,
+    ) -> Result<T, TransportError<T>> {
+        Ok(WavelengthBracket::new(wavelength)?.evaluate(self.values))
     }
 }
 
@@ -116,27 +149,57 @@ enum WavelengthBracket<T> {
     Between { upper: usize, fraction: T },
 }
 
-impl<T: RealField> WavelengthBracket<T> {
-    fn new(wavelength_nm: T) -> Result<Self, TransportError<T>> {
+fn length_nm<T: RealField + UnitScalar>(nanometres: T) -> Length<T> {
+    Length::from_unit::<Nanometer>(nanometres)
+}
+
+fn knot_nanometres<T: RealField>(nanometres: u16) -> T {
+    T::from_f64(f64::from(nanometres))
+}
+
+impl<T: RealField + UnitScalar> WavelengthBracket<T> {
+    fn new(wavelength: Length<T>) -> Result<Self, TransportError<T>> {
         let (low, high) = WAVELENGTH_BOUNDS_NM;
-        let minimum = T::from_f64(f64::from(low));
-        let maximum = T::from_f64(f64::from(high));
-        if !(wavelength_nm >= minimum && wavelength_nm <= maximum) {
+        let minimum = length_nm(knot_nanometres(low));
+        let maximum = length_nm(knot_nanometres(high));
+        let query = wavelength.into_base();
+        let below = minimum.into_base();
+        let above = maximum.into_base();
+        // A NaN comparison is false, so reject non-finite queries explicitly.
+        if !query.is_finite() || query < below || query > above {
             return Err(TransportError::WavelengthOutOfRange {
-                value: wavelength_nm,
+                value: wavelength,
                 minimum,
                 maximum,
             });
         }
 
-        let upper =
-            WAVELENGTHS_NM.partition_point(|&nm| T::from_f64(f64::from(nm)) < wavelength_nm);
-        let sample = T::from_f64(f64::from(WAVELENGTHS_NM[upper]));
-        if sample == wavelength_nm {
+        // Compare knots as the same `Nanometer` lengths callers construct.
+        // `in_unit` is not a left inverse of `from_unit` at 500 nm, 974 nm and
+        // 1000 nm in binary64, so those knots are recognized by their base.
+        let upper = WAVELENGTHS_NM
+            .partition_point(|&nm| length_nm(knot_nanometres::<T>(nm)).into_base() < query);
+        if upper >= WAVELENGTHS_NM.len() {
+            return Err(TransportError::WavelengthOutOfRange {
+                value: wavelength,
+                minimum,
+                maximum,
+            });
+        }
+        if length_nm(knot_nanometres::<T>(WAVELENGTHS_NM[upper])).into_base() == query {
             return Ok(Self::Knot(upper));
         }
-        // The bounded query either matched the first knot or has a lower neighbor.
-        let lower = T::from_f64(f64::from(WAVELENGTHS_NM[upper - 1]));
+        if upper == 0 {
+            return Err(TransportError::WavelengthOutOfRange {
+                value: wavelength,
+                minimum,
+                maximum,
+            });
+        }
+        // One nanometre conversion for the bracket. The table stays in nm.
+        let wavelength_nm = wavelength.in_unit::<Nanometer>();
+        let sample: T = knot_nanometres(WAVELENGTHS_NM[upper]);
+        let lower: T = knot_nanometres(WAVELENGTHS_NM[upper - 1]);
         Ok(Self::Between {
             upper,
             fraction: (wavelength_nm - lower) / (sample - lower),
@@ -154,34 +217,76 @@ impl<T: RealField> WavelengthBracket<T> {
     }
 }
 
-/// Absorption coefficient of hemoglobin at `wavelength_nm`, from tetramer-molar
-/// oxy and deoxy concentrations in mol/L.
+/// Absorption coefficient of hemoglobin at `wavelength`, from the tetramer
+/// concentrations in `concentrations`.
 ///
-/// Beer-Lambert, with the centimetre-based tabulation converted to SI:
+/// Beer-Lambert, with the centimetre-based tabulation converted to SI. Each
+/// concentration is read once in mol/L (`MolePerLiter`); the centimetre factor
+/// is [`PerCentimeter`]:
 ///
 /// ```text
 /// mu_a [m^-1] = ln(10) * (eps_HbO2 * c_HbO2 + eps_Hb * c_Hb) [M^-1 cm^-1 * mol/L] * 100 [cm/m]
 /// ```
 ///
+/// ```
+/// use aequitas::systems::si::{
+///     quantities::{Length, MolarConcentration},
+///     units::{MolePerLiter, Nanometer, PerMeter},
+/// };
+/// use hyperion::coefficient::{HemoglobinConcentrations, hemoglobin_absorption};
+///
+/// let absorption = hemoglobin_absorption(
+///     Length::from_unit::<Nanometer>(800.0_f64),
+///     HemoglobinConcentrations {
+///         oxy: MolarConcentration::from_unit::<MolePerLiter>(0.0),
+///         deoxy: MolarConcentration::from_unit::<MolePerLiter>(1.0e-3),
+///     },
+/// )?;
+/// let per_metre = absorption.in_unit::<PerMeter>();
+/// let per_centimetre = core::f64::consts::LN_10 * (761.72_f64 * 1.0e-3);
+/// let expected = per_centimetre * 100.0;
+/// assert!((per_metre - expected).abs() <= 1e-9 * expected.abs().max(1.0));
+/// # Ok::<(), hyperion::TransportError<f64>>(())
+/// ```
+///
+/// ```compile_fail
+/// use aequitas::systems::si::{
+///     quantities::{Length, MolarConcentration},
+///     units::{MolePerLiter, Nanometer},
+/// };
+/// use hyperion::coefficient::hemoglobin_absorption;
+/// let wavelength = Length::from_unit::<Nanometer>(760.0_f64);
+/// let oxy = MolarConcentration::from_unit::<MolePerLiter>(3.0e-4);
+/// let deoxy = MolarConcentration::from_unit::<MolePerLiter>(7.0e-4);
+/// // Oxy and deoxy are not positional scalars, and neither is a wavelength.
+/// let _ = hemoglobin_absorption(wavelength, oxy, deoxy);
+/// ```
+///
 /// # Errors
 ///
 /// [`TransportError::WavelengthOutOfRange`] when the wavelength is outside the
-/// tabulated range, and [`TransportError::InvalidValue`] when the resulting
-/// coefficient is negative or non-finite — which a negative concentration
-/// produces.
+/// tabulated range, and [`TransportError::InvalidValue`] when a concentration
+/// is negative or non-finite.
 pub fn hemoglobin_absorption<T: RealField + UnitScalar>(
-    wavelength_nm: T,
-    oxy_molar: T,
-    deoxy_molar: T,
+    wavelength: Length<T>,
+    concentrations: HemoglobinConcentrations<T>,
 ) -> Result<InteractionCoefficient<T, Absorption>, TransportError<T>> {
-    let oxy_molar =
-        validation::finite_non_negative(ValueKind::ChromophoreConcentration, oxy_molar)?;
-    let deoxy_molar =
-        validation::finite_non_negative(ValueKind::ChromophoreConcentration, deoxy_molar)?;
-    let bracket = WavelengthBracket::new(wavelength_nm)?;
+    let oxy_molar = validation::finite_non_negative(
+        ValueKind::ChromophoreConcentration,
+        concentrations.oxy.in_unit::<MolePerLiter>(),
+    )?;
+    let deoxy_molar = validation::finite_non_negative(
+        ValueKind::ChromophoreConcentration,
+        concentrations.deoxy.in_unit::<MolePerLiter>(),
+    )?;
+    let bracket = WavelengthBracket::new(wavelength)?;
     let oxy_epsilon = bracket.evaluate(OXYHEMOGLOBIN.values);
     let deoxy_epsilon = bracket.evaluate(DEOXYHEMOGLOBIN.values);
     let per_centimetre = oxy_epsilon * oxy_molar + deoxy_epsilon * deoxy_molar;
+    // TODO(aequitas#246): decadic M⁻¹·cm⁻¹·mol/L to napierian per-centimetre
+    // stays this scalar until Aequitas has a level-per-length quantity.
+    // TODO(aequitas#247): `oxy_epsilon` and `deoxy_epsilon` are still bare
+    // decadic M⁻¹·cm⁻¹ scalars.
     let ln10 = T::from_f64(core::f64::consts::LN_10);
     InteractionCoefficient::new(ReciprocalLength::from_unit::<PerCentimeter>(
         ln10 * per_centimetre,

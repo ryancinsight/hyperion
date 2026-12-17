@@ -2,6 +2,36 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-transport 0.5.0 — Unreleased
+
+### Breaking
+
+- Chromophore queries take Aequitas lengths and molar concentrations.
+  `ExtinctionSpectrum::molar_extinction` takes `Length` (nanometres via
+  `Nanometer`). `wavelength_bounds` replaces `wavelength_bounds_nm` and
+  returns those bounds as `Length`. `hemoglobin_absorption` takes
+  `HemoglobinConcentrations { oxy, deoxy }` of `MolarConcentration`, so an
+  oxy/deoxy swap is not a positional argument swap and a mol/m³ base value
+  is not read as mol/L.
+- `TransportError::WavelengthOutOfRange` carries `Length` values.
+  `TransportError::PhotonEnergyOutOfRange` carries `Energy` values. Both
+  `Display` implementations print the unit (`nm`, `MeV`).
+- Decadic molar extinction is still a bare scalar in M⁻¹·cm⁻¹.
+  Aequitas has no molar-attenuation quantity yet
+  ([aequitas#247](https://github.com/ryancinsight/aequitas/issues/247)).
+  The decadic-to-napierian factor in `hemoglobin_absorption` stays a scalar
+  multiply until Aequitas has a level-per-length quantity
+  ([aequitas#246](https://github.com/ryancinsight/aequitas/issues/246));
+  the centimetre-to-metre step already goes through `PerCentimeter`.
+
+### Downstream
+
+- `ryancinsight/kwavers` calls `hemoglobin_absorption` from
+  `kwavers-phantom` and `kwavers-diagnostics` and currently pins
+  `hyperion-transport` 0.3.0. Moving that pin onto 0.5.0 requires the typed
+  wavelength and `HemoglobinConcentrations` arguments, and `Energy` payloads
+  on NIST out-of-range errors. This revision is not published.
+
 ## hyperion-photon-mc 0.5.0 — Unreleased
 
 ### Breaking

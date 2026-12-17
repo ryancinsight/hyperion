@@ -206,7 +206,7 @@ The [sprint checklist](backlog/sprints.md) sequences the law and packet release 
   copy). Owner: [EUNOMIA-REALFIELD-LN10-MIN-POSITIVE](../eunomia/backlog.md#EUNOMIA-REALFIELD-LN10-MIN-POSITIVE).
   Re-open: a Eunomia release exposing `LN_10`.
 - Outcome: `hemoglobin_absorption` takes ln 10 from `RealField::LN_10` instead of
-  `T::from_f64(core::f64::consts::LN_10)` (`chromophore.rs:185`).
+  `T::from_f64(core::f64::consts::LN_10)` (the `ln10` binding in `chromophore.rs`).
 - Oracle: `git grep -nE "f64::consts|consts::|from_f(32|64)\(.*LN_10" -- src` prints nothing
   (the one line at the basis); `git grep -nE "(T|Self|RealField>)::LN_10" -- src/coefficient/chromophore.rs`
   prints the use (nothing at the basis); `cargo nextest run -p hyperion-transport --all-features` passes.

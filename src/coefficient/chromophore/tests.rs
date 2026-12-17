@@ -7,9 +7,47 @@
 //! transcribed from those source rows rather than derived from the production
 //! slices; the provider knots therefore must not carry a second factor of four.
 
-use super::{DEOXYHEMOGLOBIN, OXYHEMOGLOBIN, hemoglobin_absorption};
+extern crate std;
+
+use super::{DEOXYHEMOGLOBIN, HemoglobinConcentrations, OXYHEMOGLOBIN, hemoglobin_absorption};
 use crate::TransportError;
+use aequitas::systems::si::{
+    quantities::{Length, MolarConcentration, ReciprocalLength},
+    units::{MolePerLiter, Nanometer, PerCentimeter, PerMeter},
+};
 use eunomia::{F32, F64, RealField, UnitScalar};
+
+fn nanometres<T: RealField + UnitScalar>(value: T) -> Length<T> {
+    Length::from_unit::<Nanometer>(value)
+}
+
+fn moles_per_litre<T: RealField + UnitScalar>(value: T) -> MolarConcentration<T> {
+    MolarConcentration::from_unit::<MolePerLiter>(value)
+}
+
+fn concentrations<T: RealField + UnitScalar>(oxy: T, deoxy: T) -> HemoglobinConcentrations<T> {
+    HemoglobinConcentrations {
+        oxy: moles_per_litre(oxy),
+        deoxy: moles_per_litre(deoxy),
+    }
+}
+
+/// Nanometre scalar the bracket uses for `length`.
+///
+/// A length equal to a tabulated knot denotes that knot, even when
+/// `in_unit::<Nanometer>` is one ulp away from the integer. Every other
+/// length denotes the scalar `in_unit` returns, which is the historical
+/// interpolation input when the round trip preserves `wavelength`.
+fn denoted_nanometres<T: RealField + UnitScalar>(wavelength: T, lower: T, upper: T) -> T {
+    let length = nanometres(wavelength);
+    if length == nanometres(lower) {
+        lower
+    } else if length == nanometres(upper) {
+        upper
+    } else {
+        length.in_unit::<Nanometer>()
+    }
+}
 
 #[test]
 fn shared_wavelength_grid_preserves_every_interval() {
@@ -21,32 +59,36 @@ fn shared_wavelength_grid_preserves_every_interval() {
             let upper = T::from_f64(f64::from(right));
             for sample in [0.0, 0.125, 0.5, 0.875, 1.0] {
                 let wavelength = T::from_f64(f64::from(left) + f64::from(right - left) * sample);
+                let denoted = denoted_nanometres(wavelength, lower, upper);
                 let expected = |lo, hi| {
-                    if wavelength == lower {
+                    if denoted == lower {
                         T::from_f64(lo)
-                    } else if wavelength == upper {
+                    } else if denoted == upper {
                         T::from_f64(hi)
                     } else {
                         let lo = T::from_f64(lo);
-                        let fraction = (wavelength - lower) / (upper - lower);
+                        let fraction = (denoted - lower) / (upper - lower);
                         lo + fraction * (T::from_f64(hi) - lo)
                     }
                 };
                 let oxy = expected(low_oxy, high_oxy);
                 let deoxy = expected(low_deoxy, high_deoxy);
-                assert_eq!(OXYHEMOGLOBIN.molar_extinction(wavelength), Ok(oxy));
-                assert_eq!(DEOXYHEMOGLOBIN.molar_extinction(wavelength), Ok(deoxy));
+                let length = nanometres(wavelength);
+                assert_eq!(OXYHEMOGLOBIN.molar_extinction(length), Ok(oxy));
+                assert_eq!(DEOXYHEMOGLOBIN.molar_extinction(length), Ok(deoxy));
 
-                let [oxy_molar, deoxy_molar] = [1e-4, 2e-4].map(T::from_f64);
+                let [oxy_molar, deoxy_molar] = [1e-4, 2e-4]
+                    .map(|value| moles_per_litre(T::from_f64(value)).in_unit::<MolePerLiter>());
                 let expected =
                     T::from_f64(core::f64::consts::LN_10) * (oxy * oxy_molar + deoxy * deoxy_molar);
-                let expected = aequitas::systems::si::quantities::ReciprocalLength::from_unit::<
-                    aequitas::systems::si::units::PerCentimeter,
-                >(expected);
+                let expected = ReciprocalLength::from_unit::<PerCentimeter>(expected);
                 assert_eq!(
-                    hemoglobin_absorption(wavelength, oxy_molar, deoxy_molar)
-                        .expect("fixture is finite and in range")
-                        .into_quantity(),
+                    hemoglobin_absorption(
+                        length,
+                        concentrations(T::from_f64(1e-4), T::from_f64(2e-4)),
+                    )
+                    .expect("fixture is finite and in range")
+                    .into_quantity(),
                     expected
                 );
             }
@@ -94,11 +136,12 @@ const PRAHL_OMLC_SOURCE_SAMPLES: &[(u16, f64, f64)] = &[
 #[expect(clippy::float_cmp, reason = "source knots must be bit-exact")]
 fn every_tabulated_wavelength_matches_the_prahl_omlc_source() {
     for &(wavelength, oxy, deoxy) in PRAHL_OMLC_SOURCE_SAMPLES {
+        let length = nanometres(f64::from(wavelength));
         let got_oxy = OXYHEMOGLOBIN
-            .molar_extinction::<f64>(f64::from(wavelength))
+            .molar_extinction(length)
             .expect("tabulated wavelength is in range");
         let got_deoxy = DEOXYHEMOGLOBIN
-            .molar_extinction::<f64>(f64::from(wavelength))
+            .molar_extinction(length)
             .expect("tabulated wavelength is in range");
         // Exact: a sample hit returns the stored value, it is not interpolated.
         assert_eq!(got_oxy, oxy, "HbO2 at {wavelength} nm");
@@ -111,7 +154,7 @@ fn interpolation_is_linear_between_neighbouring_samples() {
     // Midpoint of the 800-824 nm interval, where both curves are smooth.
     let midpoint = 812.0_f64;
     let got = OXYHEMOGLOBIN
-        .molar_extinction::<f64>(midpoint)
+        .molar_extinction(nanometres(midpoint))
         .expect("inside the table");
     let expected = f64::midpoint(816.0, 944.8);
     assert!(
@@ -123,10 +166,10 @@ fn interpolation_is_linear_between_neighbouring_samples() {
 #[test]
 fn interpolation_is_monomorphized_for_f32_and_f64() {
     let f32_value = OXYHEMOGLOBIN
-        .molar_extinction::<f32>(812.0)
+        .molar_extinction(nanometres(812.0_f32))
         .expect("f32 query is inside the table");
     let f64_value = OXYHEMOGLOBIN
-        .molar_extinction::<f64>(812.0)
+        .molar_extinction(nanometres(812.0_f64))
         .expect("f64 query is inside the table");
 
     assert!(f32_value.is_finite());
@@ -138,7 +181,7 @@ fn interpolation_is_monomorphized_for_f32_and_f64() {
 fn negative_concentration_is_rejected_at_the_coefficient_boundary() {
     // Validate each concentration before combining it; a positive counterpart
     // must not mask an invalid negative input.
-    let result = hemoglobin_absorption::<f64>(800.0, -1.0e-3, 1.0e-3);
+    let result = hemoglobin_absorption(nanometres(800.0), concentrations(-1.0e-3, 1.0e-3));
     assert!(matches!(
         result,
         Err(TransportError::InvalidValue {
@@ -154,10 +197,10 @@ fn sub_nanometre_queries_are_not_quantised() {
     // The retired implementation rounded the query to whole nanometres before
     // interpolating, so these two would have returned the same value.
     let low = DEOXYHEMOGLOBIN
-        .molar_extinction::<f64>(600.2)
+        .molar_extinction(nanometres(600.2))
         .expect("inside the table");
     let high = DEOXYHEMOGLOBIN
-        .molar_extinction::<f64>(600.8)
+        .molar_extinction(nanometres(600.8))
         .expect("inside the table");
     assert!(
         low > high,
@@ -167,12 +210,24 @@ fn sub_nanometre_queries_are_not_quantised() {
 
 #[test]
 fn wavelengths_outside_the_measured_range_are_rejected() {
-    let below = OXYHEMOGLOBIN.molar_extinction::<f64>(400.0);
-    assert!(matches!(
-        below,
-        Err(TransportError::WavelengthOutOfRange { .. })
-    ));
-    let above = OXYHEMOGLOBIN.molar_extinction::<f64>(1100.0);
+    let (minimum, maximum) = OXYHEMOGLOBIN.wavelength_bounds::<f64>();
+    assert_eq!(minimum, nanometres(450.0));
+    assert_eq!(maximum, nanometres(1000.0));
+    let below = nanometres(400.0);
+    let rejected = OXYHEMOGLOBIN
+        .molar_extinction(below)
+        .expect_err("400 nm is below the table");
+    assert_eq!(
+        rejected,
+        TransportError::WavelengthOutOfRange {
+            value: below,
+            minimum,
+            maximum,
+        }
+    );
+    let displayed = std::string::ToString::to_string(&rejected);
+    assert!(displayed.contains("nm"), "{displayed}");
+    let above = OXYHEMOGLOBIN.molar_extinction(nanometres(1100.0));
     assert!(matches!(
         above,
         Err(TransportError::WavelengthOutOfRange { .. })
@@ -184,10 +239,15 @@ fn absorption_follows_beer_lambert_at_an_isosbestic_point() {
     // Near 800 nm the two curves nearly cross, so an even oxy/deoxy split
     // should land between the pure-oxy and pure-deoxy coefficients.
     let concentration = 1.0e-3_f64;
-    let mixed = hemoglobin_absorption::<f64>(800.0, concentration / 2.0, concentration / 2.0)
+    let mixed = hemoglobin_absorption(
+        nanometres(800.0),
+        concentrations(concentration / 2.0, concentration / 2.0),
+    )
+    .expect("valid inputs");
+    let oxy_only = hemoglobin_absorption(nanometres(800.0), concentrations(concentration, 0.0))
         .expect("valid inputs");
-    let oxy_only = hemoglobin_absorption::<f64>(800.0, concentration, 0.0).expect("valid inputs");
-    let deoxy_only = hemoglobin_absorption::<f64>(800.0, 0.0, concentration).expect("valid inputs");
+    let deoxy_only = hemoglobin_absorption(nanometres(800.0), concentrations(0.0, concentration))
+        .expect("valid inputs");
 
     let mixed_value = mixed.in_unit::<aequitas::systems::si::units::PerMeter>();
     let oxy_value = oxy_only.in_unit::<aequitas::systems::si::units::PerMeter>();
@@ -247,9 +307,8 @@ fn assert_absorption_scales_by_ln10_and_centimetres<T: RealField + UnitScalar>()
     let (wavelength, oxy_extinction, deoxy_extinction) = PRAHL_OMLC_SOURCE_SAMPLES[4];
     let (oxy_molar, deoxy_molar) = (1.0e-4_f64, 2.0e-4_f64);
     let got = hemoglobin_absorption(
-        T::from_f64(f64::from(wavelength)),
-        T::from_f64(oxy_molar),
-        T::from_f64(deoxy_molar),
+        nanometres(T::from_f64(f64::from(wavelength))),
+        concentrations(T::from_f64(oxy_molar), T::from_f64(deoxy_molar)),
     )
     .expect("tabulated wavelength and finite concentrations")
     .quantity()
@@ -293,4 +352,99 @@ fn absorption_scales_tetramer_molar_extinction_to_per_metre() {
     assert_absorption_scales_by_ln10_and_centimetres::<f64>();
     assert_absorption_scales_by_ln10_and_centimetres::<F32>();
     assert_absorption_scales_by_ln10_and_centimetres::<F64>();
+}
+
+/// Historical mol/L arithmetic at scalars that survive `from_unit`/`in_unit`.
+///
+/// 800 nm, 760 nm and these millimolar concentrations round-trip in binary64,
+/// so the typed call is the same product the bare nanometre and mol/L API
+/// evaluated. 1 mol/m³ is 1 mmol/L; passing that base is the same concentration
+/// as `MolePerLiter(1e-3)`, not a 1000× absorption.
+#[test]
+fn typed_quantities_match_the_historical_molar_formula() {
+    let wavelength = nanometres(800.0_f64);
+    assert_eq!(
+        wavelength.in_unit::<Nanometer>().to_bits(),
+        800.0_f64.to_bits()
+    );
+    let deoxy = moles_per_litre(1.0e-3_f64);
+    assert_eq!(
+        deoxy.in_unit::<MolePerLiter>().to_bits(),
+        1.0e-3_f64.to_bits()
+    );
+    let zero = moles_per_litre(0.0_f64);
+    let typed = hemoglobin_absorption(wavelength, HemoglobinConcentrations { oxy: zero, deoxy })
+        .expect("800 nm and 1 mmol/L are in domain");
+    let per_centimetre = core::f64::consts::LN_10 * (761.72_f64 * 1.0e-3_f64);
+    let expected = ReciprocalLength::from_unit::<PerCentimeter>(per_centimetre);
+    assert_eq!(
+        typed.into_quantity().into_base().to_bits(),
+        expected.into_base().to_bits()
+    );
+
+    let from_si_base = MolarConcentration::from_base(deoxy.into_base());
+    let same = hemoglobin_absorption(
+        wavelength,
+        HemoglobinConcentrations {
+            oxy: zero,
+            deoxy: from_si_base,
+        },
+    )
+    .expect("the same concentration built from its SI base");
+    assert_eq!(same.into_quantity(), typed.into_quantity());
+    let per_cm = typed.in_unit::<PerCentimeter>();
+    assert!(
+        per_cm < 2.0,
+        "mol/m³ must not be read as mol/L; got {per_cm} /cm"
+    );
+
+    let at_760 = nanometres(760.0_f64);
+    assert_eq!(at_760.in_unit::<Nanometer>().to_bits(), 760.0_f64.to_bits());
+    let oxy_mm = 3.0e-4_f64;
+    let deoxy_mm = 7.0e-4_f64;
+    assert_eq!(
+        moles_per_litre(oxy_mm).in_unit::<MolePerLiter>().to_bits(),
+        oxy_mm.to_bits()
+    );
+    assert_eq!(
+        moles_per_litre(deoxy_mm)
+            .in_unit::<MolePerLiter>()
+            .to_bits(),
+        deoxy_mm.to_bits()
+    );
+    let forward = hemoglobin_absorption(at_760, concentrations(oxy_mm, deoxy_mm))
+        .expect("760 nm is inside the table")
+        .in_unit::<PerMeter>();
+    let swapped = hemoglobin_absorption(at_760, concentrations(deoxy_mm, oxy_mm))
+        .expect("760 nm is inside the table")
+        .in_unit::<PerMeter>();
+    assert_ne!(forward.to_bits(), swapped.to_bits());
+    let oxy_eps = OXYHEMOGLOBIN
+        .molar_extinction(at_760)
+        .expect("760 nm is inside the table");
+    let deoxy_eps = DEOXYHEMOGLOBIN
+        .molar_extinction(at_760)
+        .expect("760 nm is inside the table");
+    let historical = |oxy: f64, deoxy: f64| {
+        ReciprocalLength::from_unit::<PerCentimeter>(
+            core::f64::consts::LN_10 * (oxy_eps * oxy + deoxy_eps * deoxy),
+        )
+        .into_base()
+    };
+    assert_eq!(
+        hemoglobin_absorption(at_760, concentrations(oxy_mm, deoxy_mm))
+            .expect("760 nm is inside the table")
+            .into_quantity()
+            .into_base()
+            .to_bits(),
+        historical(oxy_mm, deoxy_mm).to_bits()
+    );
+    assert_eq!(
+        hemoglobin_absorption(at_760, concentrations(deoxy_mm, oxy_mm))
+            .expect("760 nm is inside the table")
+            .into_quantity()
+            .into_base()
+            .to_bits(),
+        historical(deoxy_mm, oxy_mm).to_bits()
+    );
 }

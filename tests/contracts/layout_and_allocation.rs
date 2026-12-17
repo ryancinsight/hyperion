@@ -204,24 +204,36 @@ fn measure_reference_queries<T: eunomia::RealField, I: Copy>(
 #[test]
 #[ignore = "run in release mode for matched chromophore query measurements"]
 fn chromophore_query_resources() {
+    use aequitas::systems::si::{
+        quantities::{Length, MolarConcentration},
+        units::{MolePerLiter, Nanometer},
+    };
     use eunomia::{F32, F64, RealField, UnitScalar};
-    use hyperion::coefficient::{OXYHEMOGLOBIN, hemoglobin_absorption};
+    use hyperion::coefficient::{HemoglobinConcentrations, OXYHEMOGLOBIN, hemoglobin_absorption};
     use std::hint::black_box;
 
     fn measure_scalar<T: RealField + UnitScalar>() {
-        let wavelengths =
-            [450.0, 474.25, 532.0, 605.5, 702.75, 812.0, 961.5, 1000.0].map(T::from_f64);
+        let wavelengths = [450.0, 474.25, 532.0, 605.5, 702.75, 812.0, 961.5, 1000.0]
+            .map(|wavelength| Length::from_unit::<Nanometer>(T::from_f64(wavelength)));
         measure_reference_queries("single", &wavelengths, |wavelength| {
             OXYHEMOGLOBIN
                 .molar_extinction(wavelength)
                 .expect("wavelength in range")
         });
-        let [oxy, deoxy] = [1e-4, 2e-4].map(T::from_f64);
+        let [oxy, deoxy] = [1e-4, 2e-4].map(|concentration| {
+            MolarConcentration::from_unit::<MolePerLiter>(T::from_f64(concentration))
+        });
         measure_reference_queries("mixed", &wavelengths, |wavelength| {
-            hemoglobin_absorption(wavelength, black_box(oxy), black_box(deoxy))
-                .expect("valid absorption")
-                .quantity()
-                .into_base()
+            hemoglobin_absorption(
+                wavelength,
+                HemoglobinConcentrations {
+                    oxy: black_box(oxy),
+                    deoxy: black_box(deoxy),
+                },
+            )
+            .expect("valid absorption")
+            .quantity()
+            .into_base()
         });
     }
 
