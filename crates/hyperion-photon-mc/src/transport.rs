@@ -3,7 +3,7 @@
 //! reflected packet remains in the incident cell. An observer sees each
 //! travelled segment exactly once, independently of the absorption estimator.
 use crate::{
-    interfaces::{apply_axis_fresnel, fresnel_reflectance, InterfaceOutcome},
+    interfaces::{apply_axis_fresnel, fresnel_reflectance_raw, InterfaceOutcome},
     photon::Photon,
     scatter::scatter_photon,
 };
@@ -90,6 +90,27 @@ pub enum End {
     /// The launch position lies outside the participating medium.
     Outside,
 }
+/// Collision and consecutive-face budgets for one packet history.
+///
+/// A zero field ends a valid occupied launch at [`End::StepLimit`] before
+/// sampling or scoring. Naming the fields keeps a collision budget from being
+/// passed as a face budget.
+///
+/// ```compile_fail
+/// use hyperion_photon_mc::transport::TraceLimits;
+/// fn accept(limits: TraceLimits) {
+///     let _ = limits;
+/// }
+/// accept([4, 8]);
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TraceLimits {
+    /// Maximum scattering collisions before [`End::StepLimit`].
+    pub collisions: usize,
+    /// Maximum consecutive face crossings before [`End::StepLimit`].
+    pub faces: usize,
+}
+
 /// Track a packet whose inputs meet the transport contract.
 ///
 /// # Panics
@@ -102,7 +123,7 @@ pub fn trace<R: Rng, M: Medium, O: Observer>(
     medium: &M,
     observer: &mut O,
     estimator: Estimator,
-    limits: [usize; 2],
+    limits: TraceLimits,
     rng: &mut R,
 ) -> End {
     try_trace(grid, ray, medium, observer, estimator, limits, rng)
@@ -111,7 +132,7 @@ pub fn trace<R: Rng, M: Medium, O: Observer>(
 
 /// Track one packet and return a typed error if transport cannot continue.
 ///
-/// `limits` gives the collision and consecutive-face budgets. A zero budget
+/// `limits` names the collision and consecutive-face budgets. A zero budget
 /// returns [`End::StepLimit`] for a valid occupied launch without sampling or
 /// scoring. An unoccupied or exterior launch returns [`End::Outside`].
 /// Scattering resets the face count. When the sampled optical depth equals
@@ -128,7 +149,7 @@ pub fn try_trace<R: Rng, M: Medium, O: Observer>(
     medium: &M,
     observer: &mut O,
     estimator: Estimator,
-    limits: [usize; 2],
+    limits: TraceLimits,
     rng: &mut R,
 ) -> Result<End, TraceError> {
     grid.prepare()?
@@ -153,7 +174,7 @@ impl PreparedGrid {
         medium: &M,
         observer: &mut O,
         estimator: Estimator,
-        limits: [usize; 2],
+        limits: TraceLimits,
         rng: &mut R,
     ) -> Result<End, TraceError> {
         validation::launch(&ray, estimator)?;
@@ -166,7 +187,7 @@ impl PreparedGrid {
         if !validation::valid_material(&material) {
             return Err(TraceError::Material(cell));
         }
-        if limits.contains(&0) {
+        if limits.collisions == 0 || limits.faces == 0 {
             return Ok(End::StepLimit);
         }
 
@@ -212,14 +233,14 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
     medium: &M,
     observer: &mut O,
     estimator: &E,
-    limits: [usize; 2],
+    limits: TraceLimits,
     rng: &mut R,
     (mut cell, mut mat): (Cell, Material),
 ) -> Result<End, TraceError> {
     let mut collisions = 0;
     let mut faces = 0;
     let mut depth = FlightDepth::launch(rng, mat.extinction);
-    while collisions < limits[0] && faces < limits[1] {
+    while collisions < limits.collisions && faces < limits.faces {
         let hit = grid.crossing(
             ray.position.map(Length::into_base),
             ray.direction.map(Dimensionless::into_base),
@@ -281,7 +302,7 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
                         if !validation::positive_finite(n.into_base()) {
                             return Err(TraceError::Boundary { cell, axis });
                         }
-                        let reflectance = fresnel_reflectance(
+                        let reflectance = fresnel_reflectance_raw(
                             mat.index.into_base(),
                             n.into_base(),
                             ray.direction[axis].into_base().abs(),

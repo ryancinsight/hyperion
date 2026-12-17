@@ -1,12 +1,19 @@
 //! Direction sampling and Henyey–Greenstein scattering.
 use crate::photon::Photon;
 use aequitas::systems::si::quantities::Dimensionless;
+use eunomia::RealField;
 use rand::Rng;
-use std::f64::consts::TAU as TWO_PI;
 
-/// Normalize vector
+/// Normalize a direction.
+///
+/// Inputs shorter than `1e-12` become `+z`. Components are dimensionless
+/// direction cosines, matching [`Photon::direction`].
 #[must_use]
-pub fn normalize(v: [f64; 3]) -> [f64; 3] {
+pub fn normalize(v: [Dimensionless; 3]) -> [Dimensionless; 3] {
+    normalize_raw(v.map(Dimensionless::into_base)).map(Dimensionless::from_base)
+}
+
+fn normalize_raw(v: [f64; 3]) -> [f64; 3] {
     let len = v[2].mul_add(v[2], v[0].mul_add(v[0], v[1] * v[1])).sqrt();
     if len < 1e-12 {
         [0.0, 0.0, 1.0]
@@ -15,9 +22,17 @@ pub fn normalize(v: [f64; 3]) -> [f64; 3] {
     }
 }
 
-/// Cross product
+/// Cross product of two directions.
 #[must_use]
-pub fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+pub fn cross(a: [Dimensionless; 3], b: [Dimensionless; 3]) -> [Dimensionless; 3] {
+    cross_raw(
+        a.map(Dimensionless::into_base),
+        b.map(Dimensionless::into_base),
+    )
+    .map(Dimensionless::from_base)
+}
+
+fn cross_raw(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     [
         a[1].mul_add(b[2], -(a[2] * b[1])),
         a[2].mul_add(b[0], -(a[0] * b[2])),
@@ -25,9 +40,13 @@ pub fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     ]
 }
 
-/// Get perpendicular vector
+/// A unit vector perpendicular to `v`.
 #[must_use]
-pub fn get_perpendicular(v: [f64; 3]) -> [f64; 3] {
+pub fn get_perpendicular(v: [Dimensionless; 3]) -> [Dimensionless; 3] {
+    get_perpendicular_raw(v.map(Dimensionless::into_base)).map(Dimensionless::from_base)
+}
+
+fn get_perpendicular_raw(v: [f64; 3]) -> [f64; 3] {
     let abs_x = v[0].abs();
     let abs_y = v[1].abs();
     let abs_z = v[2].abs();
@@ -50,12 +69,19 @@ fn perpendicular_to_axis<const A: usize, const B: usize, const C: usize>(v: [f64
     perpendicular[A] = v[B].mul_add(0.0, -(v[C] * 0.0));
     perpendicular[B] = v[C] - axis_zero;
     perpendicular[C] = axis_zero - v[B];
-    normalize(perpendicular)
+    normalize_raw(perpendicular)
 }
 
-/// Sample isotropic direction
-pub fn sample_isotropic_direction<R: Rng>(rng: &mut R) -> [f64; 3] {
-    let theta = TWO_PI * rng.gen::<f64>();
+/// Sample an isotropic direction.
+///
+/// The azimuth uses [`RealField::TAU`].
+#[must_use]
+pub fn sample_isotropic_direction<R: Rng>(rng: &mut R) -> [Dimensionless; 3] {
+    sample_isotropic_direction_raw(rng).map(Dimensionless::from_base)
+}
+
+fn sample_isotropic_direction_raw<R: Rng>(rng: &mut R) -> [f64; 3] {
+    let theta = <f64 as RealField>::TAU * rng.gen::<f64>();
     let z = 2.0f64.mul_add(rng.gen::<f64>(), -1.0);
     let r = (1.0 - z * z).sqrt();
     [r * theta.cos(), r * theta.sin(), z]
@@ -90,12 +116,12 @@ pub fn scatter_photon<R: Rng>(photon: &mut Photon, anisotropy: Dimensionless, rn
     };
 
     let sin_theta = (1.0 - cos_theta * cos_theta).max(0.0).sqrt();
-    let phi = TWO_PI * rng.gen::<f64>();
+    let phi = <f64 as RealField>::TAU * rng.gen::<f64>();
 
     // Get perpendicular basis
     let old_dir = photon.direction.map(Dimensionless::into_base);
-    let perp1 = get_perpendicular(old_dir);
-    let perp2 = cross(old_dir, perp1);
+    let perp1 = get_perpendicular_raw(old_dir);
+    let perp2 = cross_raw(old_dir, perp1);
 
     // Rotate the same sampled azimuth into all three components.
     let azimuth = [sin_theta * phi.cos(), sin_theta * phi.sin()];
@@ -103,7 +129,7 @@ pub fn scatter_photon<R: Rng>(photon: &mut Photon, anisotropy: Dimensionless, rn
         azimuth[0].mul_add(perp1[axis], azimuth[1] * perp2[axis]) + cos_theta * old_dir[axis]
     });
 
-    photon.direction = normalize(new_dir).map(Dimensionless::from_base);
+    photon.direction = normalize_raw(new_dir).map(Dimensionless::from_base);
 }
 
 // Cancel g algebraically near zero. With a = 2ξ−1 the denominator is (1+ga)².
@@ -120,6 +146,11 @@ fn near_isotropic_cosine(a: f64, g: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::{cross, get_perpendicular, normalize};
+    use aequitas::systems::si::quantities::Dimensionless;
+
+    fn dim(value: [f64; 3]) -> [Dimensionless; 3] {
+        value.map(Dimensionless::from_base)
+    }
 
     #[test]
     fn perpendicular_matches_general_cross_product_bits() {
@@ -147,8 +178,12 @@ mod tests {
                         [0.0, 0.0, 1.0]
                     };
                     assert_eq!(
-                        get_perpendicular(v).map(f64::to_bits),
-                        normalize(cross(v, axis)).map(f64::to_bits),
+                        get_perpendicular(dim(v))
+                            .map(Dimensionless::into_base)
+                            .map(f64::to_bits),
+                        normalize(cross(dim(v), dim(axis)))
+                            .map(Dimensionless::into_base)
+                            .map(f64::to_bits),
                         "{v:?}"
                     );
                 }

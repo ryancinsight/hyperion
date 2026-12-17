@@ -8,6 +8,10 @@ mod support;
 
 use support::{material, packet_and_grid, Slab, Tallies};
 
+fn budgets(collisions: usize, faces: usize) -> TraceLimits {
+    TraceLimits { collisions, faces }
+}
+
 #[test]
 fn invalid_grid_is_rejected_before_tracing() {
     let (grid, mut ray) = packet_and_grid();
@@ -30,7 +34,10 @@ fn invalid_grid_is_rejected_before_tracing() {
                 &medium,
                 &mut tally,
                 Estimator::Analog,
-                [4, 4],
+                TraceLimits {
+                    collisions: 4,
+                    faces: 4
+                },
                 &mut rng
             ),
             Err(TraceError::GridAxis(0))
@@ -47,7 +54,10 @@ fn invalid_grid_is_rejected_before_tracing() {
             &medium,
             &mut Tallies::default(),
             Estimator::Analog,
-            [4, 4],
+            TraceLimits {
+                collisions: 4,
+                faces: 4
+            },
             &mut StepRng::new(13, 7)
         ),
         Err(TraceError::GridAxis(1))
@@ -68,7 +78,7 @@ fn launch_errors_are_distinct_from_outside_and_zero_budget() {
     let mut invalid = ray.clone();
     invalid.position[0] = Length::from_base(f64::NAN);
     assert_eq!(
-        run(invalid, Estimator::Analog, [1, 1]),
+        run(invalid, Estimator::Analog, budgets(1, 1)),
         Err(TraceError::Position)
     );
     for direction in [
@@ -83,20 +93,23 @@ fn launch_errors_are_distinct_from_outside_and_zero_budget() {
         let mut invalid = ray.clone();
         invalid.direction = direction.map(Dimensionless::from_base);
         assert_eq!(
-            run(invalid, Estimator::Analog, [1, 1]),
+            run(invalid, Estimator::Analog, budgets(1, 1)),
             Err(TraceError::Direction)
         );
     }
     for x in [1.0 - 4.0 * f64::EPSILON, 1.0 + 4.0 * f64::EPSILON] {
         let mut edge = ray.clone();
         edge.direction = [x, 0.0, 0.0].map(Dimensionless::from_base);
-        assert_eq!(run(edge, Estimator::Analog, [0, 1]), Ok(End::StepLimit));
+        assert_eq!(
+            run(edge, Estimator::Analog, budgets(0, 1)),
+            Ok(End::StepLimit)
+        );
     }
     for weight in [-1.0, f64::INFINITY] {
         let mut invalid = ray.clone();
         invalid.weight = Dimensionless::from_base(weight);
         assert_eq!(
-            run(invalid, Estimator::Analog, [1, 1]),
+            run(invalid, Estimator::Analog, budgets(1, 1)),
             Err(TraceError::Weight)
         );
     }
@@ -105,9 +118,12 @@ fn launch_errors_are_distinct_from_outside_and_zero_budget() {
             threshold: Dimensionless::from_base(threshold),
             survival: Dimensionless::from_base(survival),
         };
-        assert_eq!(run(ray.clone(), mode, [1, 1]), Err(TraceError::Estimator));
+        assert_eq!(
+            run(ray.clone(), mode, budgets(1, 1)),
+            Err(TraceError::Estimator)
+        );
     }
-    for limits in [[0, 1], [1, 0]] {
+    for limits in [budgets(0, 1), budgets(1, 0)] {
         assert_eq!(
             run(ray.clone(), Estimator::Analog, limits),
             Ok(End::StepLimit)
@@ -115,7 +131,10 @@ fn launch_errors_are_distinct_from_outside_and_zero_budget() {
     }
     let mut exterior = ray;
     exterior.position[0] = Length::from_base(3.0);
-    assert_eq!(run(exterior, Estimator::Analog, [1, 1]), Ok(End::Outside));
+    assert_eq!(
+        run(exterior, Estimator::Analog, budgets(1, 1)),
+        Ok(End::Outside)
+    );
     assert!(tally.segments.is_empty() && tally.absorbed.is_empty());
     assert_eq!(rng.next_u64(), 13);
 }
@@ -149,7 +168,10 @@ fn invalid_visited_material_and_dielectric_preserve_only_preceding_tallies() {
                 &medium,
                 &mut tally,
                 Estimator::Analog,
-                [1, 1],
+                TraceLimits {
+                    collisions: 1,
+                    faces: 1
+                },
                 &mut rng
             ),
             Err(TraceError::Material([0, 0, 0]))
@@ -184,7 +206,10 @@ fn invalid_visited_material_and_dielectric_preserve_only_preceding_tallies() {
                 &medium,
                 &mut tally,
                 Estimator::Analog,
-                [1, 1],
+                TraceLimits {
+                    collisions: 1,
+                    faces: 1
+                },
                 &mut StepRng::new(1 << 63, 0)
             ),
             Err(error)
@@ -221,7 +246,10 @@ fn material_interval_preserves_inclusive_edges_and_signed_zero() {
                 &medium,
                 &mut tally,
                 Estimator::Analog,
-                [0, 1],
+                TraceLimits {
+                    collisions: 0,
+                    faces: 1
+                },
                 &mut rng,
             ),
             Ok(End::StepLimit)
@@ -229,4 +257,42 @@ fn material_interval_preserves_inclusive_edges_and_signed_zero() {
         assert!(tally.segments.is_empty() && tally.absorbed.is_empty());
         assert_eq!(rng.next_u64(), 13);
     }
+}
+
+#[test]
+fn collision_and_face_budgets_are_not_interchangeable() {
+    let (grid, ray) = packet_and_grid();
+    let medium = Slab {
+        cells: [Some(material(0.0, 0.0, 0.0, 1.0)); 3],
+        boundary: Boundary::Open,
+    };
+    let run = |limits| {
+        try_trace(
+            grid,
+            ray.clone(),
+            &medium,
+            &mut Tallies::default(),
+            Estimator::Analog,
+            limits,
+            &mut StepRng::new(1, 0),
+        )
+    };
+    assert_eq!(
+        run(TraceLimits {
+            collisions: 1,
+            faces: 100,
+        }),
+        Ok(End::Escaped {
+            axis: 0,
+            positive: true,
+            weight: ray.weight,
+        })
+    );
+    assert_eq!(
+        run(TraceLimits {
+            collisions: 100,
+            faces: 1,
+        }),
+        Ok(End::StepLimit)
+    );
 }

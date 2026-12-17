@@ -1,10 +1,21 @@
 //! Analytic and statistical checks on optical interactions.
 use aequitas::systems::si::quantities::{Dimensionless, Length};
 use hyperion_photon_mc::{
-    interfaces::{fresnel_reflectance, refract_direction},
+    interfaces::{fresnel_reflectance, refract_direction, RefractivePair},
     photon::Photon,
     scatter::scatter_photon,
 };
+
+fn dim(value: f64) -> Dimensionless {
+    Dimensionless::from_base(value)
+}
+
+fn pair(incident: f64, transmitted: f64) -> RefractivePair {
+    RefractivePair {
+        incident: dim(incident),
+        transmitted: dim(transmitted),
+    }
+}
 use rand::{
     rngs::{mock::StepRng, StdRng},
     SeedableRng,
@@ -32,10 +43,15 @@ fn fresnel_and_snell_match_normal_oblique_and_critical_cases() {
         ),
         (1.5, 1.0, 0.745_355_982_5, 1.0, None),
     ] {
-        let got = fresnel_reflectance(n1, n2, cosine);
+        let got = fresnel_reflectance(pair(n1, n2), dim(cosine)).into_base();
         assert!((got - reflectance).abs() < 2e-9, "{cosine}: {got}");
         let sine = ((1.0 - cosine) * (1.0 + cosine)).sqrt();
-        let direction = refract_direction([cosine, sine, 0.0], [-1.0, 0.0, 0.0], n1, n2);
+        let direction = refract_direction(
+            [cosine, sine, 0.0].map(dim),
+            [-1.0, 0.0, 0.0].map(dim),
+            pair(n1, n2),
+        )
+        .map(|direction| direction.map(Dimensionless::into_base));
         match transmitted_cosine {
             Some(expected) => {
                 let direction = direction.expect("transmitted below critical angle");
@@ -53,18 +69,25 @@ fn fresnel_and_snell_match_normal_oblique_and_critical_cases() {
 #[test]
 fn fresnel_depends_on_index_ratio_even_at_extreme_scales() {
     for scale in [1e-300, 1.0, 8e307] {
-        let observed = fresnel_reflectance(2.0 * scale, scale, 1.0);
+        let observed = fresnel_reflectance(pair(2.0 * scale, scale), dim(1.0)).into_base();
         assert!(
             (observed - 1.0 / 9.0).abs() <= 4.0 * f64::EPSILON,
             "{scale}: {observed}"
         );
     }
     assert_eq!(
-        fresnel_reflectance(1.0 + 1e-13, 1.0, 0.0).to_bits(),
+        fresnel_reflectance(pair(1.0 + 1e-13, 1.0), dim(0.0))
+            .into_base()
+            .to_bits(),
         1.0_f64.to_bits()
     );
     assert_eq!(
-        refract_direction([1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 1e300, 1e-300),
+        refract_direction(
+            [1.0, 0.0, 0.0].map(dim),
+            [-1.0, 0.0, 0.0].map(dim),
+            pair(1e300, 1e-300),
+        )
+        .map(|direction| direction.map(Dimensionless::into_base)),
         Some([1.0, 0.0, 0.0])
     );
 }
