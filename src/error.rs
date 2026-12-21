@@ -2,6 +2,7 @@ use core::fmt;
 
 use aequitas::{
     systems::si::{
+        dimensions,
         quantities::{Energy, Length},
         units::{MegaElectronVolt, Nanometer},
     },
@@ -163,11 +164,11 @@ where
                 formatter,
                 "wavelength {} {} outside tabulated range [{} {}, {} {}]",
                 value.in_unit::<Nanometer>(),
-                Nanometer::SYMBOL,
+                <Nanometer as LinearUnit<dimensions::Length>>::SYMBOL,
                 minimum.in_unit::<Nanometer>(),
-                Nanometer::SYMBOL,
+                <Nanometer as LinearUnit<dimensions::Length>>::SYMBOL,
                 maximum.in_unit::<Nanometer>(),
-                Nanometer::SYMBOL,
+                <Nanometer as LinearUnit<dimensions::Length>>::SYMBOL,
             ),
             Self::InvalidValue {
                 field,
