@@ -8,7 +8,7 @@ use crate::{
     scatter::scatter_photon,
 };
 use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
-use gaia_cartesian::CartesianGrid;
+use gaia_cartesian::{CartesianGrid, WorldPosition};
 use rand::Rng;
 
 mod estimation;
@@ -242,16 +242,14 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
     let mut depth = FlightDepth::launch(rng, mat.extinction);
     while collisions < limits.collisions && faces < limits.faces {
         let hit = grid.crossing(
-            ray.position.map(Length::into_base),
+            ray.position.map(WorldPosition::from_length),
             ray.direction.map(Dimensionless::into_base),
             cell,
         );
-        let distance = Length::from_base(hit.distance);
+        let distance = hit.distance;
         let (face_depth, collision) = depth.to_face(mat.extinction, distance);
         let length = collision.unwrap_or(distance);
-        let face = collision
-            .is_none()
-            .then_some((hit.axis, Length::from_base(hit.coordinate)));
+        let face = collision.is_none().then_some((hit.axis, hit.coordinate.length()));
         if !ray.advance_checked(length, face) {
             return Err(TraceError::Numerical(cell));
         }

@@ -1,7 +1,7 @@
 //! Immutable Cartesian geometry shared by packet launches and point location.
 use super::TraceError;
 use aequitas::systems::si::quantities::Length;
-use gaia_cartesian::CartesianGrid;
+use gaia_cartesian::{AxisSpacing, CartesianGrid, WorldPosition};
 
 /// Voxel coordinates in x, y, z order.
 pub type Cell = [usize; 3];
@@ -23,7 +23,7 @@ impl Grid {
     ///
     /// Returns [`TraceError::GridAxis`] for the first invalid axis.
     pub fn prepare(self) -> Result<PreparedGrid, TraceError> {
-        let grid = CartesianGrid::try_new(self.shape, self.spacing.map(Length::into_base))
+        let grid = CartesianGrid::try_new(self.shape, self.spacing.map(AxisSpacing::from_length))
             .map_err(|error| TraceError::GridAxis(error.axis))?;
         Ok(PreparedGrid { grid })
     }
@@ -50,6 +50,6 @@ impl PreparedGrid {
     /// Return the containing cell, or None for an exterior or nonfinite point.
     #[must_use]
     pub fn locate(&self, p: [Length; 3]) -> Option<Cell> {
-        self.grid.locate(p.map(Length::into_base))
+        self.grid.locate(p.map(WorldPosition::from_length))
     }
 }

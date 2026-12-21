@@ -1,6 +1,6 @@
 //! Cartesian voxel-face traversal.
 use aequitas::systems::si::quantities::{Dimensionless, Length};
-use gaia_cartesian::{adjacent, first_crossing};
+use gaia_cartesian::{adjacent, first_crossing, AxisSpacing, WorldPosition};
 
 /// Compute the distance from `pos` (inside voxel `(i, j, k)`) to the nearest
 /// voxel-face boundary along direction `dir`, using the slab method.
@@ -42,12 +42,12 @@ pub fn next_face(
 ) -> (Length, usize, Option<(usize, usize, usize)>) {
     let direction = dir.map(Dimensionless::into_base);
     let hit = first_crossing(
-        pos.map(Length::into_base),
+        pos.map(WorldPosition::from_length),
         direction,
         cell,
-        spacing.map(Length::into_base),
+        spacing.map(AxisSpacing::from_length),
     );
     let next =
         adjacent(cell, shape, hit.axis, direction[hit.axis] >= 0.0).map(|[x, y, z]| (x, y, z));
-    (Length::from_base(hit.distance), hit.axis, next)
+    (hit.distance, hit.axis, next)
 }
