@@ -24,4 +24,4 @@ jobs:
       owner: ryancinsight
       semver-baseline-source: locked-registry # Compare against the exact published archive.
       # Update the cohort with each qualified version bump.
-      cohort-json: '{"hyperion-transport":"0.6.0","hyperion-photon-mc":"0.7.0"}'
+      cohort-json: '{"hyperion-transport":"0.7.0","hyperion-photon-mc":"0.8.0"}'
