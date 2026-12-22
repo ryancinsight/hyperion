@@ -2,6 +2,20 @@
 
 All externally observable changes are recorded here.
 
+## hyperion-photon-mc 0.7.0 — Unreleased
+
+### Breaking
+
+- Use Aequitas 0.12 quantities and Gaia Cartesian 0.5 coordinates at the
+  photon transport boundary. Update callers passing typed grid values.
+
+## hyperion-transport 0.6.0 — Unreleased
+
+### Breaking
+
+- Use Aequitas 0.12 with Proteus 0.7 so mass attenuation and density share
+  the same quantity types. Wavelength diagnostics retain nanometre units.
+
 ## hyperion-photon-mc 0.6.0 — Unreleased
 
 ### Breaking
