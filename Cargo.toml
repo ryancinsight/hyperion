@@ -4,7 +4,7 @@ resolver = "3"
 
 [package]
 name = "hyperion-transport"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.95"
 authors = ["Ryan Clanton <ryanclanton@outlook.com>"]
@@ -22,9 +22,9 @@ publish = true
 name = "hyperion"
 
 [dependencies]
-aequitas = { version = "0.12.0", default-features = false }
+aequitas = { version = "0.14.0", default-features = false }
 eunomia = { version = "0.13.0", default-features = false }
-proteus = { package = "proteus-mat", version = "0.7.0", default-features = false }
+proteus = { package = "proteus-mat", version = "0.8.0", default-features = false }
 
 [dev-dependencies]
 mnemosyne = { package = "mnemosyne-memory", version = "0.11.0", default-features = false }
