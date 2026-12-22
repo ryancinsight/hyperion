@@ -13,15 +13,7 @@ env:
   CARGO_INCREMENTAL: "0"
 
 jobs:
-  # Runs first and alone: it needs no toolchain, no cache and no build, and it
-  # guards the one artifact whose correctness cannot be checked from inside the
-  # environment that produces it. Working on this repository inside the Atlas
-  # stack puts a `[patch]` overlay on the path, under which cargo resolves every
-  # first-party dependency to a local directory and writes a lock with all its
-  # `source = "git+..."` lines stripped. That lock resolves fine locally and
-  # fails every `--locked` job here, so the failure is invisible until CI.
-  # Calls the shared Atlas workflow rather than copying the job, matching the
-  # stack's existing shared-pipeline form (ADR 0035).
+  # Check the index-independent registry lock outside local Atlas overlays.
   lockfile:
     name: Lockfile integrity
     uses: ryancinsight/atlas/.github/workflows/lockfile-guard.yml@886d85b0e4bea20c8e5ec4b4239e6ba9cdbcf74d
@@ -33,6 +25,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Test registry lock validation
+        run: python3 -m unittest discover -s scripts -p 'test_lockfile.py'
       - uses: dtolnay/rust-toolchain@a5f673d0ba8626c3977bb416a1612774bc82181b
         with:
           components: clippy, rustfmt

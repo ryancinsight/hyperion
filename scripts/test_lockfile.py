@@ -14,6 +14,7 @@ class RegistrySources(unittest.TestCase):
         source = 'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
         checksum = 'checksum = "' + "a" * 64 + '"\n'
         self.assertTrue(valid_sources(roots + dep + source + checksum))
+        self.assertFalse(valid_sources(roots + dep + source + 'checksum = "xyz"\n'))
         self.assertFalse(valid_sources(roots + dep))
         self.assertFalse(valid_sources(roots + dep + source))
         self.assertFalse(valid_sources(roots + dep + 'source = "git+https://example.org/test"\n'))

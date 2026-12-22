@@ -15,6 +15,7 @@ overlay before push.
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 import tempfile
@@ -43,7 +44,8 @@ def valid_sources(contents: str) -> bool:
                 return False
             roots.add(name)
         elif (package.get("source") != "registry+https://github.com/rust-lang/crates.io-index"
-              or not package.get("checksum")):
+              or not isinstance(package.get("checksum"), str)
+              or not re.fullmatch(r"[a-f0-9]{64}", package["checksum"])):
             return False
     return roots == {"hyperion-transport", "hyperion-photon-mc"}
 
@@ -104,7 +106,9 @@ def check_staged() -> int:
         errors="replace",
         check=False,
     )
-    if staged.returncode != 0 or not staged.stdout.strip():
+    if staged.returncode != 0:
+        return 1
+    if not staged.stdout.strip():
         return 0
 
     blob = subprocess.run(
@@ -115,7 +119,7 @@ def check_staged() -> int:
         check=False,
     )
     if blob.returncode != 0:
-        return 0
+        return 1
 
     if valid_sources(blob.stdout):
         return 0
