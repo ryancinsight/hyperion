@@ -1,0 +1,25 @@
+name: Crates.io Release
+
+on:
+  push:
+    branches: [release/hyperion-transport-0.3.x]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crates-release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  publish-pending:
+    uses: ryancinsight/atlas/.github/workflows/crates-publish-pending.yml@7d51d14243fab1bc36b681d3ac3250756df26658
+    permissions:
+      contents: write # Tag only after registry publication.
+      id-token: write # Trusted Publishing through the shared workflow.
+    with:
+      rust-toolchain: "1.97.0"
+      owner: ryancinsight
+      semver-baseline-source: locked-registry
+      maintenance-branch: release/hyperion-transport-0.3.x
+      cohort-json: '{"hyperion-transport":"0.3.1"}'

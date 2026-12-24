@@ -2,6 +2,18 @@
 
 All externally observable changes are recorded here.
 
+## [0.3.1] - Unreleased
+
+### Fixed
+
+- Use all 2 nm Prahl samples between 650 and 1000 nm. Interpolated values
+  between the former sparse knots change, including the deoxyhemoglobin
+  peak near 760 nm. Recompute cached spectra and unmixing matrices together.
+- Keep `molar_extinction` in decadic cm⁻¹/M. Use
+  `ExtinctionSpectrum::absorption_at_one_molar` for natural absorption
+  at one mol/L of tetramers. The result already includes ln(10) and the
+  reciprocal-length conversion when expressed in m⁻¹.
+
 ## [0.3.0] - 2026-11-20
 
 ### Breaking
