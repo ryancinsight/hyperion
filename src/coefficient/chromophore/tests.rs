@@ -59,12 +59,12 @@ fn every_tabulated_wavelength_matches_the_prahl_omlc_source() {
 
 #[test]
 fn interpolation_is_linear_between_neighbouring_samples() {
-    // Midpoint of the 800-824 nm interval, where both curves are smooth.
-    let midpoint = 812.0_f64;
+    // Midpoint of the 800-802 nm interval, where both curves are smooth.
+    let midpoint = 801.0_f64;
     let got = OXYHEMOGLOBIN
         .molar_extinction::<f64>(midpoint)
         .expect("inside the table");
-    let expected = f64::midpoint(816.0, 944.8);
+    let expected = f64::midpoint(816.0, 828.0);
     assert!(
         (got - expected).abs() < 1e-9,
         "expected {expected}, got {got}"
@@ -74,10 +74,10 @@ fn interpolation_is_linear_between_neighbouring_samples() {
 #[test]
 fn interpolation_is_monomorphized_for_f32_and_f64() {
     let f32_value = OXYHEMOGLOBIN
-        .molar_extinction::<f32>(812.0)
+        .molar_extinction::<f32>(801.0)
         .expect("f32 query is inside the table");
     let f64_value = OXYHEMOGLOBIN
-        .molar_extinction::<f64>(812.0)
+        .molar_extinction::<f64>(801.0)
         .expect("f64 query is inside the table");
 
     assert!(f32_value.is_finite());
@@ -153,4 +153,24 @@ fn absorption_follows_beer_lambert_at_an_isosbestic_point() {
         mixed_value >= lower && mixed_value <= upper,
         "mixed {mixed_value} outside [{lower}, {upper}]"
     );
+}
+
+#[test]
+fn near_infrared_peak_and_tail_match_omlc() {
+    for (nm, oxy, deoxy) in [
+        (760.0, 586.0, 1548.52),
+        (760.5, 589.0, 1538.5),
+        (980.0, 1128.0, 359.656),
+    ] {
+        for (curve, expected) in [(OXYHEMOGLOBIN, oxy), (DEOXYHEMOGLOBIN, deoxy)] {
+            let got = curve.molar_extinction::<f64>(nm).expect("valid wavelength");
+            assert!((got - expected).abs() < 1e-10);
+        }
+    }
+    assert!(OXYHEMOGLOBIN.absorption_at_one_molar(f64::NAN).is_err());
+    assert!(DEOXYHEMOGLOBIN.absorption_at_one_molar(1000.01).is_err());
+    let k = OXYHEMOGLOBIN
+        .absorption_at_one_molar(800.0_f64)
+        .expect("in range");
+    assert!((k.into_base() - 187_890.943_588_314_14).abs() < 1e-9);
 }

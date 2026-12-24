@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -59,6 +60,22 @@ jobs:
         run: cargo run --locked --example book_mass_attenuation
       - name: Diffusion and deposition example
         run: cargo run --locked --example book_diffusion_deposition
+      - name: Verify registry package without uploading
+        run: cargo publish --locked --dry-run --package hyperion-transport
+
+  # Rehearse the same archive comparison used by the maintenance publisher
+  # while a failed check can still stop the merge.
+  registry-api:
+    if: github.base_ref == 'release/hyperion-transport-0.3.x'
+    uses: ryancinsight/atlas/.github/workflows/semver-gate.yml@b86ee89ecc1c6593640f4533311c3ed6d064ade5
+    permissions:
+      contents: read
+    with:
+      package: hyperion-transport
+      release-gate: true
+      baseline-source: locked-registry
+      rust-toolchain: "1.97.0"
+      atlas-ref: b86ee89ecc1c6593640f4533311c3ed6d064ade5
 
   supply-chain:
     runs-on: ubuntu-latest

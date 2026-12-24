@@ -2,6 +2,13 @@
 
 All externally observable changes are recorded here.
 
+## [0.3.1] - Unreleased
+
+- [patch] Resolve both haemoglobin spectra at 2 nm from 650 to 1000 nm.
+  Off-knot results change relative to the former sparse grid. Use
+  `absorption_at_one_molar` for natural absorption at 1 mol/L and
+  `molar_extinction` for decadic cm⁻¹/M. See [spectra](docs/chromophore_spectra.md).
+
 ## [0.3.0] - 2026-11-20
 
 ### Breaking
