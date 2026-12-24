@@ -59,6 +59,8 @@ jobs:
         run: cargo run --locked --example book_mass_attenuation
       - name: Diffusion and deposition example
         run: cargo run --locked --example book_diffusion_deposition
+      - name: Verify registry package without uploading
+        run: cargo publish --locked --dry-run --package hyperion-transport
 
   supply-chain:
     runs-on: ubuntu-latest
