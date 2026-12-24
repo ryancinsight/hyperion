@@ -4,11 +4,12 @@
 //! them belong here rather than in an integrator's leaf crate (ADR 0001,
 //! chromophore revision).
 //!
-//! Spectra are tabulated, not analytic: each is a `&'static` table of
-//! (wavelength, molar extinction) samples, read without allocating, which is
-//! what lets this compile under `no_std`.
+//! The visible band retains sparse source knots. From 650 nm onward the
+//! original 2 nm grid supports direct indexing without allocation.
 
-use aequitas::systems::si::quantities::ReciprocalLength;
+mod prahl;
+
+use aequitas::systems::si::{quantities::ReciprocalLength, units::PerCentimeter};
 use eunomia::{RealField, UnitScalar};
 
 use super::{Absorption, InteractionCoefficient};
@@ -21,7 +22,7 @@ use crate::{TransportError, ValueKind, validation};
 /// molecular mass of hemoglobin ([source table][prahl]). A hemoglobin
 /// molecule is the tetramer, so tetramer-molar concentrations pair with these
 /// values directly; no additional per-heme-to-tetramer factor is applied.
-/// The page was retrieved on 2026-08-20.
+/// The full 650–1000 nm table was checked on 2026-12-24.
 ///
 /// [prahl]: https://omlc.org/spectra/hemoglobin/summary.html
 const OXYHEMOGLOBIN_SAMPLES: &[(u16, f64)] = &[
@@ -34,21 +35,7 @@ const OXYHEMOGLOBIN_SAMPLES: &[(u16, f64)] = &[
     (574, 53_308.0),
     (600, 3_200.0),
     (624, 774.0),
-    (650, 368.0),
-    (674, 285.6),
-    (700, 290.0),
-    (724, 364.0),
-    (750, 518.0),
-    (774, 677.2),
-    (800, 816.0),
-    (824, 944.8),
-    (850, 1_058.0),
-    (874, 1_137.6),
-    (900, 1_198.0),
-    (924, 1_227.2),
-    (950, 1_204.0),
-    (974, 1_150.8),
-    (1000, 1_024.0),
+    (650, prahl::OXY[0]),
 ];
 
 /// Deoxyhemoglobin (Hb) molar extinction, M⁻¹·cm⁻¹ per hemoglobin molecule.
@@ -65,49 +52,53 @@ const DEOXYHEMOGLOBIN_SAMPLES: &[(u16, f64)] = &[
     (574, 41_716.0),
     (600, 14_677.2),
     (624, 5_906.8),
-    (650, 3_750.12),
-    (674, 2_627.64),
-    (700, 1_794.28),
-    (724, 1_244.44),
-    (750, 1_405.24),
-    (774, 1_213.0),
-    (800, 761.72),
-    (824, 693.48),
-    (850, 691.32),
-    (874, 714.08),
-    (900, 761.84),
-    (924, 776.64),
-    (950, 602.24),
-    (974, 402.28),
-    (1000, 206.784),
+    (650, prahl::DEOXY[0]),
 ];
 
 /// A tabulated molar-extinction spectrum, sampled in ascending wavelength.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ExtinctionSpectrum {
     samples: &'static [(u16, f64)],
+    infrared: &'static [f64; 176],
 }
 
 /// Oxyhemoglobin spectrum.
 pub const OXYHEMOGLOBIN: ExtinctionSpectrum = ExtinctionSpectrum {
     samples: OXYHEMOGLOBIN_SAMPLES,
+    infrared: &prahl::OXY,
 };
 
 /// Deoxyhemoglobin spectrum.
 pub const DEOXYHEMOGLOBIN: ExtinctionSpectrum = ExtinctionSpectrum {
     samples: DEOXYHEMOGLOBIN_SAMPLES,
+    infrared: &prahl::DEOXY,
 };
 
 impl ExtinctionSpectrum {
     /// Inclusive wavelength bounds of the table, in nanometres.
     #[must_use]
     pub const fn wavelength_bounds_nm(&self) -> (u16, u16) {
-        // Both tables are non-empty consts; indexing is in bounds by
-        // construction, and the samples are ascending.
-        (self.samples[0].0, self.samples[self.samples.len() - 1].0)
+        (self.samples[0].0, 1000)
     }
 
-    /// Molar extinction at `wavelength_nm`, linearly interpolated between the
+    /// Natural absorption coefficient at a tetramer concentration of 1 mol/L.
+    ///
+    /// Multiply its value in m⁻¹ by the concentration in mol/L to obtain
+    /// the coefficient for exponential attenuation. The tabulated extinction
+    /// uses base ten and centimetres.
+    ///
+    /// # Errors
+    ///
+    /// Returns the wavelength error from [`Self::molar_extinction`] or an
+    /// invalid coefficient error if the result overflows the scalar type.
+    pub fn absorption_at_one_molar<T: RealField + UnitScalar>(
+        &self,
+        wavelength_nm: T,
+    ) -> Result<InteractionCoefficient<T, Absorption>, TransportError<T>> {
+        natural_absorption(self.molar_extinction(wavelength_nm)?)
+    }
+
+    /// Decadic molar extinction at `wavelength_nm`, linearly interpolated between the
     /// two bracketing samples, in M⁻¹·cm⁻¹.
     ///
     /// Interpolation is done in continuous wavelength. Quantising the query to
@@ -124,14 +115,17 @@ impl ExtinctionSpectrum {
     /// this rejects instead of clamping.
     pub fn molar_extinction<T: RealField>(&self, wavelength_nm: T) -> Result<T, TransportError<T>> {
         let (low, high) = self.wavelength_bounds_nm();
-        let minimum = T::from_f64(f64::from(low));
-        let maximum = T::from_f64(f64::from(high));
-        if !(wavelength_nm >= minimum && wavelength_nm <= maximum) {
+        let nm = wavelength_nm.to_f64();
+        if !(f64::from(low)..=f64::from(high)).contains(&nm) {
             return Err(TransportError::WavelengthOutOfRange {
                 value: wavelength_nm,
-                minimum,
-                maximum,
+                minimum: T::from_f64(f64::from(low)),
+                maximum: T::from_f64(f64::from(high)),
             });
+        }
+
+        if nm >= 650.0 {
+            return Ok(T::from_f64(self.infrared_value(nm)));
         }
 
         let mut previous = self.samples[0];
@@ -153,6 +147,32 @@ impl ExtinctionSpectrum {
         // The bounds check above guarantees a bracketing sample was found.
         Ok(T::from_f64(self.samples[self.samples.len() - 1].1))
     }
+
+    // The caller checks the inclusive bounds. Interpolate in f64 so even a
+    // representable query immediately below a knot keeps its fractional part.
+    fn infrared_value(&self, nm: f64) -> f64 {
+        let position = (nm - 650.0) * 0.5;
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "floor of a finite grid coordinate in 0..=175"
+        )]
+        let lower = position as u16;
+        let i = usize::from(lower);
+        let left = self.infrared[i];
+        if i == self.infrared.len() - 1 {
+            return left;
+        }
+        left + (position - f64::from(lower)) * (self.infrared[i + 1] - left)
+    }
+}
+
+fn natural_absorption<T: RealField + UnitScalar>(
+    decadic_per_cm: T,
+) -> Result<InteractionCoefficient<T, Absorption>, TransportError<T>> {
+    InteractionCoefficient::new(ReciprocalLength::from_unit::<PerCentimeter>(
+        T::from_f64(core::f64::consts::LN_10) * decadic_per_cm,
+    ))
 }
 
 /// Absorption coefficient of hemoglobin at `wavelength_nm`, from tetramer-molar
@@ -182,10 +202,7 @@ pub fn hemoglobin_absorption<T: RealField + UnitScalar>(
     let oxy_epsilon = OXYHEMOGLOBIN.molar_extinction(wavelength_nm)?;
     let deoxy_epsilon = DEOXYHEMOGLOBIN.molar_extinction(wavelength_nm)?;
     let per_centimetre = oxy_epsilon * oxy_molar + deoxy_epsilon * deoxy_molar;
-    let ln10 = T::from_f64(core::f64::consts::LN_10);
-    let centimetres_per_metre = T::from_f64(100.0);
-    let per_metre = ln10 * per_centimetre * centimetres_per_metre;
-    InteractionCoefficient::new(ReciprocalLength::from_base(per_metre))
+    natural_absorption(per_centimetre)
 }
 
 #[cfg(test)]

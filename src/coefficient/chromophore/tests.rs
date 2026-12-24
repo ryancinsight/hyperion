@@ -26,6 +26,7 @@ const PRAHL_OMLC_SOURCE_SAMPLES: &[(u16, f64, f64)] = &[
     (700, 290.0, 1_794.28),
     (724, 364.0, 1_244.44),
     (750, 518.0, 1_405.24),
+    (760, 586.0, 1_548.52),
     (774, 677.2, 1_213.0),
     (800, 816.0, 761.72),
     (824, 944.8, 693.48),
@@ -35,6 +36,7 @@ const PRAHL_OMLC_SOURCE_SAMPLES: &[(u16, f64, f64)] = &[
     (924, 1_227.2, 776.64),
     (950, 1_204.0, 602.24),
     (974, 1_150.8, 402.28),
+    (980, 1_128.0, 359.656),
     (1000, 1_024.0, 206.784),
 ];
 
@@ -43,7 +45,7 @@ const PRAHL_OMLC_SOURCE_SAMPLES: &[(u16, f64, f64)] = &[
 // stored value unchanged, with no arithmetic applied. A tolerance here would
 // let a transcription error through, which is the only thing this guards.
 #[expect(clippy::float_cmp, reason = "source knots must be bit-exact")]
-fn every_tabulated_wavelength_matches_the_prahl_omlc_source() {
+fn reference_wavelengths_match_the_prahl_omlc_source() {
     for &(wavelength, oxy, deoxy) in PRAHL_OMLC_SOURCE_SAMPLES {
         let got_oxy = OXYHEMOGLOBIN
             .molar_extinction::<f64>(f64::from(wavelength))
@@ -59,12 +61,12 @@ fn every_tabulated_wavelength_matches_the_prahl_omlc_source() {
 
 #[test]
 fn interpolation_is_linear_between_neighbouring_samples() {
-    // Midpoint of the 800-824 nm interval, where both curves are smooth.
-    let midpoint = 812.0_f64;
+    // Midpoint of the 800-802 nm interval, where both curves are smooth.
+    let midpoint = 801.0_f64;
     let got = OXYHEMOGLOBIN
         .molar_extinction::<f64>(midpoint)
         .expect("inside the table");
-    let expected = f64::midpoint(816.0, 944.8);
+    let expected = f64::midpoint(816.0, 828.0);
     assert!(
         (got - expected).abs() < 1e-9,
         "expected {expected}, got {got}"
@@ -74,10 +76,10 @@ fn interpolation_is_linear_between_neighbouring_samples() {
 #[test]
 fn interpolation_is_monomorphized_for_f32_and_f64() {
     let f32_value = OXYHEMOGLOBIN
-        .molar_extinction::<f32>(812.0)
+        .molar_extinction::<f32>(811.25)
         .expect("f32 query is inside the table");
     let f64_value = OXYHEMOGLOBIN
-        .molar_extinction::<f64>(812.0)
+        .molar_extinction::<f64>(811.25)
         .expect("f64 query is inside the table");
 
     assert!(f32_value.is_finite());
@@ -153,4 +155,34 @@ fn absorption_follows_beer_lambert_at_an_isosbestic_point() {
         mixed_value >= lower && mixed_value <= upper,
         "mixed {mixed_value} outside [{lower}, {upper}]"
     );
+}
+
+#[test]
+fn decadic_transmission_matches_natural_absorption() {
+    use aequitas::systems::si::units::PerMeter;
+
+    // A 1 cm path through 1 mM tetramer gives decadic absorbance 0.816.
+    let k = OXYHEMOGLOBIN
+        .absorption_at_one_molar(800.0_f64)
+        .expect("in range")
+        .in_unit::<PerMeter>();
+    let transmission = (-k * 0.001 * 0.01).exp();
+    assert!((transmission - 10.0_f64.powf(-0.816)).abs() < 1e-14);
+
+    // 760.5 nm is one quarter of the way from 760 to 762 nm.
+    let mixed = hemoglobin_absorption(760.5_f64, 0.0014, 0.0006)
+        .expect("valid mixture")
+        .in_unit::<PerMeter>();
+    let absorbance = 589.0 * 0.0014 + 1_538.5 * 0.0006;
+    assert!(((-mixed * 0.01).exp() - 10.0_f64.powf(-absorbance)).abs() < 1e-14);
+}
+
+#[test]
+fn natural_absorption_rejects_invalid_wavelengths() {
+    for nm in [449.0, 1001.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(matches!(
+            DEOXYHEMOGLOBIN.absorption_at_one_molar(nm),
+            Err(TransportError::WavelengthOutOfRange { .. })
+        ));
+    }
 }
