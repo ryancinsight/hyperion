@@ -4,15 +4,10 @@ All externally observable changes are recorded here.
 
 ## [0.3.1] - Unreleased
 
-### Fixed
-
-- Use all 2 nm Prahl samples between 650 and 1000 nm. Interpolated values
-  between the former sparse knots change, including the deoxyhemoglobin
-  peak near 760 nm. Recompute cached spectra and unmixing matrices together.
-- Keep `molar_extinction` in decadic cm⁻¹/M. Use
-  `ExtinctionSpectrum::absorption_at_one_molar` for natural absorption
-  at one mol/L of tetramers. The result already includes ln(10) and the
-  reciprocal-length conversion when expressed in m⁻¹.
+- [patch] Resolve both haemoglobin spectra at 2 nm from 650 to 1000 nm.
+  Off-knot results change relative to the former sparse grid. Use
+  `absorption_at_one_molar` for natural absorption at 1 mol/L and
+  `molar_extinction` for decadic cm⁻¹/M. See [spectra](docs/chromophore_spectra.md).
 
 ## [0.3.0] - 2026-11-20
 

@@ -5,9 +5,9 @@ molar-extinction spectra used to derive optical absorption. The tables are
 borrowed static slices, so lookup remains allocation-free and works under
 `no_std`.
 
-The samples come from Scott Prahl's 1999 OMLC compilation, which identifies
+The samples come from Scott Prahl's OMLC compilation, which identifies
 the source contributors as Gratzer and Kollias:
-<https://omlc.org/spectra/hemoglobin/summary.html> (retrieved 2026-08-20).
+<https://omlc.org/spectra/hemoglobin/summary.html>.
 OMLC reports molar extinction in `cm⁻¹/M` using 64,500 g/mol hemoglobin. A
 hemoglobin molecule is the tetramer, so Hyperion pairs these values directly
 with tetramer-molar concentrations; it does not apply an additional factor of
@@ -21,6 +21,12 @@ tetramer. Applying a further per-heme-to-tetramer factor would therefore
 double-count the four heme groups and is not part of Hyperion's contract.
 
 ## Continuous interpolation
+
+From 650 through 1000 nm both spectra use every 2 nm OMLC sample.
+Below 650 nm the original sparse grid is unchanged. The finer grid resolves
+the deoxy peak near 760 nm. Values between former knots can change, so
+regenerate cached spectra, blood phantoms and unmixing matrices together.
+
 
 `ExtinctionSpectrum::molar_extinction` accepts a real scalar wavelength in
 nanometres. Exact table knots return the stored sample; values between knots are
@@ -36,11 +42,17 @@ assert!(extinction.is_finite());
 # Ok::<(), hyperion::TransportError<f64>>(())
 ```
 
-The generic implementation is monomorphized for both `f32` and `f64`; it does
-not widen the arithmetic to a different scalar type. This keeps the provider's
-CPU and downstream staging contracts explicit.
+Interpolation uses the native scalar type for both `f32` and `f64`. Only the
+bounded grid position is converted to obtain an integer array index.
 
 ## Absorption validation
+
+The OMLC extinction ε is decadic. For a path z in metres, transmission is
+`10^(-100 ε c z) = exp(-μₐ z)`, where c is in mol/L. The method
+`ExtinctionSpectrum::absorption_at_one_molar` returns the Aequitas
+reciprocal length at 1 M. Its value in inverse metres is numerically
+`100 ln(10) ε` in m⁻¹/M. The mixed law applies the same conversion once.
+
 
 `hemoglobin_absorption` combines tetramer-molar oxy/deoxy concentrations using
 Beer–Lambert and converts the centimetre-based spectrum to SI reciprocal metres.
