@@ -1,7 +1,6 @@
 //! Exact ballistic paths isolate geometry and dielectric boundary decisions.
 use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
-use hyperion_photon_mc::{photon::Photon, transport::*};
-use rand::{rngs::StdRng, SeedableRng};
+use hyperion_photon_mc::{photon::Photon, transport::*, PhotonStream};
 struct Layers {
     refracting: bool,
 }
@@ -55,7 +54,7 @@ fn vacuum_follows_oblique_ray_and_reflection_retains_incident_voxel() {
                 collisions: 10,
                 faces: 10,
             },
-            &mut StdRng::seed_from_u64(123),
+            &mut PhotonStream::new(123),
         );
         assert_eq!(
             end,
@@ -78,7 +77,7 @@ fn vacuum_follows_oblique_ray_and_reflection_retains_incident_voxel() {
     reason = "The analytic fixture requires exact values in binary64."
 )]
 fn exactly_forward_or_backward_scattering_preserves_unit_length() {
-    let mut rng = StdRng::seed_from_u64(91);
+    let mut rng = PhotonStream::new(91);
     let mut p = Photon {
         position: [Length::from_base(0.); 3],
         direction: [0., 1., 0.].map(Dimensionless::from_base),
@@ -150,7 +149,7 @@ fn shallow_ballistic_packet_scores_both_thin_cells_before_escape() {
             collisions: 4,
             faces: 4,
         },
-        &mut StdRng::seed_from_u64(123),
+        &mut PhotonStream::new(123),
     );
 
     assert_eq!(

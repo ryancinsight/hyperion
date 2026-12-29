@@ -1,6 +1,6 @@
 [package]
 name = "hyperion-photon-mc"
-version = "0.8.0"
+version = "0.9.0"
 edition = "2021"
 rust-version = "1.95"
 description = "Voxel photon transport for optical radiative transfer"
@@ -10,7 +10,7 @@ license = "MIT"
 aequitas = { version = "0.14.0", default-features = false }
 eunomia = { version = "0.13.0", default-features = false }
 gaia-cartesian = "0.6.0"
-rand = "0.8"
+tyche-core = { version = "0.7.16", default-features = false }
 
 [dev-dependencies]
 # The release-mode resource harness counts allocations per history.

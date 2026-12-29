@@ -4,7 +4,36 @@ use hyperion_photon_mc::{
     interfaces::{fresnel_reflectance, refract_direction, RefractivePair},
     photon::Photon,
     scatter::scatter_photon,
+    PhotonStream, UniformStream,
 };
+
+struct StepStream {
+    current: u64,
+    step: u64,
+}
+
+impl StepStream {
+    const fn new(initial: u64, step: u64) -> Self {
+        Self {
+            current: initial,
+            step,
+        }
+    }
+}
+
+impl UniformStream for StepStream {
+    fn next_unit(&mut self) -> f64 {
+        let word = self.current;
+        self.current = self.current.wrapping_add(self.step);
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "the selected 53 bits are exactly representable by f64"
+        )]
+        {
+            ((word >> 11) as f64) * (1.0 / 9_007_199_254_740_992.0)
+        }
+    }
+}
 
 fn dim(value: f64) -> Dimensionless {
     Dimensionless::from_base(value)
@@ -16,10 +45,6 @@ fn pair(incident: f64, transmitted: f64) -> RefractivePair {
         transmitted: dim(transmitted),
     }
 }
-use rand::{
-    rngs::{mock::StepRng, StdRng},
-    SeedableRng,
-};
 
 #[test]
 fn fresnel_and_snell_match_normal_oblique_and_critical_cases() {
@@ -107,7 +132,7 @@ fn hg_preserves_nonzero_near_isotropic_anisotropy() {
         scatter_photon(
             &mut ray,
             Dimensionless::from_base(g),
-            &mut StepRng::new(1 << 63, 0),
+            &mut StepStream::new(1 << 63, 0),
         );
         // At quantile 1/2 the HG inverse simplifies to (3g - g³)/2.
         let expected = g * (3.0 - g * g) / 2.0;
@@ -119,7 +144,7 @@ fn hg_preserves_nonzero_near_isotropic_anisotropy() {
 fn henye_greenstein_mean_cosine_matches_anisotropy() {
     const SAMPLES: u32 = 131_072;
     for (seed, g) in [(831, -0.8), (832, 0.0), (833, 0.8), (834, 0.98)] {
-        let mut rng = StdRng::seed_from_u64(seed);
+        let mut rng = PhotonStream::new(seed);
         let sum: f64 = (0..SAMPLES)
             .map(|_| {
                 let mut ray = photon();

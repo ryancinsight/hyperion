@@ -59,8 +59,8 @@
 //!    sources for photochemical reactions and fluorescence in turbid biological
 //!    tissues. *Photochemistry and Photobiology*, **67**(1), 23–32.
 
+use crate::UniformStream;
 use aequitas::systems::si::quantities::Dimensionless;
-use rand::Rng;
 
 /// Incident and transmitted refractive indices.
 ///
@@ -198,9 +198,9 @@ impl IndexRatio {
     }
 
     #[inline]
-    fn samples_transmission<R: Rng>(self, cos_i: f64, rng: &mut R) -> bool {
+    fn samples_transmission<R: UniformStream>(self, cos_i: f64, rng: &mut R) -> bool {
         let reflectance = self.reflectance(cos_i);
-        rng.gen::<f64>() >= reflectance
+        rng.next_unit() >= reflectance
     }
 }
 
@@ -301,7 +301,7 @@ fn transmitted(tangent: [f64; 3], normal: [f64; 3], cos_t: f64) -> [f64; 3] {
 ///
 /// # Returns
 /// [`InterfaceOutcome::Reflected`] or [`InterfaceOutcome::Transmitted`].
-pub fn apply_fresnel<R: Rng>(
+pub fn apply_fresnel<R: UniformStream>(
     direction: &mut [Dimensionless; 3],
     n_hat: [Dimensionless; 3],
     indices: RefractivePair,
@@ -319,7 +319,7 @@ pub fn apply_fresnel<R: Rng>(
     outcome
 }
 
-fn apply_fresnel_raw<R: Rng>(
+fn apply_fresnel_raw<R: UniformStream>(
     direction: &mut [f64; 3],
     n_hat: [f64; 3],
     n1: f64,
@@ -345,7 +345,7 @@ fn apply_fresnel_raw<R: Rng>(
     clippy::float_cmp,
     reason = "Only an exact axis direction skips reconstruction."
 )]
-pub(crate) fn apply_axis_fresnel<R: Rng>(
+pub(crate) fn apply_axis_fresnel<R: UniformStream>(
     direction: &mut [f64; 3],
     axis: usize,
     n1: f64,

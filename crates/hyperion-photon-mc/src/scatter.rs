@@ -1,8 +1,8 @@
 //! Direction sampling and Henyey–Greenstein scattering.
 use crate::photon::Photon;
+use crate::UniformStream;
 use aequitas::systems::si::quantities::Dimensionless;
 use eunomia::RealField;
-use rand::Rng;
 
 /// Normalize a direction.
 ///
@@ -76,13 +76,13 @@ fn perpendicular_to_axis<const A: usize, const B: usize, const C: usize>(v: [f64
 ///
 /// The azimuth uses [`RealField::TAU`].
 #[must_use]
-pub fn sample_isotropic_direction<R: Rng>(rng: &mut R) -> [Dimensionless; 3] {
+pub fn sample_isotropic_direction<R: UniformStream>(rng: &mut R) -> [Dimensionless; 3] {
     sample_isotropic_direction_raw(rng).map(Dimensionless::from_base)
 }
 
-fn sample_isotropic_direction_raw<R: Rng>(rng: &mut R) -> [f64; 3] {
-    let theta = <f64 as RealField>::TAU * rng.gen::<f64>();
-    let z = 2.0f64.mul_add(rng.gen::<f64>(), -1.0);
+fn sample_isotropic_direction_raw<R: UniformStream>(rng: &mut R) -> [f64; 3] {
+    let theta = <f64 as RealField>::TAU * rng.next_unit();
+    let z = 2.0f64.mul_add(rng.next_unit(), -1.0);
     let r = (1.0 - z * z).sqrt();
     [r * theta.cos(), r * theta.sin(), z]
 }
@@ -92,7 +92,11 @@ fn sample_isotropic_direction_raw<R: Rng>(rng: &mut R) -> [f64; 3] {
     clippy::float_cmp,
     reason = "Only the exact HG endpoints are point masses."
 )]
-pub fn scatter_photon<R: Rng>(photon: &mut Photon, anisotropy: Dimensionless, rng: &mut R) {
+pub fn scatter_photon<R: UniformStream>(
+    photon: &mut Photon,
+    anisotropy: Dimensionless,
+    rng: &mut R,
+) {
     let g = anisotropy.into_base();
     // At either endpoint HG is a point mass. Avoid the singular inverse CDF.
     if g == 1.0 {
@@ -103,20 +107,20 @@ pub fn scatter_photon<R: Rng>(photon: &mut Photon, anisotropy: Dimensionless, rn
         return;
     }
     let cos_theta = if g.abs() < 1e-6 {
-        let isotropic = 2.0f64.mul_add(rng.gen::<f64>(), -1.0);
+        let isotropic = 2.0f64.mul_add(rng.next_unit(), -1.0);
         if g == 0.0 {
             isotropic
         } else {
             near_isotropic_cosine(isotropic, g)
         }
     } else {
-        let xi = rng.gen::<f64>();
+        let xi = rng.next_unit();
         let temp = g.mul_add(-g, 1.0) / (2.0 * g).mul_add(xi, 1.0 - g);
         (g.mul_add(g, 1.0) - temp * temp) / (2.0 * g)
     };
 
     let sin_theta = (1.0 - cos_theta * cos_theta).max(0.0).sqrt();
-    let phi = <f64 as RealField>::TAU * rng.gen::<f64>();
+    let phi = <f64 as RealField>::TAU * rng.next_unit();
 
     // Get perpendicular basis
     let old_dir = photon.direction.map(Dimensionless::into_base);

@@ -1,11 +1,44 @@
 //! Acceptance tests for checked tracing and incident-cell tally order.
 use aequitas::systems::si::quantities::{Dimensionless, Length};
-use hyperion_photon_mc::transport::*;
-use rand::{rngs::mock::StepRng, RngCore};
+use hyperion_photon_mc::{transport::*, UniformStream};
 
 mod support;
 
 use support::{material, packet_and_grid, Slab, Tallies};
+
+#[derive(Clone)]
+struct StepStream {
+    current: u64,
+    step: u64,
+}
+
+impl StepStream {
+    const fn new(initial: u64, step: u64) -> Self {
+        Self {
+            current: initial,
+            step,
+        }
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        let value = self.current;
+        self.current = self.current.wrapping_add(self.step);
+        value
+    }
+}
+
+impl UniformStream for StepStream {
+    fn next_unit(&mut self) -> f64 {
+        let word = self.next_u64();
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "the selected 53 bits are exactly representable by f64"
+        )]
+        {
+            ((word >> 11) as f64) * (1.0 / 9_007_199_254_740_992.0)
+        }
+    }
+}
 
 #[test]
 fn residual_depth_crosses_a_vacuum_and_absorbs_in_the_third_cell() {
@@ -30,7 +63,7 @@ fn residual_depth_crosses_a_vacuum_and_absorbs_in_the_third_cell() {
             collisions: 1,
             faces: 3,
         },
-        &mut StepRng::new(1 << 63, 0),
+        &mut StepStream::new(1 << 63, 0),
     );
     assert_eq!(end, Ok(End::Absorbed));
     assert_eq!(tally.segments.len(), 3);
@@ -59,7 +92,7 @@ fn vacuum_launch_preserves_the_first_depth_draw() {
             boundary: Boundary::Open,
         };
         let mut tally = Tallies::default();
-        let mut rng = StepRng::new(first, stride);
+        let mut rng = StepStream::new(first, stride);
         let end = try_trace(
             grid,
             ray.clone(),
@@ -139,7 +172,7 @@ fn exterior_open_mirror_and_dielectric_keep_incident_tallies() {
                 collisions: 1,
                 faces: 1,
             },
-            &mut StepRng::new(1 << 63, 0),
+            &mut StepStream::new(1 << 63, 0),
         );
         assert_eq!(result.as_ref(), Ok(expected));
         assert_eq!(tally.segments, vec![expected_segment]);
@@ -168,7 +201,7 @@ fn corner_crosses_axes_in_order_with_one_zero_length_tally() {
             collisions: 1,
             faces: 4,
         },
-        &mut StepRng::new(1 << 63, 0),
+        &mut StepStream::new(1 << 63, 0),
     );
     assert!(matches!(
         result,
@@ -288,7 +321,7 @@ fn prepared_grid_reuses_the_checked_trace_contract() {
         ray.position[0] = Length::from_base(x);
         assert_eq!(prepared.locate(ray.position), grid.locate(ray.position));
 
-        let mut one_shot_rng = StepRng::new(1 << 63, 31);
+        let mut one_shot_rng = StepStream::new(1 << 63, 31);
         let mut prepared_rng = one_shot_rng.clone();
         let mut one_shot_tallies = Tallies::default();
         let mut prepared_tallies = Tallies::default();
@@ -343,7 +376,7 @@ fn internal_refraction_obeys_snell_in_the_next_cell() {
             collisions: 1,
             faces: 2,
         },
-        &mut StepRng::new(1 << 63, 0),
+        &mut StepStream::new(1 << 63, 0),
     );
     assert_eq!(
         result,

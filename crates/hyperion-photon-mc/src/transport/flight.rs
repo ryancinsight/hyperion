@@ -1,6 +1,6 @@
 //! Optical depth carried between material boundaries.
+use crate::UniformStream;
 use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
-use rand::Rng;
 
 // Resolved optical depths are nonnegative (including positive zero). A
 // negative sign, including negative zero, marks the deferred uniform sample.
@@ -8,9 +8,9 @@ pub(super) struct FlightDepth(f64);
 
 impl FlightDepth {
     #[inline]
-    pub(super) fn launch<R: Rng>(rng: &mut R, extinction: ReciprocalLength) -> Self {
+    pub(super) fn launch<R: UniformStream>(rng: &mut R, extinction: ReciprocalLength) -> Self {
         // Keep the draw at launch so vacuum crossings preserve RNG ordering.
-        let uniform = rng.gen::<f64>();
+        let uniform = rng.next_unit();
         if extinction.into_base() > 0.0 {
             Self(sampled_depth(uniform))
         } else {
@@ -37,8 +37,8 @@ impl FlightDepth {
     }
 
     #[inline]
-    pub(super) fn scatter<R: Rng>(&mut self, rng: &mut R) {
-        self.0 = sampled_depth(rng.gen::<f64>());
+    pub(super) fn scatter<R: UniformStream>(&mut self, rng: &mut R) {
+        self.0 = sampled_depth(rng.next_unit());
     }
 
     #[inline]
@@ -66,8 +66,41 @@ fn sampled_depth(uniform: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::FlightDepth;
+    use crate::UniformStream;
     use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
-    use rand::{rngs::mock::StepRng, RngCore};
+
+    struct StepStream {
+        current: u64,
+        step: u64,
+    }
+
+    impl StepStream {
+        const fn new(initial: u64, step: u64) -> Self {
+            Self {
+                current: initial,
+                step,
+            }
+        }
+
+        fn next_u64(&mut self) -> u64 {
+            let value = self.current;
+            self.current = self.current.wrapping_add(self.step);
+            value
+        }
+    }
+
+    impl UniformStream for StepStream {
+        fn next_unit(&mut self) -> f64 {
+            let word = self.next_u64();
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "the selected 53 bits are exactly representable by f64"
+            )]
+            {
+                ((word >> 11) as f64) * (1.0 / 9_007_199_254_740_992.0)
+            }
+        }
+    }
 
     #[test]
     fn vacuum_and_equal_depth_crossings_preserve_collision_order() {
@@ -99,8 +132,8 @@ mod tests {
         let vacuum = ReciprocalLength::from_base(-0.0);
         let matter = ReciprocalLength::from_base(1.0);
         for seed in [0, 1 << 11, 1 << 63, u64::MAX] {
-            let mut vacuum_rng = StepRng::new(seed, 7);
-            let mut matter_rng = StepRng::new(seed, 7);
+            let mut vacuum_rng = StepStream::new(seed, 7);
+            let mut matter_rng = StepStream::new(seed, 7);
             let mut deferred = FlightDepth::launch(&mut vacuum_rng, vacuum);
             let direct = FlightDepth::launch(&mut matter_rng, matter);
             let (vacuum_depth, collision) = deferred.to_face(vacuum, Length::from_base(1.0));
