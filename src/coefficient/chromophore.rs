@@ -287,7 +287,7 @@ pub fn hemoglobin_absorption<T: RealField + UnitScalar>(
     // stays this scalar until Aequitas has a level-per-length quantity.
     // TODO(aequitas#247): `oxy_epsilon` and `deoxy_epsilon` are still bare
     // decadic M⁻¹·cm⁻¹ scalars.
-    let ln10 = T::from_f64(core::f64::consts::LN_10);
+    let ln10 = T::LN_10;
     InteractionCoefficient::new(ReciprocalLength::from_unit::<PerCentimeter>(
         ln10 * per_centimetre,
     ))

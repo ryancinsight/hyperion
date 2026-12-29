@@ -165,9 +165,9 @@ dependencies = [
 
 [[package]]
 name = "eunomia"
-version = "0.13.17"
+version = "0.13.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "007182c12437180916156935d46aaa1dbc67aa6335a4e5f7545ccf62495108b4"
+checksum = "66b927aee7e1ebe3a99fe9de2bce11520de8fe940a06a486f8f7331e01534608"
 dependencies = [
  "bytemuck",
  "libm",
@@ -221,7 +221,7 @@ checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
 
 [[package]]
 name = "hyperion-photon-mc"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "aequitas",
  "eunomia",
@@ -232,7 +232,7 @@ dependencies = [
 
 [[package]]
 name = "hyperion-transport"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "aequitas",
  "eunomia",
