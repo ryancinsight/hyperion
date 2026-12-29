@@ -79,8 +79,7 @@ fn shared_wavelength_grid_preserves_every_interval() {
 
                 let [oxy_molar, deoxy_molar] = [1e-4, 2e-4]
                     .map(|value| moles_per_litre(T::from_f64(value)).in_unit::<MolePerLiter>());
-                let expected =
-                    T::from_f64(core::f64::consts::LN_10) * (oxy * oxy_molar + deoxy * deoxy_molar);
+                let expected = T::LN_10 * (oxy * oxy_molar + deoxy * deoxy_molar);
                 let expected = ReciprocalLength::from_unit::<PerCentimeter>(expected);
                 assert_eq!(
                     hemoglobin_absorption(
