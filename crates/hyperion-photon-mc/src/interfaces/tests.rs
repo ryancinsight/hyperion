@@ -16,10 +16,41 @@ fn axes(value: [f64; 3]) -> [Dimensionless; 3] {
     value.map(dim)
 }
 
+struct StepStream {
+    current: u64,
+    step: u64,
+}
+
+impl StepStream {
+    const fn new(initial: u64, step: u64) -> Self {
+        Self {
+            current: initial,
+            step,
+        }
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        let value = self.current;
+        self.current = self.current.wrapping_add(self.step);
+        value
+    }
+}
+
+impl UniformStream for StepStream {
+    fn next_unit(&mut self) -> f64 {
+        let word = self.next_u64();
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "the selected 53 bits are exactly representable by f64"
+        )]
+        {
+            ((word >> 11) as f64) * (1.0 / 9_007_199_254_740_992.0)
+        }
+    }
+}
+
 #[test]
 fn axis_and_arbitrary_faces_share_the_sampled_outcome() {
-    use rand::{rngs::mock::StepRng, RngCore};
-
     for axis in 0..3 {
         for sign in [-1.0, 1.0] {
             let mut normal = [0.0; 3];
@@ -31,8 +62,8 @@ fn axis_and_arbitrary_faces_share_the_sampled_outcome() {
                 for sample in [0, 1 << 63] {
                     let general_ray = direction;
                     let mut axis_ray = direction;
-                    let mut general_rng = StepRng::new(sample, 7);
-                    let mut axis_rng = StepRng::new(sample, 7);
+                    let mut general_rng = StepStream::new(sample, 7);
+                    let mut axis_rng = StepStream::new(sample, 7);
                     let mut general_direction = axes(general_ray);
                     assert_eq!(
                         apply_fresnel(
@@ -64,8 +95,6 @@ fn axis_and_arbitrary_faces_share_the_sampled_outcome() {
 
 #[test]
 fn cartesian_tangent_reduction_matches_the_full_projection_bits() {
-    use rand::{rngs::mock::StepRng, RngCore};
-
     for axis in 0..3 {
         for sign in [-1.0, 1.0] {
             // Include an exact axis, a rounded unit normal with nonzero
@@ -83,13 +112,13 @@ fn cartesian_tangent_reduction_matches_the_full_projection_bits() {
                 for (n1, n2) in [(1.0, 1.5), (1.5, 1.0), (1e300, 1e-300), (1e-300, 1e300)] {
                     let pair = IndexRatio::new(n1, n2);
                     for draw in [0, 1 << 63, u64::MAX - 7] {
-                        let mut actual_rng = StepRng::new(draw, 7);
-                        let mut reference_rng = StepRng::new(draw, 7);
+                        let mut actual_rng = StepStream::new(draw, 7);
+                        let mut reference_rng = StepStream::new(draw, 7);
                         let mut actual = direction;
                         let mut tangent = direction;
                         tangent[axis] = 0.0;
                         let (expected, outcome) =
-                            if reference_rng.gen::<f64>() >= pair.reflectance(normal) {
+                            if reference_rng.next_unit() >= pair.reflectance(normal) {
                                 pair.transmit(tangent, squared_norm)
                             } else {
                                 None

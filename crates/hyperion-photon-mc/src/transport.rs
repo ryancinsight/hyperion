@@ -6,10 +6,10 @@ use crate::{
     interfaces::{apply_axis_fresnel, fresnel_reflectance_raw, InterfaceOutcome},
     photon::Photon,
     scatter::scatter_photon,
+    UniformStream,
 };
 use aequitas::systems::si::quantities::{Dimensionless, Length, ReciprocalLength};
 use gaia_cartesian::{CartesianGrid, WorldPosition};
-use rand::Rng;
 
 mod estimation;
 mod flight;
@@ -117,7 +117,7 @@ pub struct TraceLimits {
 ///
 /// Panics on invalid inputs or an unrepresentable transport state. Use
 /// [`try_trace`] to handle errors without panicking.
-pub fn trace<R: Rng, M: Medium, O: Observer>(
+pub fn trace<R: UniformStream, M: Medium, O: Observer>(
     grid: Grid,
     ray: Photon,
     medium: &M,
@@ -143,7 +143,7 @@ pub fn trace<R: Rng, M: Medium, O: Observer>(
 /// Invalid launch inputs and initial material are rejected before sampling
 /// or scoring. Later material, boundary or numerical errors leave preceding
 /// incident-cell tallies intact.
-pub fn try_trace<R: Rng, M: Medium, O: Observer>(
+pub fn try_trace<R: UniformStream, M: Medium, O: Observer>(
     grid: Grid,
     ray: Photon,
     medium: &M,
@@ -168,7 +168,7 @@ impl PreparedGrid {
     /// See [`try_trace`] for packet, estimator, material, boundary and
     /// numerical errors. [`Grid::prepare`] checks the geometry independently.
     #[inline]
-    pub fn try_trace<R: Rng, M: Medium, O: Observer>(
+    pub fn try_trace<R: UniformStream, M: Medium, O: Observer>(
         &self,
         ray: Photon,
         medium: &M,
@@ -227,7 +227,7 @@ impl PreparedGrid {
     reason = "Trace inputs and the validated launch interact in one packet loop."
 )]
 #[inline]
-fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
+fn integrate<R: UniformStream, M: Medium, O: Observer, E: CollisionEstimator>(
     grid: &CartesianGrid,
     mut ray: Photon,
     medium: &M,
@@ -310,7 +310,7 @@ fn integrate<R: Rng, M: Medium, O: Observer, E: CollisionEstimator>(
                         if !reflectance.is_finite() {
                             return Err(TraceError::Numerical(cell));
                         }
-                        rng.gen::<f64>() < reflectance
+                        rng.next_unit() < reflectance
                     }
                 };
                 if !reflect {

@@ -1,12 +1,44 @@
 //! Acceptance tests for checked launch and grid validation: each error is
 //! distinct and only the tallies before it are kept.
 use aequitas::systems::si::quantities::{Dimensionless, Length};
-use hyperion_photon_mc::transport::*;
-use rand::{rngs::mock::StepRng, RngCore};
+use hyperion_photon_mc::{transport::*, UniformStream};
 
 mod support;
 
 use support::{material, packet_and_grid, Slab, Tallies};
+
+struct StepStream {
+    current: u64,
+    step: u64,
+}
+
+impl StepStream {
+    const fn new(initial: u64, step: u64) -> Self {
+        Self {
+            current: initial,
+            step,
+        }
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        let value = self.current;
+        self.current = self.current.wrapping_add(self.step);
+        value
+    }
+}
+
+impl UniformStream for StepStream {
+    fn next_unit(&mut self) -> f64 {
+        let word = self.next_u64();
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "the selected 53 bits are exactly representable by f64"
+        )]
+        {
+            ((word >> 11) as f64) * (1.0 / 9_007_199_254_740_992.0)
+        }
+    }
+}
 
 fn budgets(collisions: usize, faces: usize) -> TraceLimits {
     TraceLimits { collisions, faces }
@@ -26,7 +58,7 @@ fn invalid_grid_is_rejected_before_tracing() {
         assert_eq!(invalid.locate(ray.position), None);
         assert!(matches!(invalid.prepare(), Err(TraceError::GridAxis(0))));
         let mut tally = Tallies::default();
-        let mut rng = StepRng::new(13, 7);
+        let mut rng = StepStream::new(13, 7);
         assert_eq!(
             try_trace(
                 invalid,
@@ -58,7 +90,7 @@ fn invalid_grid_is_rejected_before_tracing() {
                 collisions: 4,
                 faces: 4
             },
-            &mut StepRng::new(13, 7)
+            &mut StepStream::new(13, 7)
         ),
         Err(TraceError::GridAxis(1))
     );
@@ -72,7 +104,7 @@ fn launch_errors_are_distinct_from_outside_and_zero_budget() {
         boundary: Boundary::Open,
     };
     let mut tally = Tallies::default();
-    let mut rng = StepRng::new(13, 7);
+    let mut rng = StepStream::new(13, 7);
     let mut run =
         |ray, mode, limits| try_trace(grid, ray, &medium, &mut tally, mode, limits, &mut rng);
     let mut invalid = ray.clone();
@@ -160,7 +192,7 @@ fn invalid_visited_material_and_dielectric_preserve_only_preceding_tallies() {
             boundary: Boundary::Open,
         };
         let mut tally = Tallies::default();
-        let mut rng = StepRng::new(13, 7);
+        let mut rng = StepStream::new(13, 7);
         assert_eq!(
             try_trace(
                 grid,
@@ -210,7 +242,7 @@ fn invalid_visited_material_and_dielectric_preserve_only_preceding_tallies() {
                     collisions: 1,
                     faces: 1
                 },
-                &mut StepRng::new(1 << 63, 0)
+                &mut StepStream::new(1 << 63, 0)
             ),
             Err(error)
         );
@@ -239,7 +271,7 @@ fn material_interval_preserves_inclusive_edges_and_signed_zero() {
             boundary: Boundary::Open,
         };
         let mut tally = Tallies::default();
-        let mut rng = StepRng::new(13, 7);
+        let mut rng = StepStream::new(13, 7);
         assert_eq!(
             prepared.try_trace(
                 ray.clone(),
@@ -274,7 +306,7 @@ fn collision_and_face_budgets_are_not_interchangeable() {
             &mut Tallies::default(),
             Estimator::Analog,
             limits,
-            &mut StepRng::new(1, 0),
+            &mut StepStream::new(1, 0),
         )
     };
     assert_eq!(

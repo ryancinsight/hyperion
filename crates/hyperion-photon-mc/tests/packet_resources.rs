@@ -10,9 +10,9 @@ use hyperion_photon_mc::{
     transport::{
         try_trace, Boundary, Cell, End, Estimator, Grid, Material, Medium, Observer, TraceLimits,
     },
+    PhotonStream,
 };
 use mnemosyne::counting::{measure, AllocationDelta, CountingAllocator};
-use rand::{rngs::StdRng, SeedableRng};
 use std::{alloc::System, hint::black_box, time::Instant};
 
 #[global_allocator]
@@ -77,7 +77,7 @@ fn run<const PREPARED: bool>(
         threshold: Dimensionless::from_base(0.0),
         survival: Dimensionless::from_base(1.0),
     };
-    let mut rng = StdRng::seed_from_u64(SEED);
+    let mut rng = PhotonStream::new(SEED);
     let mut scores = Scores::default();
     for _ in 0..count {
         let end = if let Some(grid) = &prepared {

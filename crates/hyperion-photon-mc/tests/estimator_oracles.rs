@@ -5,11 +5,36 @@ use hyperion_photon_mc::{
     transport::{
         try_trace, Boundary, Cell, End, Estimator, Grid, Material, Medium, Observer, TraceLimits,
     },
+    PhotonStream, UniformStream,
 };
-use rand::{
-    rngs::{mock::StepRng, StdRng},
-    SeedableRng,
-};
+
+struct StepStream {
+    current: u64,
+    step: u64,
+}
+
+impl StepStream {
+    const fn new(initial: u64, step: u64) -> Self {
+        Self {
+            current: initial,
+            step,
+        }
+    }
+}
+
+impl UniformStream for StepStream {
+    fn next_unit(&mut self) -> f64 {
+        let word = self.current;
+        self.current = self.current.wrapping_add(self.step);
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "the selected 53 bits are exactly representable by f64"
+        )]
+        {
+            ((word >> 11) as f64) * (1.0 / 9_007_199_254_740_992.0)
+        }
+    }
+}
 
 const HISTORIES: u32 = 131_072;
 
@@ -82,7 +107,7 @@ struct Estimates {
 }
 
 fn estimate(seed: u64, medium: &Layers, estimator: Estimator, roulette: bool) -> Estimates {
-    let mut rng = StdRng::seed_from_u64(seed);
+    let mut rng = PhotonStream::new(seed);
     let (grid, source) = launch();
     let mut totals = Estimates {
         absorbed: 0.0,
@@ -206,7 +231,7 @@ fn truncated_weight_is_accounted_for_separately() {
             collisions: 1,
             faces: 8,
         },
-        &mut StepRng::new(1 << 63, 0),
+        &mut StepStream::new(1 << 63, 0),
     );
     assert_eq!(end, Ok(End::StepLimit));
     let residual = tally.last_incident - tally.last_loss;

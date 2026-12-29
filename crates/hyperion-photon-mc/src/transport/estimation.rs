@@ -1,11 +1,10 @@
 //! Statically dispatched collision estimators.
 use super::{Cell, End, Material, Observer, TraceError};
-use crate::photon::Photon;
+use crate::{photon::Photon, UniformStream};
 use aequitas::systems::si::quantities::Dimensionless;
-use rand::Rng;
 
 pub(super) trait CollisionEstimator {
-    fn collide<R: Rng, O: Observer>(
+    fn collide<R: UniformStream, O: Observer>(
         &self,
         ray: &mut Photon,
         cell: Cell,
@@ -19,7 +18,7 @@ pub(super) struct Analog;
 
 impl CollisionEstimator for Analog {
     #[inline]
-    fn collide<R: Rng, O: Observer>(
+    fn collide<R: UniformStream, O: Observer>(
         &self,
         ray: &mut Photon,
         cell: Cell,
@@ -27,7 +26,7 @@ impl CollisionEstimator for Analog {
         observer: &mut O,
         rng: &mut R,
     ) -> Result<Option<End>, TraceError> {
-        if Dimensionless::from_base(rng.gen::<f64>()) * material.extinction < material.absorption {
+        if Dimensionless::from_base(rng.next_unit()) * material.extinction < material.absorption {
             observer.absorb(cell, ray.weight);
             return Ok(Some(End::Absorbed));
         }
@@ -42,7 +41,7 @@ pub(super) struct Weighted {
 
 impl CollisionEstimator for Weighted {
     #[inline]
-    fn collide<R: Rng, O: Observer>(
+    fn collide<R: UniformStream, O: Observer>(
         &self,
         ray: &mut Photon,
         cell: Cell,
@@ -57,7 +56,7 @@ impl CollisionEstimator for Weighted {
             return Ok(Some(End::Absorbed));
         }
         if ray.weight < self.threshold {
-            if rng.gen::<f64>() >= self.survival.into_base() {
+            if rng.next_unit() >= self.survival.into_base() {
                 return Ok(Some(End::Roulette));
             }
             ray.weight = ray.weight / self.survival;
