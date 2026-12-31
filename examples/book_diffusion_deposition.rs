@@ -19,6 +19,7 @@ use aequitas::systems::si::{
         WattPerSquareMeter,
     },
 };
+use eunomia::{Tol, assert_close};
 use hyperion::{
     TransportError,
     coefficient::{Absorption, EffectiveAttenuation, InteractionCoefficient, Scattering},
@@ -27,15 +28,6 @@ use hyperion::{
         DiffusionCoefficients, absorbed_energy_density, absorbed_power_density, reduced_scattering,
     },
 };
-
-/// Assert `actual` is within a small relative tolerance of `expected`.
-fn assert_close(actual: f64, expected: f64, what: &str) {
-    let tolerance = 1e-9 * expected.abs().max(1.0);
-    assert!(
-        (actual - expected).abs() <= tolerance,
-        "{what}: expected {expected}, got {actual}"
-    );
-}
 
 fn main() -> Result<(), TransportError<f64>> {
     // Tissue-style fixture: mu_a = 2 m^-1, mu_s = 20 m^-1, g = 0.25.
@@ -51,13 +43,23 @@ fn main() -> Result<(), TransportError<f64>> {
     // mu_s' = mu_s (1 - g) = 20 * 0.75 = 15 m^-1.
     let reduced = reduced_scattering(scattering, anisotropy)?;
     let reduced_per_meter = reduced.in_unit::<PerMeter>();
-    assert_close(reduced_per_meter, 15.0, "reduced scattering mu_s'");
+    assert_close!(
+        "reduced scattering mu_s'",
+        reduced_per_meter,
+        15.0,
+        Tol::rel(1e-9, 1e-9)
+    );
     println!("mu_s' = {reduced_per_meter:.6} m^-1 (from mu_s = 20 m^-1, g = 0.25)");
 
     // mu_t = mu_a + mu_s' = 17 m^-1; the pair rejects the degenerate zero sum.
     let pair = DiffusionCoefficients::new(absorption_coefficient, reduced)?;
     let transport = pair.transport_coefficient()?.in_unit::<PerMeter>();
-    assert_close(transport, 17.0, "transport coefficient");
+    assert_close!(
+        "transport coefficient",
+        transport,
+        17.0,
+        Tol::rel(1e-9, 1e-9)
+    );
     println!("mu_t = mu_a + mu_s' = {transport:.6} m^-1");
 
     // D = 1 / (3 * 17) = 1/51 m.
@@ -65,15 +67,21 @@ fn main() -> Result<(), TransportError<f64>> {
         .diffusion_coefficient()?
         .into_quantity()
         .in_unit::<Meter>();
-    assert_close(diffusion, 1.0 / 51.0, "optical diffusion coefficient D");
+    assert_close!(
+        "optical diffusion coefficient D",
+        diffusion,
+        1.0 / 51.0,
+        Tol::rel(1e-9, 1e-9)
+    );
     println!("D = 1 / (3 mu_t) = {diffusion:.9} m");
 
     // 1 / mu_t = 1/17 m.
     let transport_mean_free_path = pair.transport_mean_free_path()?.in_unit::<Meter>();
-    assert_close(
+    assert_close!(
+        "transport mean free path",
         transport_mean_free_path,
         1.0 / 17.0,
-        "transport mean free path",
+        Tol::rel(1e-9, 1e-9)
     );
     println!("transport mean free path = {transport_mean_free_path:.9} m");
 
@@ -81,26 +89,46 @@ fn main() -> Result<(), TransportError<f64>> {
     let effective: InteractionCoefficient<f64, EffectiveAttenuation> =
         pair.effective_attenuation()?;
     let effective_per_meter = effective.in_unit::<PerMeter>();
-    assert_close(effective_per_meter * effective_per_meter, 102.0, "mu_eff^2");
+    assert_close!(
+        "mu_eff^2",
+        effective_per_meter * effective_per_meter,
+        102.0,
+        Tol::rel(1e-9, 1e-9)
+    );
     println!("mu_eff = {effective_per_meter:.9} m^-1 (sqrt(3 mu_a mu_t))");
 
     // mu_s' / mu_t = 15/17.
     let transport_albedo = pair.transport_albedo()?.into_quantity().into_base();
-    assert_close(transport_albedo, 15.0 / 17.0, "transport albedo");
+    assert_close!(
+        "transport albedo",
+        transport_albedo,
+        15.0 / 17.0,
+        Tol::rel(1e-9, 1e-9)
+    );
     println!("transport albedo = mu_s' / mu_t = {transport_albedo:.9}");
 
     // Deposition: Q = mu_a phi with phi = 2000 W/m^2 and mu_a = 0.5 m^-1.
     let rate = FluenceRate::new(Intensity::from_unit::<WattPerSquareMeter>(2_000.0_f64))?;
     let power = absorbed_power_density(absorption(0.5_f64), rate)?;
     let watts_per_cubic_meter = power.in_unit::<WattPerCubicMeter>();
-    assert_close(watts_per_cubic_meter, 1_000.0, "absorbed power density Q");
+    assert_close!(
+        "absorbed power density Q",
+        watts_per_cubic_meter,
+        1_000.0,
+        Tol::rel(1e-9, 1e-9)
+    );
     println!("Q = mu_a phi = {watts_per_cubic_meter:.3} W/m^3");
 
     // Deposition: q = mu_a Phi with Phi = 40 J/m^2 and mu_a = 0.25 m^-1.
     let fluence = EnergyFluence::new(EnergyPerArea::from_unit::<JoulePerSquareMeter>(40.0_f64))?;
     let energy = absorbed_energy_density(absorption(0.25_f64), fluence)?;
     let joules_per_cubic_meter = energy.in_unit::<JoulePerCubicMeter>();
-    assert_close(joules_per_cubic_meter, 10.0, "absorbed energy density q");
+    assert_close!(
+        "absorbed energy density q",
+        joules_per_cubic_meter,
+        10.0,
+        Tol::rel(1e-9, 1e-9)
+    );
     println!("q = mu_a Phi = {joules_per_cubic_meter:.3} J/m^3");
 
     println!("all diffusion and deposition assertions passed");
