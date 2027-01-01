@@ -11,6 +11,8 @@ Atlas audited [`584de508`](https://github.com/ryancinsight/hyperion/commit/584de
 
 ## Release checklist
 
+- [x] [patch] Compare normalized package manifests before and after workspace inheritance. Eunomia stays local because Transport requires 0.14.3 and Photon MC accepts 0.14.1.
+
 - [ ] Select the next local patch or an existing artifact for evidence-only work. Record the source, resolved crate graph and acceptance target for optical laws, reproducible photons and deposition grids.
 - [ ] Close the required incoming gates for the selected crate and run the normal product path. Record native target/device, independent oracle and clean consumer evidence where required.
 - [ ] Close the named outgoing handoffs. Record the reviewed artifact or Git revision, consumer lock, enabled feature and acceptance output. Repeat when a dependency or support claim changes.

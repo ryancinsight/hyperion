@@ -7,14 +7,14 @@ description = "Voxel photon transport for optical radiative transfer"
 repository = "https://github.com/ryancinsight/hyperion"
 license = "MIT"
 [dependencies]
-aequitas = { version = "0.14.4", default-features = false }
+aequitas.workspace = true
 eunomia = { version = "0.14.1", default-features = false }
 gaia-cartesian = "0.7.0"
 tyche-core = { version = "0.8.0", default-features = false }
 
 [dev-dependencies]
 # The release-mode resource harness counts allocations per history.
-mnemosyne = { package = "mnemosyne-memory", version = "0.16.0", default-features = false }
+mnemosyne.workspace = true
 
 [lints]
 workspace = true

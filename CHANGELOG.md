@@ -2,6 +2,10 @@
 
 All externally observable changes are recorded here.
 
+## Workspace maintenance (unreleased)
+
+- [patch] Transport and Photon MC inherit Aequitas and Mnemosyne requirements.
+
 ## hyperion-photon-mc 0.7.0 — Unreleased
 
 ### Breaking
