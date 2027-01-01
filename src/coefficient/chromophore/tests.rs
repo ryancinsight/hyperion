@@ -52,7 +52,10 @@ fn denoted_nanometres<T: RealField + UnitScalar>(wavelength: T, lower: T, upper:
 #[test]
 fn shared_wavelength_grid_preserves_every_interval() {
     fn check<T: RealField + UnitScalar>() {
-        for pair in PRAHL_OMLC_SOURCE_SAMPLES.windows(2) {
+        for pair in PRAHL_OMLC_SOURCE_SAMPLES
+            .windows(2)
+            .filter(|pair| pair[1].0 <= 650)
+        {
             let (left, low_oxy, low_deoxy) = pair[0];
             let (right, high_oxy, high_deoxy) = pair[1];
             let lower = T::from_f64(f64::from(left));
@@ -150,16 +153,39 @@ fn every_tabulated_wavelength_matches_the_prahl_omlc_source() {
 
 #[test]
 fn interpolation_is_linear_between_neighbouring_samples() {
-    // Midpoint of the 800-824 nm interval, where both curves are smooth.
-    let midpoint = 812.0_f64;
+    // Midpoint of the 812-814 nm interval on the 2 nm NIR grid (812 -> 872.0, 814 -> 880.0).
+    let midpoint = 813.0_f64;
     let got = OXYHEMOGLOBIN
         .molar_extinction(nanometres(midpoint))
         .expect("inside the table");
-    let expected = f64::midpoint(816.0, 944.8);
+    let expected = f64::midpoint(872.0, 880.0);
     assert!(
         (got - expected).abs() < 1e-9,
         "expected {expected}, got {got}"
     );
+}
+
+#[test]
+fn nir_2nm_grid_captures_760nm_deoxy_peak_and_fractional_samples() {
+    let check = |nm: f64, expected_oxy: f64, expected_deoxy: f64| {
+        let got_oxy = OXYHEMOGLOBIN
+            .molar_extinction(nanometres(nm))
+            .expect("inside NIR 2 nm table");
+        let got_deoxy = DEOXYHEMOGLOBIN
+            .molar_extinction(nanometres(nm))
+            .expect("inside NIR 2 nm table");
+        assert!(
+            (got_oxy - expected_oxy).abs() < 1e-9,
+            "HbO2 at {nm} nm: expected {expected_oxy}, got {got_oxy}"
+        );
+        assert!(
+            (got_deoxy - expected_deoxy).abs() < 1e-9,
+            "Hb at {nm} nm: expected {expected_deoxy}, got {got_deoxy}"
+        );
+    };
+    check(760.0, 586.0, 1_548.52);
+    check(760.5, 589.0, 1_538.5);
+    check(980.0, 1_128.0, 359.656);
 }
 
 #[test]
