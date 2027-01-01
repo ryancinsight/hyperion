@@ -4,7 +4,7 @@
 
 The [sprint checklist](backlog/sprints.md) sequences the law and packet release lines. The [milestone ladder](backlog/milestones.md) binds capability exits to their workspace packages. The [audit](gap_audit.md#december-2026-sprint-baseline) records the starting evidence.
 
-- [patch] Transport and Photon MC inherit Aequitas and Mnemosyne requirements. Track integration in [Atlas #1041](https://github.com/ryancinsight/atlas/issues/1041).
+- [patch] Transport and Photon MC inherit Aequitas and Mnemosyne requirements. Track patch qualification and integration in [Atlas #1041](https://github.com/ryancinsight/atlas/issues/1041).
 
 <a id="HYPERION-LAW-LINEAGE"></a>
 ## HYPERION-LAW-LINEAGE — Reconcile Git and published law sources [minor] — todo

@@ -2,9 +2,9 @@
 
 All externally observable changes are recorded here.
 
-## Workspace maintenance (unreleased)
+## `hyperion-photon-mc 0.10.1`, `hyperion-transport 0.8.2` (unreleased)
 
-- [patch] Transport and Photon MC inherit Aequitas and Mnemosyne requirements.
+- [patch] Transport and Photon MC inherit Aequitas and Mnemosyne requirements. Package patch versions advance because Cargo archives include the original manifests.
 
 ## hyperion-photon-mc 0.7.0 — Unreleased
 

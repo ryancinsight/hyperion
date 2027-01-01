@@ -2,7 +2,7 @@
 
 ## [patch] Workspace dependencies
 
-Eunomia stays local because Transport requires 0.14.3 and Photon MC accepts 0.14.1. Locked Cargo metadata matches the base byte for byte with default features, without defaults and with all features.
+Eunomia stays local because Transport requires 0.14.3 and Photon MC accepts 0.14.1. Before versioning, locked metadata matched the base byte for byte across default, no-default and all features. The Atlas guard detected changes to the published original manifests.
 
 ## December 2026 sprint baseline
 
