@@ -1,5 +1,9 @@
 # Hyperion ownership gap audit
 
+## [patch] Workspace dependencies
+
+Eunomia stays local because Transport requires 0.14.3 and Photon MC accepts 0.14.1. Before versioning, locked metadata matched the base byte for byte across default, no-default and all features. The Atlas guard detected changes to the published original manifests.
+
 ## December 2026 sprint baseline
 
 The 2026-12-02 review uses [Hyperion default `584de5084193`](https://github.com/ryancinsight/hyperion/tree/584de5084193ab0901ad5d943b4bb54b2e3be711), also the [Atlas pin](https://github.com/ryancinsight/atlas/tree/74f75b73e4acca2d771bf80aef0a934dbb57ce21/repos). The board builds on draft [#134](https://github.com/ryancinsight/hyperion/pull/134). Draft [#130](https://github.com/ryancinsight/hyperion/pull/130) carries the overlapping scalar cleanup.

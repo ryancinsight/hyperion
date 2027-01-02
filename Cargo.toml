@@ -2,6 +2,10 @@
 members = [".", "crates/hyperion-photon-mc"]
 resolver = "3"
 
+[workspace.dependencies]
+aequitas = { version = "0.14.4", default-features = false }
+mnemosyne = { package = "mnemosyne-memory", version = "0.16.0", default-features = false }
+
 [package]
 name = "hyperion-transport"
 version = "0.8.2"
@@ -22,12 +26,12 @@ publish = true
 name = "hyperion"
 
 [dependencies]
-aequitas = { version = "0.14.4", default-features = false }
+aequitas.workspace = true
 eunomia = { version = "0.14.3", default-features = false }
 proteus = { package = "proteus-mat", version = "0.8.3", default-features = false }
 
 [dev-dependencies]
-mnemosyne = { package = "mnemosyne-memory", version = "0.16.0", default-features = false }
+mnemosyne.workspace = true
 proptest = "1.11.0"
 
 [features]
